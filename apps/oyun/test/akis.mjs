@@ -22,6 +22,8 @@ try {
   for (const [ad, G, Y, dokunmatik] of boyutlar) {
     console.log(ad);
     const baglam = await tarayici.newContext({ viewport: { width: G, height: Y }, hasTouch: dokunmatik, isMobile: ad === "telefon", reducedMotion: "reduce" });
+    /* yazılım çiziminde (CI) akış testi düşük grafikle çalışır; kalite ölçümü araclar/olcum.mjs ile ayrıca yapılır */
+    await baglam.addInitScript(() => { if (!localStorage.getItem("sra-oyun-ayarlar")) localStorage.setItem("sra-oyun-ayarlar", JSON.stringify({ kalite: "dusuk" })); });
     const p = await baglam.newPage();
     const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
     const kare = (n = 1) => p.evaluate((n) => window.__kare(n), n);
@@ -29,7 +31,8 @@ try {
     const git = (x, z) => p.evaluate(([x, z]) => window.__oyun.test.git(x, z), [x, z]);
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
     const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab") || window.__oyun.test.bosta, null, { timeout: 20000 });
-    const ekran = async (ad2) => { if (EKRAN) await p.screenshot({ path: `${EKRAN}/oyun-${ad}-${ad2}.png` }); };
+    /* ekran görüntüsü yalnızca göz kontrolü için: yavaş makinede alınamazsa test düşmez */
+    const ekran = async (ad2) => { if (!EKRAN) return; try { await p.screenshot({ path: `${EKRAN}/oyun-${ad}-${ad2}.png`, timeout: 90000 }); } catch (h) { console.log(`  · ekran görüntüsü alınamadı (${ad2}): ${String(h).split("\n")[0]}`); } };
     /** konuşma kutularını sonuna kadar geçer */
     /* yavaş makinede tıklama, 3D çizim sürerken beklemede kalabiliyor: konuşma klavyeyle (boşluk) geçilir */
     const konusmaGec = async () => { await kare(2); for (let i = 0; i < 20 && (await p.$(".diyalog")); i++) { await p.keyboard.press("Space"); await kare(1); } };
