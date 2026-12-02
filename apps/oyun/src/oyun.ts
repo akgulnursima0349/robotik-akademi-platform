@@ -1,0 +1,646 @@
+/* Oyunun çekirdeği: bölgeler, kahraman, görev motoru, envanter, kayıt ve arayüzü birbirine bağlar.
+   Hikâye verisi veri/ klasöründedir; burada yalnızca kuralların nasıl işletildiği vardır. */
+import * as THREE from "three";
+import { Goruntu } from "./cekirdek/goruntu";
+import { Kontrol, lerpAci } from "./cekirdek/kontrol";
+import { zeminAyarla } from "./cekirdek/zemin";
+import type { Bolge, BolgeAdi } from "./bolge/bolge";
+import { Kizilirmak, HARITA } from "./bolgeler/kizilirmak/kizilirmak";
+import type { Yayla } from "./bolgeler/yayla/yayla";
+import { Surus } from "./bolgeler/yayla/surus";
+import { Karakter, type Cinsiyet } from "./karakter/kahraman";
+import { Karabas } from "./karakter/karabas";
+import { GorevMotoru, type Ilerleme, type OyunOlayi } from "./gorev/motor";
+import type { Adim, Eylem, Odul } from "./gorev/tipler";
+import { Envanter, bosEnvanter } from "./envanter/envanter";
+import { KayitDefteri, KAYIT_SURUMU, type Kayit } from "./kayit/kayit";
+import { ayarOku, ayarYaz, type Ayarlar } from "./ayar/ayar";
+import { labAc } from "./lab";
+import { ORNEK_COZUM, type Kural } from "./lab/cizgi";
+import { el, sesDuzeyi } from "./arayuz/el";
+import { Hud, type Kisayol } from "./arayuz/hud";
+import { Defter, type DefterSekmesi } from "./arayuz/defter";
+import { diyalogGoster } from "./arayuz/diyalog";
+import { kartGoster, yukleniyor } from "./arayuz/kart";
+import { anaMenu, duraklatma } from "./arayuz/menuler";
+import { haritaCiz, type HaritaDurumu } from "./arayuz/harita";
+import { GelistiriciPaneli } from "./gelistirici/panel";
+import { GOREVLER } from "./veri/gorevler";
+import { KISILER, KONUSMALAR } from "./veri/konusmalar";
+import { AKSESUARLAR, KARTLAR, PARCALAR } from "./veri/esyalar";
+
+type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean };
+/** kendiliğinden kayıt aralığı (saniye) */
+const OTOMATIK_KAYIT = 60;
+const YURUME = 3.2, KOSMA = 6.2;
+
+/** Oyunun içinde, şu an oynanan kayda ait her şey */
+interface Oturum {
+  yer: number;
+  kahraman: Cinsiyet;
+  motor: GorevMotoru;
+  envanter: Envanter;
+  programlar: Record<string, unknown>;
+  sure: number;
+  oyuncu: Karakter;
+  kopek: Karabas;
+  aci: number;
+  /** yaylada vücut ısısı; 0 olunca kulübeye dönülür */
+  isi: number;
+  /** pusula görevinde ulaşılan en güney nokta */
+  enGuney: number;
+  sonKayit: number;
+}
+
+export class Oyun {
+  readonly kok: HTMLElement;
+  private goruntu: Goruntu;
+  private hud = new Hud();
+  private defter = new Defter();
+  private ekran = el("div", "ekran");
+  private labKap = el("div", "lab-kap");
+  private kontrol: Kontrol;
+  private ayar: Ayarlar = ayarOku();
+  private kayitlar = new KayitDefteri();
+  private kizilirmak: Kizilirmak;
+  private yayla: Yayla | null = null;
+  private aktif: Bolge;
+  private o: Oturum | null = null;
+  private surus: Surus | null = null;
+  /** konuşma, laboratuvar ya da kart açıkken oyun girdisi kilitlidir */
+  private mesgul = 0;
+  private duraklatmaKapat: (() => void) | null = null;
+  /** görev olayları sırayla işlenir */
+  private sira: Promise<void> = Promise.resolve();
+  private isaret = isaretKur();
+  private gelistirici: GelistiriciPaneli | null = null;
+  private zaman = 0;
+  private acilisAci = 0;
+  private etkilesiyor = false;
+  private yer = new THREE.Vector3();
+  private sesli = false;
+
+  constructor(kok: HTMLElement) {
+    this.kok = kok;
+    const tuvalKap = el("div", "tuval-kap");
+    kok.append(tuvalKap, this.hud.kok, this.defter.kok, this.labKap, this.ekran);
+    this.goruntu = new Goruntu(tuvalKap, this.ayar.kalite);
+    this.kontrol = new Kontrol(this.goruntu.cizici.domElement, this.hud.joystick, this.hud.dokunEtkilesim);
+    this.kizilirmak = new Kizilirmak(this.goruntu.profil.yogunluk);
+    this.aktif = this.kizilirmak;
+    this.goruntu.bolgeyeUygula(this.kizilirmak);
+    this.kizilirmak.sahne.add(this.isaret);
+    this.ayarlariUygula();
+    this.hud.kisayol = (k) => this.kisayol(k);
+    this.hud.etkiles = () => (this.kontrol.etkilesimIstegi = true);
+    this.defter.kapandi = () => { this.mesgul = Math.max(0, this.mesgul - 1); this.goruntu.cizici.domElement.focus(); };
+    addEventListener("keydown", (e) => this.tus(e));
+    addEventListener("pagehide", () => this.kaydet());
+    addEventListener("error", (e) => this.hud.bildir("Hata: " + (e.message || "bilinmiyor"), "uyari", 10000));
+    addEventListener("unhandledrejection", (e) => this.hud.bildir("Hata: " + String((e.reason as Error)?.message ?? e.reason), "uyari", 10000));
+    if (new URLSearchParams(location.search).has("gelistirici")) this.gelistiriciKur();
+  }
+
+  /** dünyayı doldurur ve ana menüyü açar */
+  async baslat() {
+    const bitti = yukleniyor(this.ekran, "Kızılırmak kıyısı yükleniyor…");
+    await this.kizilirmak.doldur();
+    bitti();
+    this.menu();
+  }
+
+  /* ---------------- menüler ---------------- */
+  private menu() {
+    this.hud.gorunur = false;
+    anaMenu(this.ekran, {
+      kayitlar: this.kayitlar,
+      ayarlar: this.ayar,
+      ayarDegisti: (a) => this.ayarDegisti(a),
+      yeniOyun: (yer, kahraman) => void this.oturumAc(yer, null, kahraman),
+      yukle: (yer) => { const k = this.kayitlar.oku(yer); if (k) void this.oturumAc(yer, k, k.kahraman); }
+    });
+  }
+  private ayarDegisti(a: Ayarlar) {
+    const kaliteDegisti = a.kalite !== this.ayar.kalite;
+    this.ayar = a; ayarYaz(a); this.ayarlariUygula();
+    if (kaliteDegisti) this.goruntu.kaliteUygula(a.kalite);
+  }
+  private ayarlariUygula() {
+    this.kontrol.hassasiyet = this.ayar.hassasiyet; this.kontrol.tersY = this.ayar.tersY;
+    document.documentElement.dataset.yazi = this.ayar.yazi;
+    sesDuzeyi(this.ayar.efekt);
+  }
+  private duraklat() {
+    if (!this.o || this.duraklatmaKapat) return;
+    this.mesgul++;
+    this.duraklatmaKapat = duraklatma(this.ekran, {
+      ayarlar: this.ayar,
+      ayarDegisti: (a) => this.ayarDegisti(a),
+      kaydet: () => this.kaydet(),
+      devam: () => { this.duraklatmaKapat = null; this.mesgul--; this.goruntu.cizici.domElement.focus(); },
+      anaMenuyeDon: () => { this.duraklatmaKapat = null; this.mesgul--; this.oturumuKapat(); }
+    });
+  }
+  private tus(e: KeyboardEvent) {
+    if (!this.o || (e.target as HTMLElement).closest?.("input,textarea,select")) return;
+    if (this.defter.acik) {
+      const s = ({ KeyG: "gunluk", KeyM: "harita", KeyI: "canta" } as Record<string, DefterSekmesi>)[e.code];
+      if (s) { e.preventDefault(); this.defter.degistir(s, this.defterBaglami()); }
+      return;
+    }
+    if (this.mesgul || this.surus) { if (e.code === "Escape" && this.surus && !this.mesgul) this.duraklat(); return; }
+    if (e.code === "Escape") { e.preventDefault(); this.duraklat(); }
+    else if (e.code === "KeyG") this.kisayol("gunluk");
+    else if (e.code === "KeyM") this.kisayol("harita");
+    else if (e.code === "KeyI") this.kisayol("canta");
+  }
+  private kisayol(k: Kisayol) {
+    if (!this.o) return;
+    if (k === "menu") { if (!this.mesgul) this.duraklat(); return; }
+    if (this.mesgul && !this.defter.acik) return;
+    if (!this.defter.acik) this.mesgul++;
+    this.defter.degistir(k, this.defterBaglami());
+  }
+  private defterBaglami() {
+    const o = this.o!;
+    return { motor: o.motor, envanter: o.envanter, bolge: this.aktif, harita: this.haritaDurumu(), takDegisti: () => { this.gorunumuGuncelle(); this.kaydet(); } };
+  }
+
+  /* ---------------- oturum ---------------- */
+  /** kayıttan ya da baştan oyunu kurar */
+  private async oturumAc(yer: number, k: Kayit | null, kahraman: Cinsiyet) {
+    const bitti = yukleniyor(this.ekran, "Kahramanın hazırlanıyor…");
+    try {
+      const [oyuncu, kopek] = await Promise.all([Karakter.yukle(kahraman), Karabas.yukle()]);
+      const motor = new GorevMotoru(GOREVLER, k ? structuredClone(k.gorev) : GorevMotoru.baslangic(GOREVLER));
+      const envanter = new Envanter(k ? structuredClone(k.envanter) : bosEnvanter(), AKSESUARLAR);
+      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enGuney: -999, sonKayit: 0 };
+      /* yarım kalan sürüş kaydedilmez: istasyona dönülür */
+      if (motor.adim?.id === "surus") motor.adimaDon("istasyon");
+      const bolge: BolgeAdi = k?.bolge ?? "kizilirmak";
+      const konum = k && Number.isFinite(k.konum[0]) ? new THREE.Vector3(k.konum[0], 0, k.konum[1]) : null;
+      const adim = motor.adim;
+      if (konum) await this.bolgeyeGec(bolge, { konum, bakis: k!.bakis });
+      else if (adim) await this.atlamaYerine(adim);
+      else await this.bolgeyeGec("kizilirmak", this.kizilirmak.girisler.kulube);
+      this.kizilirmak.gece = adim?.ortam?.gece ?? 1;
+      if (motor.adimDurumu("sandik") === "bitti" && this.kizilirmak.sandik) { this.kizilirmak.sandik.kapali.visible = false; this.kizilirmak.sandik.acik.visible = true; }
+      this.gorunumuGuncelle();
+      bitti();
+      this.hud.gorunur = true;
+      this.gelistirici && (this.gelistirici.kok.hidden = false);
+      this.goruntu.cizici.domElement.focus();
+      if (!k) {
+        this.hud.bildir("WASD ya da ok tuşlarıyla yürü, fareyle sürükleyerek etrafına bak. Shift ile koş.", "bilgi", 6000);
+        this.kaydet();
+        if (adim) this.siraya(() => this.adimBaslat(adim));
+      } else {
+        this.hedefYaz();
+        if (motor.durum.bitti) this.siraya(() => this.oyunBitti());
+      }
+    } catch (h) {
+      bitti();
+      this.o = null;
+      await kartGoster(this.ekran, { baslik: "Oyun açılamadı", metin: h instanceof Error ? h.message : String(h), dugmeler: [{ id: "tamam", yazi: "Ana menüye dön", ana: true }] });
+      this.menu();
+    }
+  }
+  private oturumuKapat() {
+    if (!this.o) return;
+    this.kaydet();
+    const { oyuncu, kopek } = this.o;
+    oyuncu.kok.removeFromParent(); kopek.kok.removeFromParent();
+    this.o = null; this.surus = null; this.mesgul = 0;
+    this.defter.kapat();
+    if (this.yayla) this.yayla.mbotBasaKoy();
+    if (this.kizilirmak.sandik) { this.kizilirmak.sandik.kapali.visible = true; this.kizilirmak.sandik.acik.visible = false; }
+    this.kizilirmak.gece = 0.3;
+    this.kontrol.kilitli = false;
+    this.bolgeSahnesi(this.kizilirmak);
+    this.gelistirici && (this.gelistirici.kok.hidden = true);
+    this.menu();
+  }
+  /** şimdiki durumu kendi kayıt yerine yazar */
+  kaydet(): boolean {
+    const o = this.o; if (!o) return false;
+    const p = o.oyuncu.kok.position;
+    const surusta = !!this.surus;
+    const k: Kayit = {
+      surum: KAYIT_SURUMU, kahraman: o.kahraman, gorev: structuredClone(o.motor.durum),
+      bolge: this.aktif.ad, konum: surusta ? [NaN, NaN] : [p.x, p.z], bakis: o.aci,
+      envanter: structuredClone(o.envanter.durum), programlar: o.programlar, sure: Math.round(o.sure), zaman: Date.now()
+    };
+    o.sonKayit = 0;
+    const tamam = this.kayitlar.yaz(o.yer, k);
+    if (!tamam && this.kayitlar.engellendi) this.hud.bildir("Oyun kaydedilemiyor: tarayıcı depolamaya izin vermiyor.", "uyari", 6000);
+    return tamam;
+  }
+
+  /* ---------------- bölgeler ---------------- */
+  private async bolgeHazirla(ad: BolgeAdi): Promise<Bolge> {
+    if (ad === "kizilirmak") return this.kizilirmak;
+    if (!this.yayla) {
+      const { Yayla } = await import("./bolgeler/yayla/yayla");
+      this.yayla = await Yayla.kur(this.goruntu.profil.yogunluk);
+    }
+    return this.yayla;
+  }
+  private bolgeSahnesi(b: Bolge) {
+    this.aktif = b;
+    zeminAyarla((x, z) => b.yukseklik(x, z));
+    b.sahne.add(this.isaret);
+    this.goruntu.bolgeyeUygula(b);
+  }
+  /** oyuncuyu ve Karabaş'ı bir bölgeye taşır */
+  private async bolgeyeGec(ad: BolgeAdi, giris: { konum: THREE.Vector3; bakis: number }) {
+    const o = this.o!;
+    const degisiyor = ad !== this.aktif.ad;
+    const bitti = degisiyor && ad === "yayla" && !this.yayla ? yukleniyor(this.ekran, "Divriği kapısı açılıyor…") : () => {};
+    try {
+      const b = await this.bolgeHazirla(ad);
+      this.bolgeSahnesi(b);
+      b.sahne.add(o.oyuncu.kok, o.kopek.kok);
+      const p = giris.konum;
+      o.oyuncu.kok.position.set(p.x, b.yukseklik(p.x, p.z), p.z);
+      b.carpisma(o.oyuncu.kok.position);
+      o.kopek.kok.position.set(p.x + 1.5, b.yukseklik(p.x + 1.5, p.z - 1.5), p.z - 1.5); o.kopek.hedef.copy(o.kopek.kok.position);
+      o.aci = giris.bakis; o.oyuncu.kok.rotation.y = giris.bakis;
+      this.kontrol.yaw = giris.bakis + Math.PI;
+      this.goruntu.kamera.position.set(p.x - Math.sin(giris.bakis) * 6, p.y + 4, p.z - Math.cos(giris.bakis) * 6);
+      this.hud.etkilesim(null);
+      if (b.soguk) o.isi = 100;
+      /* ilk adımda Karabaş nehir kıyısında bekler */
+      if (o.motor.adim?.id === "karabas") { o.kopek.kok.position.set(p.x + 7, b.yukseklik(p.x + 7, p.z - 6), p.z - 6); o.kopek.hedef.copy(o.kopek.kok.position); }
+    } finally { bitti(); }
+    if (degisiyor && this.o) {
+      if (this.aktif.soguk) {
+        const sicak = o.envanter.takili("bere") && o.envanter.takili("atki");
+        this.hud.bildir(sicak ? "Yayla dondurucu. Bere ve atkın seni koruyor." : "Yayla dondurucu! Bere ve atkı takılı değil: hızla üşüyeceksin.", sicak ? "bilgi" : "uyari", 5000);
+      }
+      this.hedefYaz();
+      this.kaydet();
+      this.olay({ tur: "bolgeye-girdi", bolge: ad });
+    }
+  }
+  /** geliştirici atlaması ve konumsuz kayıt: adımın tanımladığı yere koy */
+  private async atlamaYerine(a: Adim) {
+    const b = await this.bolgeHazirla(a.atlama.bolge);
+    const g = a.atlama.konum ? { konum: new THREE.Vector3(a.atlama.konum[0], 0, a.atlama.konum[1]), bakis: a.atlama.bakis ?? 0 } : b.girisler[a.atlama.giris ?? Object.keys(b.girisler)[0]];
+    await this.bolgeyeGec(a.atlama.bolge, g);
+  }
+
+  /* ---------------- görev akışı ---------------- */
+  private bekleyen = 0;
+  private siraya(f: () => Promise<void> | void) {
+    this.bekleyen++;
+    this.sira = this.sira.then(f).catch((h: unknown) => this.hud.bildir("Hata: " + (h instanceof Error ? h.message : String(h)), "uyari", 10000)).finally(() => this.bekleyen--);
+  }
+  private olay(ol: OyunOlayi) {
+    const o = this.o; if (!o) return;
+    const il = o.motor.olay(ol);
+    if (il) this.siraya(() => this.ilerlemeIsle(il));
+  }
+  private async ilerlemeIsle(il: Ilerleme) {
+    const o = this.o; if (!o) return;
+    const yeni = this.oduller(il.oduller, il.biten.id);
+    this.hedefYaz();
+    if (il.biten.odulKarti) {
+      await this.kilitliyken(() => kartGoster(this.ekran, { baslik: il.biten.odulKarti!.baslik, metin: il.biten.odulKarti!.metin, isik: true, kazanilanlar: yeni, dugmeler: [{ id: "devam", yazi: "Devam", ana: true }] }));
+    } else if (yeni.length) this.hud.bildir("Çantana eklendi: " + yeni.join(", "), "iyi", 4500);
+    if (il.bitenGorev) {
+      const g = il.bitenGorev;
+      this.kaydet();
+      if (il.yeni) {
+        await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: `${g.etiket.toUpperCase()} TAMAM` }, baslik: g.bitisKarti.baslik, metin: g.bitisKarti.metin, siradaki: g.bitisKarti.siradaki, dugmeler: [{ id: "devam", yazi: "Devam et", ana: true }] }));
+      } else { await this.oyunBitti(); return; }
+    }
+    this.kaydet();
+    if (il.yeni) await this.adimBaslat(il.yeni);
+  }
+  /** ödülleri çantaya koyar; yeni eklenenlerin adlarını döndürür */
+  private oduller(liste: Odul[], nerede: string): string[] {
+    const o = this.o!, adlar: string[] = [];
+    for (const d of liste) {
+      if (!o.envanter.ekle(d, nerede)) continue;
+      if (d.tur === "parca") adlar.push(PARCALAR.find((p) => p.id === d.id)?.ad ?? d.id);
+      else if (d.tur === "aksesuar") adlar.push(AKSESUARLAR.find((p) => p.id === d.id)?.ad ?? d.id);
+      else adlar.push("Sivas kartı: " + (KARTLAR.find((p) => p.id === d.id)?.ad ?? d.id));
+    }
+    this.gorunumuGuncelle();
+    return adlar;
+  }
+  private async adimBaslat(a: Adim) {
+    if (!this.o) return;
+    this.o.enGuney = -999;
+    this.hedefYaz();
+    for (const e of a.baslarken ?? []) { if (this.o?.motor.adim?.id !== a.id) break; await this.eylem(e); }
+  }
+  private async oyunBitti() {
+    const g = GOREVLER[GOREVLER.length - 1];
+    this.hud.hedef(null);
+    const s = await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: `${g.etiket.toUpperCase()} TAMAM` }, baslik: g.bitisKarti.baslik, metin: g.bitisKarti.metin, siradaki: g.bitisKarti.siradaki,
+      dugmeler: [{ id: "dolas", yazi: "Dolaşmaya devam et", ana: true }, { id: "menu", yazi: "Ana menüye dön" }] }));
+    if (s === "menu") this.oturumuKapat();
+  }
+  /** iş sürerken oyuncu yürüyemez, arayüz kısayolları kapalı */
+  private async kilitliyken<T>(f: () => Promise<T>): Promise<T> {
+    this.mesgul++; this.kontrol.kilitli = true;
+    try { return await f(); } finally { this.mesgul--; if (!this.mesgul) { this.kontrol.kilitli = !!this.surus; this.goruntu.cizici.domElement.focus(); } }
+  }
+  private async eylem(e: Eylem) {
+    const o = this.o; if (!o) return;
+    switch (e.tur) {
+      case "diyalog": {
+        const satirlar = KONUSMALAR[e.id] ?? [];
+        await this.kilitliyken(() => diyalogGoster(this.ekran, satirlar, KISILER, { sesli: this.sesli, kahramanResmi: o.kahraman }));
+        return;
+      }
+      case "sandikAc": {
+        const s = this.kizilirmak.sandik; if (s) { s.kapali.visible = false; s.acik.visible = true; }
+        return;
+      }
+      case "lab": {
+        const sonuc = await this.kilitliyken(async () => {
+          this.hud.gorunur = false;
+          try { return await labAc(e.lab, this.labKap, o.programlar[e.lab]); }
+          catch (h) { this.hud.bildir("Çalışma masası açılamadı: " + (h instanceof Error ? h.message : String(h)), "uyari", 10000); return { basarili: false }; }
+          finally { this.hud.gorunur = !!this.o; }
+        });
+        if (sonuc.basarili) {
+          if (sonuc.veri !== undefined) o.programlar[e.lab] = sonuc.veri;
+          this.olay({ tur: "lab-bitti", lab: e.lab });
+        }
+        return;
+      }
+      case "bolgeGec": {
+        const b = await this.bolgeHazirla(e.bolge);
+        await this.bolgeyeGec(e.bolge, b.girisler[e.giris]);
+        return;
+      }
+      case "surus": this.surusBaslat(); return;
+    }
+  }
+  private surusBaslat() {
+    const o = this.o; if (!o || !this.yayla) return;
+    const program = (o.programlar.cizgi as Kural[] | undefined) ?? ORNEK_COZUM;
+    this.surus = new Surus(this.yayla, program, o.oyuncu, o.kopek, this.kontrol);
+    this.kontrol.kilitli = true;
+  }
+  private async surusBitti(s: Surus) {
+    this.surus = null;
+    const o = this.o; if (!o || !this.yayla) return;
+    if (s.basarili) {
+      /* robotun yanına in */
+      const m = this.yayla.buyukMbot.kok.position, p = new THREE.Vector3(m.x + 2.6, 0, m.z - 1);
+      this.yayla.carpisma(p); o.oyuncu.kok.position.set(p.x, this.yayla.yukseklik(p.x, p.z), p.z);
+      o.kopek.kok.position.set(p.x + 1, this.yayla.yukseklik(p.x + 1, p.z - 1), p.z - 1); o.kopek.hedef.copy(o.kopek.kok.position);
+      this.kontrol.uzaklik = 6.2;
+      this.olay({ tur: "surus-bitti" });
+      return;
+    }
+    await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: "MBOT DURDU", renk: "sari" }, baslik: "mBot izden çıktı", metin: s.neden, dugmeler: [{ id: "geri", yazi: "Programına dön", ana: true }] }));
+    this.yayla.mbotBasaKoy();
+    o.motor.adimaDon("istasyon");
+    await this.bolgeyeGec("yayla", this.yayla.girisler.istasyon);
+    this.kontrol.uzaklik = 6.2;
+    this.hedefYaz(); this.kaydet();
+    await this.eylem({ tur: "lab", lab: "cizgi" });
+  }
+
+  /* ---------------- görünüm ---------------- */
+  /** takılı aksesuarları kahramanın üstünde göster */
+  private gorunumuGuncelle() {
+    const o = this.o; if (!o) return;
+    if (o.oyuncu.gozluk) o.oyuncu.gozluk.visible = o.envanter.takili("gozluk");
+    o.oyuncu.kislikGiy(o.envanter.takili("bere"), o.envanter.takili("atki"));
+  }
+  /** görevin hedef yazısı; görev başka bölgedeyse oraya dönüş */
+  private hedefYaz() {
+    const a = this.o?.motor.adim;
+    if (!a) { this.hud.hedef(null); return; }
+    if (a.bolge !== this.aktif.ad) this.hud.hedef(a.bolge === "yayla" ? "Divriği kapısından yaylaya dön" : "Divriği kapısından Kızılırmak kıyısına dön");
+    else this.hud.hedef(a.hedef);
+  }
+  /** görev işaretinin dünyadaki yeri */
+  private hedefYeri(): { p: THREE.Vector3; y: number } | null {
+    const o = this.o, a = o?.motor.adim; if (!o || !a) return null;
+    if (a.bolge !== this.aktif.ad) {
+      const p = this.aktif.yer(this.aktif.ad === "yayla" ? "geri" : "kapi");
+      return p ? { p, y: this.aktif.ad === "yayla" ? 3 : 9 } : null;
+    }
+    if (!a.isaret) return null;
+    if (a.isaret.yer === "karabas") return { p: o.kopek.kok.position, y: 1.6 };
+    const p = this.aktif.yer(a.isaret.yer);
+    return p ? { p, y: a.isaret.yukseklik ?? 2.2 } : null;
+  }
+  private haritaDurumu(): HaritaDurumu {
+    const o = this.o, h = this.hedefYeri();
+    return { oyuncu: o ? { x: o.oyuncu.kok.position.x, z: o.oyuncu.kok.position.z, aci: o.aci } : null, hedef: h ? { x: h.p.x, z: h.p.z } : null };
+  }
+  /** yakındaki etkileşim: şimdiki adımın etkileşimi ya da bölgeler arası geçit */
+  private etkilesimBul(): Yakin | null {
+    const o = this.o; if (!o) return null;
+    const p = o.oyuncu.kok.position, a = o.motor.adim;
+    const yakinda = (ad: string) => this.aktif.etkilesimler.some((e) => e.ad === ad && Math.hypot(p.x - e.konum.x, p.z - e.konum.z) <= e.yaricap);
+    if (a?.etkilesim && a.bolge === this.aktif.ad && yakinda(a.etkilesim.yer)) return { ...a.etkilesim, adim: true };
+    /* Divriği kapısı açıldıktan sonra iki bölge arasında serbestçe gidilir */
+    if (o.motor.adimDurumu("kapi") === "bitti") {
+      if (this.aktif.ad === "kizilirmak" && yakinda("kapi")) return { yer: "kapi", yazi: "Divriği kapısından yaylaya geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
+      if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Kızılırmak kıyısına dön", eylemler: [{ tur: "bolgeGec", bolge: "kizilirmak", giris: "kapi" }], adim: false };
+    }
+    return null;
+  }
+  private etkiles(y: Yakin) {
+    if (this.etkilesiyor) return;
+    this.etkilesiyor = true;
+    const adimId = this.o?.motor.adim?.id;
+    this.siraya(async () => {
+      try {
+        if (y.adim && this.o?.motor.adim?.id !== adimId) return;
+        for (const e of y.eylemler) await this.eylem(e);
+        if (y.adim) this.olay({ tur: "etkilesti", yer: y.yer });
+      } finally { this.etkilesiyor = false; }
+    });
+  }
+  /** soğuktan donunca kulübede ısınır */
+  private async usudun() {
+    const o = this.o; if (!o) return;
+    o.isi = 100;
+    await this.bolgeyeGec("kizilirmak", this.kizilirmak.girisler.kulube);
+    await this.kilitliyken(() => kartGoster(this.ekran, { baslik: "Çok üşüdün!", metin: "Kulübeye dönüp sobanın başında ısındın. Bere ve atkıyı çantandan (I) takıp yeniden Divriği kapısından geç.", dugmeler: [{ id: "tamam", yazi: "Tamam", ana: true }] }));
+  }
+  /** kameranın oyuncuyla arasına ağaç girmesin: xz düzleminde doğru parçası–daire kesişimi */
+  private kameraEngeli = (h: THREE.Vector3, yon: THREE.Vector3, d: number): number => {
+    const yx = yon.x, yz = yon.z, yl = Math.hypot(yx, yz) || 1;
+    let en = d;
+    for (const e of this.aktif.engeller) {
+      const r = e.r + 0.9, dx = e.x - h.x, dz = e.z - h.z;
+      if (dx * dx + dz * dz > (d + r) * (d + r)) continue;
+      const t = (dx * yx + dz * yz) / (yl * yl); if (t <= 0) continue;
+      const px = h.x + yx * t - e.x, pz = h.z + yz * t - e.z, yakin = px * px + pz * pz;
+      if (yakin > r * r) continue;
+      const giris = t - Math.sqrt(r * r - yakin) / yl;
+      if (giris > 0.3 && giris < en) en = giris - 0.2;
+    }
+    return en;
+  };
+
+  /* ---------------- her kare ---------------- */
+  kare(dt: number) {
+    this.zaman += dt;
+    const o = this.o;
+    if (!o) this.acilisKaresi(dt);
+    else this.oyunKaresi(o, dt);
+    this.goruntu.ciz(dt);
+    this.gelistirici?.kare(dt, this.goruntu.bilgi);
+  }
+  private acilisKaresi(dt: number) {
+    /* açılışta kamera nehir kıyısında yavaşça döner */
+    this.acilisAci += dt * 0.05;
+    const m = HARITA.baslangic, k = this.goruntu.kamera;
+    k.position.set(m.x + Math.sin(this.acilisAci) * 16, 6.5, m.z - 6 + Math.cos(this.acilisAci) * 16);
+    k.lookAt(m.x, 1.5, HARITA.nehirZ(m.x) + 4);
+    this.kizilirmak.guncelle(dt, this.zaman, m);
+    this.isaret.visible = false;
+  }
+  private oyunKaresi(o: Oturum, dt: number) {
+    const adim = o.motor.adim, oyuncu = o.oyuncu, kopek = o.kopek, b = this.aktif;
+    this.kontrol.kilitli = this.mesgul > 0 || !!this.surus;
+    this.hud.kok.classList.toggle("mesgul", this.mesgul > 0);
+    if (!this.mesgul) o.sure += dt;
+    if (this.surus) {
+      if (this.surus.guncelle(dt)) { const s = this.surus; window.setTimeout(() => this.siraya(() => this.surusBitti(s)), 900); }
+    } else {
+      const { yon, kos } = this.kontrol.girdi();
+      const hiz = yon.lengthSq() > 0.01 ? (kos ? KOSMA : YURUME) * Math.min(1, yon.length()) : 0;
+      const yer = this.yer.copy(oyuncu.kok.position).addScaledVector(yon.clone().normalize(), hiz * dt);
+      b.carpisma(yer);
+      /* karanlık orman: fenersiz girilmez */
+      if (b === this.kizilirmak && !o.envanter.aksesuarVar("el-feneri") && yer.z > HARITA.ormanGiris) {
+        yer.z = HARITA.ormanGiris;
+        if (!this.hud.bildirimAcik) { this.hud.bildir("Orman çok karanlık. Önce bir ışık lazım: kamptaki çadıra git.", "uyari", 3500); kopek.havliyor = 0.8; }
+      }
+      oyuncu.hiz = hiz > 0 ? Math.hypot(yer.x - oyuncu.kok.position.x, yer.z - oyuncu.kok.position.z) / Math.max(dt, 1e-4) : 0;
+      oyuncu.kok.position.copy(yer);
+      if (hiz > 0) o.aci = lerpAci(o.aci, Math.atan2(yon.x, yon.z), 1 - Math.exp(-dt * 12));
+      oyuncu.kok.rotation.y = o.aci;
+      /* Karabaş: ilk adımda yerinde bekler, sonra yanında yürür */
+      const p = oyuncu.kok.position;
+      if (adim?.bitis.tur === "yaklas" && adim.bitis.hedef === "karabas") {
+        this.olay({ tur: "yaklasti", hedef: "karabas", uzaklik: Math.hypot(p.x - kopek.kok.position.x, p.z - kopek.kok.position.z) });
+      } else kopek.hedef.set(p.x - Math.sin(o.aci) * 1.6 + Math.cos(o.aci) * 1.2, 0, p.z - Math.cos(o.aci) * 1.6 - Math.sin(o.aci) * 1.2);
+      kopek.guncelle(dt, p, b);
+    }
+    oyuncu.animasyon(dt, this.zaman);
+    this.kontrol.kamera(this.goruntu.kamera, oyuncu.kok.position, dt, this.kameraEngeli);
+    /* ortam: hava adım adım kararır */
+    if (adim?.ortam?.gece !== undefined) this.kizilirmak.gece += (adim.ortam.gece - this.kizilirmak.gece) * (1 - Math.exp(-dt * 0.25));
+    oyuncu.feneriYak(b === this.kizilirmak && o.envanter.takili("el-feneri") && this.kizilirmak.gece > 0.6);
+    /* soğuk bölge: bere ve atkı yoksa hızla üşünür, istasyonun sobası ısıtır */
+    if (b.soguk && !this.surus && !this.mesgul) {
+      const kislik = (o.envanter.takili("bere") ? 1 : 0) + (o.envanter.takili("atki") ? 1 : 0);
+      const soba = this.yayla ? Math.hypot(oyuncu.kok.position.x - this.yayla.istasyon.x, oyuncu.kok.position.z - this.yayla.istasyon.z) < 9 : false;
+      o.isi = Math.max(0, Math.min(100, o.isi + dt * (soba ? 25 : -[4, 0.9, 0.25][kislik])));
+      if (o.isi < 35 && kopek.havliyor <= 0 && Math.random() < dt * 0.3) { kopek.havliyor = 1; this.hud.bildir("Çok üşüyorsun! İstasyonun sobasına git ya da bere ve atkını tak.", "uyari", 3000); }
+      if (o.isi <= 0) { o.isi = 1; this.siraya(() => this.usudun()); }
+    }
+    this.hud.isi(b.soguk ? o.isi : null);
+    /* pusula görevi: güneyden sapma ya da yoldan çok uzaklaşma */
+    const pusula = !!adim?.ortam?.pusula && b === this.kizilirmak;
+    this.hud.pusulaVurgu(pusula);
+    if (pusula && !this.surus) {
+      const p = oyuncu.kok.position;
+      o.enGuney = Math.max(o.enGuney, p.z);
+      const sapti = p.z < o.enGuney - 10 || Math.abs(p.x - HARITA.yolX(p.z)) > 16;
+      if (sapti && kopek.havliyor <= 0) { kopek.havliyor = 1.2; this.hud.bildir("Karabaş havlıyor: yanlış yön! Pusula güneyi gösteriyor.", "uyari", 2600); }
+    }
+    b.guncelle(dt, this.zaman, oyuncu.kok.position);
+    /* sandık hafifçe kıpırdar */
+    const s = this.kizilirmak.sandik;
+    if (s && adim?.id === "sandik") s.kapali.rotation.y = -0.6 + Math.sin(this.zaman * 2) * 0.02;
+    /* etkileşim */
+    const y = this.surus || this.mesgul ? null : this.etkilesimBul();
+    this.hud.etkilesim(y);
+    if (this.kontrol.etkilesimIstegi) { this.kontrol.etkilesimIstegi = false; if (y) this.etkiles(y); }
+    /* pusula kadranı: güney kameraya göre */
+    const k = this.goruntu.kamera;
+    this.hud.pusulaYonu(Math.atan2(k.position.x - oyuncu.kok.position.x, k.position.z - oyuncu.kok.position.z));
+    haritaCiz(this.hud.harita, b, this.haritaDurumu());
+    /* görev işareti */
+    const h = this.hedefYeri();
+    this.isaret.visible = !!h && !this.mesgul && !this.surus;
+    if (h) this.isaret.position.set(h.p.x, b.yukseklik(h.p.x, h.p.z) + h.y + Math.abs(Math.sin(this.zaman * 3)) * 0.35, h.p.z);
+    /* kendiliğinden kayıt */
+    o.sonKayit += dt;
+    if (o.sonKayit > OTOMATIK_KAYIT && !this.surus && !this.mesgul) this.kaydet();
+  }
+
+  /* ---------------- geliştirici ---------------- */
+  private gelistiriciKur() {
+    this.gelistirici = new GelistiriciPaneli({
+      adimlar: GOREVLER.flatMap((g) => g.adimlar),
+      simdikiAdim: () => this.o?.motor.adim?.id ?? null,
+      bolge: () => this.aktif.ad,
+      atla: (id) => this.siraya(() => this.atla(id)),
+      bitir: () => { const il = this.o?.motor.ilerle(); if (il) this.siraya(() => this.ilerlemeIsle(il)); }
+    });
+    this.gelistirici.kok.hidden = true;
+    this.kok.append(this.gelistirici.kok);
+  }
+  /** Bir adıma atlar: önceki adımların ödülleri verilir, oyuncu adımın yerine konur. */
+  async atla(adimId: string) {
+    const o = this.o; if (!o) return;
+    this.surus = null; this.kontrol.kilitli = !!this.mesgul;
+    this.yayla?.mbotBasaKoy();
+    const oduller = o.motor.adimaAtla(adimId);
+    o.envanter.durum = bosEnvanter();
+    for (const d of oduller) o.envanter.ekle(d);
+    const a = o.motor.adim!;
+    if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = ORNEK_COZUM;
+    const s = this.kizilirmak.sandik;
+    if (s) { const acik = o.motor.adimDurumu("sandik") === "bitti"; s.kapali.visible = !acik; s.acik.visible = acik; }
+    this.kizilirmak.gece = a.ortam?.gece ?? this.kizilirmak.gece;
+    this.gorunumuGuncelle();
+    await this.atlamaYerine(a);
+    this.kaydet();
+    await this.adimBaslat(a);
+  }
+
+  /** uçtan uca testler ve geliştirici için durum bilgisi */
+  get test() {
+    const o = this.o;
+    return {
+      adim: o?.motor.adim?.id ?? null,
+      bitti: o?.motor.durum.bitti ?? false,
+      bolge: this.aktif.ad,
+      mesgul: this.mesgul,
+      surus: this.surus && { sonuc: this.surus.sonuc.sonuc, bitti: this.surus.bitti },
+      cizim: this.goruntu.bilgi,
+      esitle: () => this.goruntu.esitle(),
+      envanter: o && structuredClone(o.envanter.durum),
+      oyuncu: o && { x: o.oyuncu.kok.position.x, z: o.oyuncu.kok.position.z },
+      isi: o?.isi ?? null,
+      /** oyuncuyu bir konuma ışınlar (test) */
+      git: (x: number, z: number) => { if (o) { o.oyuncu.kok.position.set(x, this.aktif.yukseklik(x, z), z); o.kopek.kok.position.set(x + 1, this.aktif.yukseklik(x + 1, z), z); } },
+      /** kameranın yatay açısı (test: W tuşunun yönünü belirlemek için) */
+      kamera: (yaw: number) => { this.kontrol.yaw = yaw; },
+      yerler: Object.fromEntries(this.aktif.etkilesimler.map((e) => [e.ad, { x: e.konum.x, z: e.konum.z }])),
+      atla: (id: string) => this.siraya(() => this.atla(id)),
+      /** sırada iş yok (konuşma, kart ya da laboratuvar oyuncuyu beklemiyor) */
+      bosta: this.bekleyen === 0
+    };
+  }
+}
+
+/** sıradaki hedefin üstünde zıplayan sarı ünlem */
+function isaretKur(): THREE.Sprite {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!;
+  x.fillStyle = "#ffd23f"; x.strokeStyle = "#1b1640"; x.lineWidth = 8;
+  x.beginPath(); x.arc(64, 54, 40, 0, Math.PI * 2); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(44, 88); x.lineTo(64, 120); x.lineTo(84, 88); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = "#ffd23f"; x.fillRect(46, 80, 36, 12);
+  x.fillStyle = "#1b1640"; x.font = "900 64px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("!", 64, 58);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true, fog: false }));
+  s.scale.set(1.1, 1.1, 1); s.renderOrder = 10; s.visible = false;
+  return s;
+}

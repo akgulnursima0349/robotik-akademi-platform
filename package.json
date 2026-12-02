@@ -14,7 +14,8 @@
     "sun": "node scripts/sun.mjs",
     "test": "vitest run",
     "tip": "tsc -p tsconfig.json",
-    "e2e": "node test/e2e.mjs"
+    "e2e": "node test/e2e.mjs",
+    "e2e:oyun": "node apps/oyun/test/akis.mjs"
   },
   "devDependencies": {
     "happy-dom": "21.0.4",

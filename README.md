@@ -36,6 +36,7 @@ npm run demo          # derler ve http://localhost:4173 adresinde açar
 apps/portal            karşılama, tek giriş, öğretmen ve öğrenci panelleri (Vite + TypeScript)
 apps/blok              Blok Atölyesi: blok düzenleyici, SVG sahne, sesli yönerge
 apps/lab               Robotik Laboratuvarı: 3D sahneler (Three.js) ve kod editörü
+apps/oyun              Kızılırmak Macerası: ortaokul için eğitici 3D oyun (görev motoru, devre ve robot laboratuvarları)
 packages/tasarim       ortak tasarım sistemi (örnekler: /ornekler.html)
 packages/bulut         oturum ve kurs yönlendirme (Supabase ya da sahte sunucu)
 packages/robot-motoru  deterministik simülasyonlar: ızgara, sumo fiziği, çizgi izleyen, labirent

@@ -1,0 +1,128 @@
+/* Çizgi izleyen mBot benzetimi: arayüzden bağımsız, saf işlevler.
+   Birimler santimetre ve saniye. Büyük mBot da aynı benzetimi kullanır; yalnız çizilirken büyütülür. */
+
+export type Goz = "siyah" | "beyaz";
+export type Hareket = "ileri" | "geri" | "sola" | "saga" | "dur";
+export type Kural = { sol: Goz; sag: Goz; hareket: Hareket; hiz: number };
+export type Nokta = [number, number];
+export type Pist = { yol: Nokta[]; genislik: number; /** çizgisiz aralıklar: başlangıçtan uzaklık (cm) */ kesikler: [number, number][]; baslangicAci: number };
+
+/** mBot ölçüleri (cm) */
+/** ivme: tekerin hız değiştirebildiği en büyük ivme (cm/sn²); fren mesafesi hızın karesiyle uzadığı için hızlı virajda robot çizgiyi kaçırır */
+export const MBOT = { tekerAraligi: 11.5, gozOnde: 6.5, gozAraligi: 1.6, enHiz: 50, ivme: 350 };
+
+/* ---------- pist çizimi ---------- */
+export function pistCiz(baslangic: Nokta, aci: number, parcalar: ({ duz: number } | { donus: number; yaricap: number } | { kesik: number })[], genislik = 2.2): Pist {
+  const yol: Nokta[] = [[...baslangic]]; const kesikler: [number, number][] = [];
+  let [x, y] = baslangic, a = aci, uzunluk = 0;
+  for (const p of parcalar) {
+    if ("duz" in p || "kesik" in p) {
+      const d = "duz" in p ? p.duz : p.kesik; const n = Math.max(1, Math.ceil(d / 2));
+      if ("kesik" in p) kesikler.push([uzunluk, uzunluk + d]);
+      for (let i = 1; i <= n; i++) { x += (Math.cos(a) * d) / n; y += (Math.sin(a) * d) / n; yol.push([x, y]); }
+      uzunluk += d;
+    } else {
+      /* donus > 0: sola (saat yönünün tersi), derece */
+      const t = (p.donus * Math.PI) / 180, uz = Math.abs(t) * p.yaricap, n = Math.max(2, Math.ceil(uz / 1.5));
+      for (let i = 1; i <= n; i++) { a += t / n; x += Math.cos(a) * (uz / n); y += Math.sin(a) * (uz / n); yol.push([x, y]); }
+      uzunluk += uz;
+    }
+  }
+  return { yol, genislik, kesikler, baslangicAci: aci };
+}
+export function pistUzunlugu(p: Pist) { let u = 0; for (let i = 1; i < p.yol.length; i++) u += Math.hypot(p.yol[i][0] - p.yol[i - 1][0], p.yol[i][1] - p.yol[i - 1][1]); return u; }
+
+/** noktanın pistin çizgisine uzaklığı ve pist boyunca konumu */
+export function enYakin(p: Pist, q: Nokta): { uzaklik: number; boyunca: number } {
+  let en = Infinity, boy = 0, top = 0;
+  for (let i = 1; i < p.yol.length; i++) {
+    const [ax, ay] = p.yol[i - 1], [bx, by] = p.yol[i]; const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9;
+    const t = Math.max(0, Math.min(1, ((q[0] - ax) * dx + (q[1] - ay) * dy) / (L * L)));
+    const d = Math.hypot(ax + dx * t - q[0], ay + dy * t - q[1]);
+    if (d < en) { en = d; boy = top + t * L; }
+    top += L;
+  }
+  return { uzaklik: en, boyunca: boy };
+}
+export function gozGorur(p: Pist, q: Nokta): Goz {
+  const { uzaklik, boyunca } = enYakin(p, q);
+  if (uzaklik > p.genislik / 2) return "beyaz";
+  return p.kesikler.some(([a, b]) => boyunca > a && boyunca < b) ? "beyaz" : "siyah";
+}
+
+/* ---------- benzetim ---------- */
+export type Durum = { x: number; y: number; a: number; vSol: number; vSag: number; vx: number; vy: number; gozler: [Goz, Goz]; kural: number };
+export type Sonuc = {
+  sonuc: "tamam" | "cikti" | "kural-yok" | "durdu" | "zaman";
+  sure: number; ilerleme: number; iz: Durum[];
+  /** son çalışan kuralın sırası (-1: hiçbiri) */
+  sonKural: number; gozler: [Goz, Goz];
+};
+const TEKERLER: Record<Hareket, [number, number]> = { ileri: [1, 1], geri: [-1, -1], sola: [-1, 1], saga: [1, -1], dur: [0, 0] };
+
+export function calistir(pist: Pist, program: Kural[], enCok = 90, adim = 0.01, kayitAraligi = 0.04): Sonuc {
+  const uz = pistUzunlugu(pist);
+  /* robot çizginin başında, çizgiye bakarak durur; gözler çizginin üstünde */
+  const [sx, sy] = pist.yol[0];
+  const d: Durum = { x: sx - Math.cos(pist.baslangicAci) * MBOT.gozOnde, y: sy - Math.sin(pist.baslangicAci) * MBOT.gozOnde, a: pist.baslangicAci, vSol: 0, vSag: 0, vx: 0, vy: 0, gozler: ["siyah", "siyah"], kural: -1 };
+  const iz: Durum[] = [];
+  let t = 0, sonKayit = -1, hedefSol = 0, hedefSag = 0, kuralYok = 0, durgun = 0, sonKural = -1, enIleri = 0;
+  /** yan: +1 sol göz (robotun solu), -1 sağ göz */
+  const gozYeri = (yan: -1 | 1): Nokta => {
+    const ox = d.x + Math.cos(d.a) * MBOT.gozOnde, oy = d.y + Math.sin(d.a) * MBOT.gozOnde, b = d.a + (yan * Math.PI) / 2;
+    return [ox + (Math.cos(b) * MBOT.gozAraligi) / 2, oy + (Math.sin(b) * MBOT.gozAraligi) / 2];
+  };
+  let dongu = 0;
+  const bitir = (sonuc: Sonuc["sonuc"]): Sonuc => { iz.push({ ...d }); return { sonuc, sure: t, ilerleme: Math.min(1, enIleri / uz), iz, sonKural, gozler: d.gozler }; };
+  while (t < enCok) {
+    /* program döngüsü: 50 Hz */
+    if (dongu <= 0) {
+      dongu = 0.02;
+      d.gozler = [gozGorur(pist, gozYeri(1)), gozGorur(pist, gozYeri(-1))];
+      const i = program.findIndex((k) => k.sol === d.gozler[0] && k.sag === d.gozler[1]);
+      d.kural = i;
+      if (i >= 0) {
+        sonKural = i; kuralYok = 0;
+        const k = program[i], [a, b] = TEKERLER[k.hareket], v = (Math.max(0, Math.min(100, k.hiz)) / 100) * MBOT.enHiz;
+        hedefSol = a * v; hedefSag = b * v;
+      } else { hedefSol = 0; hedefSag = 0; }
+    }
+    dongu -= adim;
+    /* motorlar hedef hıza gecikmeyle ulaşır: hızlıyken virajda savrulma buradan gelir */
+    const dv = MBOT.ivme * adim, yaklas = (v: number, h: number) => (Math.abs(h - v) <= dv ? h : v + Math.sign(h - v) * dv);
+    d.vSol = yaklas(d.vSol, hedefSol); d.vSag = yaklas(d.vSag, hedefSag);
+    const v = (d.vSol + d.vSag) / 2, w = (d.vSag - d.vSol) / MBOT.tekerAraligi;
+    d.a += w * adim;
+    d.vx = Math.cos(d.a) * v; d.vy = Math.sin(d.a) * v;
+    d.x += d.vx * adim; d.y += d.vy * adim;
+    t += adim;
+    if (t - sonKayit >= kayitAraligi) { iz.push({ ...d }); sonKayit = t; }
+    const ön: Nokta = [d.x + Math.cos(d.a) * MBOT.gozOnde, d.y + Math.sin(d.a) * MBOT.gozOnde];
+    const yakin = enYakin(pist, ön);
+    if (yakin.uzaklik < 4) enIleri = Math.max(enIleri, yakin.boyunca);
+    if (enIleri > uz - 1.5 && yakin.uzaklik < 3) return bitir("tamam");
+    if (yakin.uzaklik > 9) return bitir("cikti");
+    if (d.kural < 0) { kuralYok += adim; if (kuralYok > 0.6) return bitir("kural-yok"); }
+    if (Math.hypot(d.vx, d.vy) < 0.3 && Math.abs(w) < 0.05 && d.kural >= 0) { durgun += adim; if (durgun > 1) return bitir("durdu"); } else durgun = 0;
+  }
+  return bitir("zaman");
+}
+
+/* ---------- pistler ---------- */
+/** Maden istasyonundaki masa pisti (120 × 80 cm): düz, sağa viraj, S, kesik, varış */
+export const MASA_PISTI = pistCiz([12, 66], 0, [
+  { duz: 26 }, { donus: 90, yaricap: 13 }, { duz: 10 }, { donus: -90, yaricap: 10 }, { donus: -90, yaricap: 10 },
+  { duz: 8 }, { kesik: 4 }, { duz: 18 }, { donus: 90, yaricap: 12 }, { duz: 12 }
+]);
+/** Yayladaki eski maden izi: masa pistinden daha yumuşak virajlar, aynı uzunlukta kesikler */
+export const YAYLA_PISTI = pistCiz([0, 0], Math.PI / 2, [
+  { duz: 40 }, { donus: -60, yaricap: 30 }, { duz: 40 }, { donus: 75, yaricap: 26 }, { duz: 30 }, { kesik: 4 }, { duz: 30 },
+  { donus: 60, yaricap: 24 }, { donus: -75, yaricap: 22 }, { duz: 40 }, { kesik: 3.5 }, { duz: 30 }, { donus: -40, yaricap: 30 }, { duz: 50 }
+]);
+
+export const ORNEK_COZUM: Kural[] = [
+  { sol: "siyah", sag: "siyah", hareket: "ileri", hiz: 50 },
+  { sol: "beyaz", sag: "siyah", hareket: "saga", hiz: 50 },
+  { sol: "siyah", sag: "beyaz", hareket: "sola", hiz: 50 },
+  { sol: "beyaz", sag: "beyaz", hareket: "ileri", hiz: 50 }
+];

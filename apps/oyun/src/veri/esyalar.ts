@@ -1,0 +1,56 @@
+/* Parçalar, aksesuarlar ve Sivas kartları. Kartlardaki bilgiler kaynaklarıyla birlikte yazılır. */
+import type { AksesuarTanimi, KartTanimi, ParcaTanimi } from "../envanter/envanter";
+
+export const PARCALAR: ParcaTanimi[] = [
+  { id: "arduino-uno", ad: "Arduino Uno", tur: "kart", aciklama: "Programı çalıştıran beyin. Dijital pinleri 0–13, analog girişleri A0–A5.", robotaTakilir: false },
+  { id: "breadboard", ad: "Breadboard", tur: "arac", aciklama: "Lehim yapmadan devre kurulan delikli tahta. Aynı sıradaki beş delik birbirine bağlıdır.", robotaTakilir: false },
+  { id: "jumper", ad: "Jumper kablo", tur: "arac", aciklama: "Arduino ile breadboard arasında bağlantı kurar.", robotaTakilir: false },
+  { id: "led-kirmizi", ad: "Kırmızı LED", tur: "bilesen", aciklama: "Işık yayan diyot. Uzun bacağı artı (anot), kısa bacağı eksi (katot).", robotaTakilir: false },
+  { id: "direnc-220", ad: "220 Ω direnç", tur: "bilesen", aciklama: "LED'den geçen akımı sınırlar; LED yanmaz, bozulmaz.", robotaTakilir: false },
+  { id: "direnc-10k", ad: "10 kΩ direnç", tur: "bilesen", aciklama: "Büyük direnç. LED'in yanında kullanılırsa ışık çok sönük kalır.", robotaTakilir: false },
+  { id: "dht11", ad: "DHT11 sıcaklık ve nem sensörü", tur: "sensor", aciklama: "Sıcaklığı (0–50 °C) ve nemi ölçer. Bacakları DATA, VCC, GND.", robotaTakilir: false },
+  { id: "cizgi-sensoru", ad: "Çizgi izleme sensörü", tur: "sensor", aciklama: "İki göz: altındaki zeminin siyah mı beyaz mı olduğunu görür.", robotaTakilir: true },
+  { id: "mbot", ad: "mBot", tur: "robot", aciklama: "İki motorlu eğitim robotu. Sumo turnuvasında senin robotun olacak.", robotaTakilir: true }
+];
+
+export const AKSESUARLAR: AksesuarTanimi[] = [
+  { id: "gozluk", ad: "Gözlük", yer: "yuz", aciklama: "Sandıktan çıktı. Çalışma masasında küçük parçaları görmeye yarar." },
+  { id: "el-feneri", ad: "El feneri", yer: "el", aciklama: "Kendi kurduğun LED devresi. Karanlık ormanda yolu aydınlatır." },
+  { id: "bere", ad: "Bere", yer: "bas", aciklama: "Yün bere. Yaylada üşümeni yavaşlatır." },
+  { id: "atki", ad: "Atkı", yer: "boyun", aciklama: "Yün atkı. Bereyle birlikte takınca soğuk neredeyse işlemez." }
+];
+
+export const KARTLAR: KartTanimi[] = [
+  {
+    id: "kizilirmak", ad: "Kızılırmak", bolge: "Kızılırmak kıyısı",
+    metin: "Türkiye'nin en uzun nehri. Sivas'ın İmranlı ilçesinde Kızıldağ'ın yamaçlarından doğar, 1355 km yol alıp Samsun'da Bafra Burnu'ndan Karadeniz'e dökülür. Adını doğduğu yerdeki kırmızı topraktan alır.",
+    kaynak: "https://www.ntv.com.tr/turkiye/kizilirmakin-seviyesinde-ani-artis,G9ca-sqtHECwrKp11JX6lA"
+  },
+  {
+    id: "kangal", ad: "Kangal çoban köpeği", bolge: "Kızılırmak kıyısı",
+    metin: "Adını Sivas'ın Kangal ilçesinden alan, sürüleri koruyan güçlü ve sadık çoban köpeği. Sivas'ın dünyada tanınan değerlerinden biridir.",
+    kaynak: "https://www.sozcu.com.tr/paylasilamayan-kopek-kangal-wp1977290"
+  },
+  {
+    id: "divrigi-ulu-camii", ad: "Divriği Ulu Camii ve Darüşşifası", bolge: "Divriği kapısı",
+    metin: "Mengücekli Ahmet Şah ve eşi Turan Melek 1228'de yaptırdı; mimarı Ahlatlı Hürrem Şah'tır. Taş kapılarındaki işçilikle 1985'te UNESCO Dünya Mirası Listesi'ne Türkiye'den giren ilk eser oldu.",
+    kaynak: "https://whc.unesco.org/en/list/358"
+  },
+  {
+    id: "divrigi-madeni", ad: "Divriği demir madeni", bolge: "Karlı yayla",
+    metin: "1937'de bulundu, 19 Mayıs 1938'de işletilmeye başlandı. Cumhuriyetin ilk yıllarından beri Türkiye'nin demir-çelik sanayisine cevher veriyor.",
+    kaynak: "https://acikbilim.yok.gov.tr/handle/20.500.12812/608690"
+  }
+];
+
+/** oyundaki üç boyutlu modellerin, yazı tiplerinin ve seslerin lisansları (Hakkında ekranı) */
+export const LISANSLAR: { ad: string; sahibi: string; lisans: string; adres: string }[] = [
+  { ad: "Ultimate Modular Men / Women Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimatemodularcharacters.html" },
+  { ad: "Ultimate Animated Animal Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimateanimatedanimals.html" },
+  { ad: "Ultimate Nature Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimatenature.html" },
+  { ad: "Survival Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/survival.html" },
+  { ad: "Ultimate RPG Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimaterpg.html" },
+  { ad: "Medieval Village Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/medievalvillage.html" },
+  { ad: "Baloo 2, Lexend, JetBrains Mono, Caveat", sahibi: "Fontsource", lisans: "SIL Open Font License 1.1", adres: "https://fontsource.org" },
+  { ad: "three.js", sahibi: "three.js yazarları", lisans: "MIT", adres: "https://threejs.org" }
+];

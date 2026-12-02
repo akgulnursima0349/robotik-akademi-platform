@@ -28,11 +28,13 @@ jobs:
       - name: Veritabanı senaryosu (kurulum.sql + junior.sql + platform.sql + lab.sql + analitik.sql)
         env: { PGHOST: localhost, PGPORT: "5432" }
         run: sh test/db/calistir.sh | tee /tmp/db.log && grep -q "Bütün veritabanı doğrulamaları geçti" /tmp/db.log && grep -q "Örnek veri doğru" /tmp/db.log && grep -q "Lab veritabanı doğrulamaları geçti" /tmp/db.log && grep -q "Analitik veritabanı doğrulamaları geçti" /tmp/db.log
-      - name: Derle (portal + iki kurs)
+      - name: Derle (portal, uygulamalar, oyun, iki kurs)
         run: node scripts/derle.mjs --deneme
       - run: npx playwright install --with-deps chromium
       - name: Uçtan uca testler (masaüstü, tablet, telefon)
         run: EKRAN=/tmp/ekran node test/e2e.mjs
+      - name: Oyunun uçtan uca testleri (masaüstü, tablet, telefon)
+        run: EKRAN=/tmp/ekran node apps/oyun/test/akis.mjs
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ekran-goruntuleri, path: /tmp/ekran, if-no-files-found: ignore }

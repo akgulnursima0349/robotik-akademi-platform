@@ -2,6 +2,7 @@
      dist/            portal
      dist/lab/        Robotik Laboratuvarı
      dist/blok/       Blok Atölyesi
+     dist/oyun/       Eğitici oyun
      dist/junior/     Python Atölyesi Junior (submodule)
      dist/ortaokul/   Python Atölyesi (submodule, site/ klasörü)
    ve üç uygulamanın ayarlar.js dosyasını ayarlar/platform.json'dan yeniden yazar.
@@ -72,6 +73,10 @@ for (const u of ["lab", "blok"]) {
   sh(`npx vite build --outDir ${join(DIST, u)} --emptyOutDir`, join(KOK, "apps", u));
   writeFileSync(join(DIST, u, "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
 }
+
+/* eğitici oyun: hesap ve bulut kullanmaz, kayıt tarayıcıda */
+console.log("• Uygulama: oyun");
+sh(`npx vite build --outDir ${join(DIST, "oyun")} --emptyOutDir`, join(KOK, "apps/oyun"));
 
 {
   for (const k of KURSLAR) {
