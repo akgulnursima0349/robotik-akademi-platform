@@ -21,7 +21,7 @@ const dogrula = (kosul, mesaj) => { if (!kosul) { hataVar = true; console.log(" 
 try {
   for (const [ad, G, Y, dokunmatik] of boyutlar) {
     console.log(ad);
-    const baglam = await tarayici.newContext({ viewport: { width: G, height: Y }, hasTouch: dokunmatik, isMobile: ad === "telefon" });
+    const baglam = await tarayici.newContext({ viewport: { width: G, height: Y }, hasTouch: dokunmatik, isMobile: ad === "telefon", reducedMotion: "reduce" });
     const p = await baglam.newPage();
     const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
     const kare = (n = 1) => p.evaluate((n) => window.__kare(n), n);
@@ -31,7 +31,8 @@ try {
     const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab") || window.__oyun.test.bosta, null, { timeout: 20000 });
     const ekran = async (ad2) => { if (EKRAN) await p.screenshot({ path: `${EKRAN}/oyun-${ad}-${ad2}.png` }); };
     /** konuşma kutularını sonuna kadar geçer */
-    const konusmaGec = async () => { await kare(2); for (let i = 0; i < 20 && (await p.$(".diyalog")); i++) { await p.click(".diyalog-ileri"); await kare(1); } };
+    /* yavaş makinede tıklama, 3D çizim sürerken beklemede kalabiliyor: konuşma klavyeyle (boşluk) geçilir */
+    const konusmaGec = async () => { await kare(2); for (let i = 0; i < 20 && (await p.$(".diyalog")); i++) { await p.keyboard.press("Space"); await kare(1); } };
     /** etkileşim düğmesine bas (etkileşim bir sonraki karede işlenir) */
     const etkiles = async () => { await p.click(".etkilesim"); await kare(1); await sira(); };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await p.click(".odul .ana-dugme"); await kare(2); };
@@ -189,7 +190,7 @@ try {
 
   /* geliştirici kipi ve eski kaydın çevrilmesi (masaüstü) */
   console.log("geliştirici ve kayıt çevirme");
-  const baglam = await tarayici.newContext({ viewport: { width: 1280, height: 800 } });
+  const baglam = await tarayici.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
   await baglam.addInitScript(() => { if (!sessionStorage.getItem("hazir")) { localStorage.setItem("sra-oyun-1", JSON.stringify({ cinsiyet: "erkek", asama: "orman", gozluk: true, gozlukTakili: true, fener: true })); sessionStorage.setItem("hazir", "1"); } });
   const p = await baglam.newPage();
   const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
