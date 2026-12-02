@@ -201,7 +201,7 @@ li.bitti .gunluk-isaret::after { content: "✓"; position: absolute; inset: 0; d
 li.simdi .gunluk-isaret { background: var(--sari); border-color: var(--murekkep); }
 .harita-sekme { display: grid; gap: 10px; }
 .harita-sekme h3 { margin: 0; font: 800 1.5rem var(--oyun); }
-.buyuk-harita { width: 100%; height: auto; max-height: calc(100dvh - 260px); object-fit: contain; border-radius: 18px; background: #f6f1e4; }
+.buyuk-harita { justify-self: center; width: auto; height: auto; max-width: 100%; max-height: calc(min(720px, 100dvh - 24px) - 250px); border-radius: 18px; background: #f6f1e4; }
 .harita-lejant { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .93rem; }
 .harita-lejant li { display: flex; align-items: center; gap: 6px; }
 .lejant-nokta { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--murekkep); }
