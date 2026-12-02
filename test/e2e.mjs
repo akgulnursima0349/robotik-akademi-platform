@@ -290,7 +290,9 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.mouse.move(kutu.x + kutu.width / 2 + 120, kutu.y + kutu.height / 2 + 10, { steps: 8 }); await p.mouse.up();
   await p.waitForTimeout(400);
   ok(await kamera() !== bas, "3D sahne sürükleyince dönüyor");
-  await p.click(".sa-basa"); await p.waitForTimeout(400);
+  /* kamera başa yumuşak döner; yavaş makinede 400 ms yetmeyebilir */
+  await p.click(".sa-basa");
+  await p.waitForFunction((b) => document.querySelector("[data-sahne]")?.getAttribute("data-kamera") === b, bas, { timeout: 8000 }).catch(() => {});
   ok(await kamera() === bas, "Baştaki açı düğmesi kamerayı başa alıyor");
   ok(await tasmasiz(), "3D sahneli adımda taşma yok");
   await p.screenshot({ path: resolve(EKRAN, `ders-anlat-${ad}.png`), fullPage: true });
