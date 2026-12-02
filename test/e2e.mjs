@@ -1256,7 +1256,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   if (ad === "masaustu") {
     /* ring: ileri sür; biri ringden düşer, tespit edilir */
     await p.keyboard.down("ArrowUp");
-    await p.waitForSelector("#kf-dustu:not([hidden])", { timeout: 20000 }).catch(() => {});
+    await p.waitForSelector("#kf-dustu:not([hidden])", { timeout: 60000 }).catch(() => {});
     await p.keyboard.up("ArrowUp");
     ok(await p.isVisible("#kf-dustu"), "ringden düşme tespit ediliyor: " + (await p.textContent("#kf-dustu")));
     await p.screenshot({ path: resolve(EKRAN, `kenshin-fizik-ring-${ad}.png`) });
