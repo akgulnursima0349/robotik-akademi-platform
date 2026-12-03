@@ -32,6 +32,8 @@ jobs:
           arduino-cli core update-index && arduino-cli core install arduino:avr
           arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor"
           mkdir -p ~/Arduino/libraries && git clone -q --depth 1 https://github.com/Makeblock-official/Makeblock-Libraries ~/Arduino/libraries/Makeblock
+          # MegaPi kartına özgü dosyalar Uno'da derlenmez (A8–A15 yok); mBot için gerekmez
+          rm -f ~/Arduino/libraries/Makeblock/src/MeMegaPi*.cpp
           ARDUINO_CLI=arduino-cli npx vitest run apps/oyun/test/gercek-derleyici.test.ts
       - name: Veritabanı senaryosu (kurulum.sql + junior.sql + platform.sql + lab.sql + analitik.sql)
         env: { PGHOST: localhost, PGPORT: "5432" }

@@ -1417,19 +1417,25 @@ for (const [ad, g, y] of BOYUTLAR) {
   /* sürüklemeden önce palet ve program aynı anda ekranda olsun: yazı tipi farkıyla sayfa uzayınca hedef ekran dışına düşebilir */
   const ekranaAl = () => p.evaluate(() => { const k = document.querySelector('.bk-palet [data-tur="ileri"]').getBoundingClientRect(); scrollBy(0, k.top - 60); });
   await ekranaAl();
-  const kaynak = await p.locator('.bk-palet [data-tur="ileri"]').boundingBox();
-  const hedef = await p.locator(".bk-alan .bk-programda").first().boundingBox();
-  await p.mouse.move(kaynak.x + 20, kaynak.y + 20); await p.mouse.down();
-  await p.mouse.move(hedef.x + 30, hedef.y + 4, { steps: 8 }); await p.mouse.up();
-  ok((await p.$$eval(".bk-alan .bk-programda", (e) => e.map((x) => x.getAttribute("aria-label")))).join(",") === "ileri git,sağa dön", "sürükleyerek araya blok bırakıldı");
+  /* hedefe git; sürüklerken sayfa kendiliğinden kayabildiği için hedefin yerini bırakmadan hemen önce yeniden ölç */
+  const hedefeSurukle = async (tur) => {
+    const k = await p.locator(`.bk-palet [data-tur="${tur}"]`).boundingBox();
+    let h = await p.locator(".bk-alan .bk-programda").first().boundingBox();
+    await p.mouse.move(k.x + 20, k.y + 20); await p.mouse.down();
+    await p.mouse.move(h.x + 30, h.y + 4, { steps: 8 });
+    for (let i = 0; i < 3; i++) {
+      await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      h = await p.locator(".bk-alan .bk-programda:not(.bk-hayalet)").first().boundingBox();
+      await p.mouse.move(h.x + 30, h.y + 4, { steps: 2 });
+    }
+  };
+  await hedefeSurukle("ileri"); await p.mouse.up();
+  const sonSira = await p.$$eval(".bk-alan .bk-programda", (e) => e.map((x) => x.getAttribute("aria-label")).join(","));
+  ok(sonSira === "ileri git,sağa dön", "sürükleyerek araya blok bırakıldı" + (sonSira === "ileri git,sağa dön" ? "" : ` (sıra: ${sonSira}; kaydırma: ${await p.evaluate(() => scrollY)})`));
   /* sürükle-bırak sağlamlığı: iptal yolları iz bırakmaz, program değişmez */
   const sira = () => p.$$eval(".bk-alan .bk-programda", (e) => e.map((x) => x.getAttribute("aria-label")).join(","));
   const iz = () => p.evaluate(() => document.querySelectorAll(".bk-hayalet, .bk-isaret, .bk-tasiniyor").length);
-  const surukleBasla = async () => {
-    await ekranaAl();
-    const k = await p.locator('.bk-palet [data-tur="sol"]').boundingBox(), h = await p.locator(".bk-alan .bk-programda").first().boundingBox();
-    await p.mouse.move(k.x + 20, k.y + 20); await p.mouse.down(); await p.mouse.move(h.x + 30, h.y + 4, { steps: 8 });
-  };
+  const surukleBasla = async () => { await ekranaAl(); await hedefeSurukle("sol"); };
   await surukleBasla(); await p.keyboard.press("Escape"); await p.mouse.up();
   ok((await sira()) === "ileri git,sağa dön" && (await iz()) === 0, "Esc sürüklemeyi iptal ediyor, iz kalmıyor");
   await surukleBasla(); await p.evaluate(() => window.dispatchEvent(new Event("blur"))); await p.mouse.up();
