@@ -28,7 +28,7 @@ try {
     const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
     const kare = (n = 1) => p.evaluate((n) => window.__kare(n), n);
     const t = () => p.evaluate(() => { const x = window.__oyun.test; return { adim: x.adim, bitti: x.bitti, bolge: x.bolge, mesgul: x.mesgul, envanter: x.envanter, isi: x.isi, yerler: x.yerler, oyuncu: x.oyuncu }; });
-    const git = (x, z) => p.evaluate(([x, z]) => window.__oyun.test.git(x, z), [x, z]);
+    const git = (x, z, kopekle = true) => p.evaluate(([x, z, k]) => window.__oyun.test.git(x, z, k), [x, z, kopekle]);
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
     const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab") || window.__oyun.test.bosta, null, { timeout: 20000 });
     /* ekran görüntüsü yalnızca göz kontrolü için: yavaş makinede alınamazsa test düşmez */
@@ -59,8 +59,11 @@ try {
     await konusmaGec();
     dogrula((await p.textContent(".hedef")).includes("Kangal"), "ilk görev yazısı görünür");
     if (dokunmatik) dogrula(await p.isVisible(".joystick"), "dokunmatikte joystick görünür");
-    /* Karabaş */
-    await git(1, -48); await kare(3); await sira();
+    /* Karabaş: oyuncu uzaklaşınca havlayıp peşinden gelir, yanına varınca birlikte yola çıkılır */
+    await git(-6, -30, false); await kare(2);
+    dogrula((await p.textContent(".bildirim")).includes("Karabaş peşinden"), "uzaklaşınca Karabaş havlayıp peşinden koşar");
+    for (let i = 0; i < 20 && (await t()).adim === "karabas"; i++) await kare(10);
+    await sira();
     await konusmaGec();
     dogrula((await t()).adim === "sandik", "Karabaş'a varınca sandık görevi");
     dogrula((await t()).envanter.kartlar.includes("kangal"), "Kangal Sivas kartı çantaya eklendi");

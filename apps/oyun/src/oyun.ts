@@ -33,6 +33,8 @@ type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean };
 /** kendiliğinden kayıt aralığı (saniye) */
 const OTOMATIK_KAYIT = 60;
 const YURUME = 3.2, KOSMA = 6.2;
+/** ilk adımda oyuncu Karabaş'tan bu kadar uzaklaşırsa köpek peşinden gelir (metre) */
+const KARABAS_UZAKLIK = 14;
 
 /** Oyunun içinde, şu an oynanan kayda ait her şey */
 interface Oturum {
@@ -49,6 +51,8 @@ interface Oturum {
   isi: number;
   /** pusula görevinde ulaşılan en güney nokta */
   enGuney: number;
+  /** ilk adımda oyuncu uzaklaşınca Karabaş peşinden koşar */
+  karabasKosuyor: boolean;
   sonKayit: number;
 }
 
@@ -174,7 +178,7 @@ export class Oyun {
       const [oyuncu, kopek] = await Promise.all([Karakter.yukle(kahraman), Karabas.yukle()]);
       const motor = new GorevMotoru(GOREVLER, k ? structuredClone(k.gorev) : GorevMotoru.baslangic(GOREVLER));
       const envanter = new Envanter(k ? structuredClone(k.envanter) : bosEnvanter(), AKSESUARLAR);
-      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enGuney: -999, sonKayit: 0 };
+      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enGuney: -999, karabasKosuyor: false, sonKayit: 0 };
       /* yarım kalan sürüş kaydedilmez: istasyona dönülür */
       if (motor.adim?.id === "surus") motor.adimaDon("istasyon");
       const bolge: BolgeAdi = k?.bolge ?? "kizilirmak";
@@ -532,10 +536,16 @@ export class Oyun {
       oyuncu.kok.position.copy(yer);
       if (hiz > 0) o.aci = lerpAci(o.aci, Math.atan2(yon.x, yon.z), 1 - Math.exp(-dt * 12));
       oyuncu.kok.rotation.y = o.aci;
-      /* Karabaş: ilk adımda yerinde bekler, sonra yanında yürür */
+      /* Karabaş: ilk adımda nehir kıyısında bekler; oyuncu ondan uzaklaşırsa havlayıp peşinden koşar. Sonra yanında yürür. */
       const p = oyuncu.kok.position;
       if (adim?.bitis.tur === "yaklas" && adim.bitis.hedef === "karabas") {
-        this.olay({ tur: "yaklasti", hedef: "karabas", uzaklik: Math.hypot(p.x - kopek.kok.position.x, p.z - kopek.kok.position.z) });
+        const d = Math.hypot(p.x - kopek.kok.position.x, p.z - kopek.kok.position.z);
+        if (!o.karabasKosuyor && d > KARABAS_UZAKLIK) {
+          o.karabasKosuyor = true; kopek.havliyor = 0.8;
+          this.hud.bildir("Hav hav! Karabaş peşinden koşuyor.", "bilgi", 3000);
+        }
+        if (o.karabasKosuyor && kopek.havliyor <= 0) kopek.hedef.set(p.x, 0, p.z);
+        this.olay({ tur: "yaklasti", hedef: "karabas", uzaklik: d });
       } else kopek.hedef.set(p.x - Math.sin(o.aci) * 1.6 + Math.cos(o.aci) * 1.2, 0, p.z - Math.cos(o.aci) * 1.6 - Math.sin(o.aci) * 1.2);
       kopek.guncelle(dt, p, b);
     }
@@ -629,7 +639,7 @@ export class Oyun {
       oyuncu: o && { x: o.oyuncu.kok.position.x, z: o.oyuncu.kok.position.z },
       isi: o?.isi ?? null,
       /** oyuncuyu bir konuma ışınlar (test) */
-      git: (x: number, z: number) => { if (o) { o.oyuncu.kok.position.set(x, this.aktif.yukseklik(x, z), z); o.kopek.kok.position.set(x + 1, this.aktif.yukseklik(x + 1, z), z); } },
+      git: (x: number, z: number, kopekle = true) => { if (o) { o.oyuncu.kok.position.set(x, this.aktif.yukseklik(x, z), z); if (kopekle) o.kopek.kok.position.set(x + 1, this.aktif.yukseklik(x + 1, z), z); } },
       /** kameranın yatay açısı (test: W tuşunun yönünü belirlemek için) */
       kamera: (yaw: number) => { this.kontrol.yaw = yaw; },
       yerler: Object.fromEntries(this.aktif.etkilesimler.map((e) => [e.ad, { x: e.konum.x, z: e.konum.z }])),
