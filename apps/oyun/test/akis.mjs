@@ -64,6 +64,9 @@ try {
     await konusmaGec();
     dogrula((await t()).adim === "sandik", "Karabaş'a varınca sandık görevi");
     dogrula((await t()).envanter.kartlar.includes("kangal"), "Kangal Sivas kartı çantaya eklendi");
+    /* sandıktan önce çadıra gelinirse oyun ne yapılacağını söyler */
+    await git(-5, -12); await kare(2);
+    dogrula(!(await p.isVisible(".etkilesim")) && (await p.textContent(".bildirim")).includes("Önce: ağaçların arasında parlayan sandığı"), "sırası gelmemiş çadırda 'önce sandık' ipucu");
     /* fenersiz orman kapalı */
     await git(0, 1.5); await p.evaluate(() => window.__oyun.test.kamera(Math.PI));
     await p.keyboard.down("KeyW"); await kare(15); await p.keyboard.up("KeyW");

@@ -448,8 +448,16 @@ export class Oyun {
       if (this.aktif.ad === "kizilirmak" && yakinda("kapi")) return { yer: "kapi", yazi: "Divriği kapısından yaylaya geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
       if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Kızılırmak kıyısına dön", eylemler: [{ tur: "bolgeGec", bolge: "kizilirmak", giris: "kapi" }], adim: false };
     }
+    /* sırası gelmemiş bir görevin yerine gelindi: ne yapılacağını hatırlat (ör. sandıktan önce çadır) */
+    const ileride = GOREVLER.flatMap((g) => g.adimlar).find((x) => x.etkilesim && x.bolge === this.aktif.ad && o.motor.adimDurumu(x.id) === "gelecek" && yakinda(x.etkilesim.yer));
+    if (ileride && a && this.ipucuYeri !== ileride.etkilesim!.yer) {
+      this.ipucuYeri = ileride.etkilesim!.yer;
+      this.hud.bildir(`Burası sonra lazım olacak. Önce: ${a.hedef.charAt(0).toLocaleLowerCase("tr") + a.hedef.slice(1)}.`, "bilgi", 4500);
+    } else if (!ileride) this.ipucuYeri = null;
     return null;
   }
+  /** son ipucu verilen yer: aynı yerde tekrar tekrar söylenmesin */
+  private ipucuYeri: string | null = null;
   private etkiles(y: Yakin) {
     if (this.etkilesiyor) return;
     this.etkilesiyor = true;
