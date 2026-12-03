@@ -243,16 +243,16 @@ def insan(ad, boy, ten, sac, ust, alt, ayakkabi, sac_bicimi, ekler=(), oran=None
     # saç
     sp = Parca("sac", "Head", M["sac"])
     if sac_bicimi == "kiz":
-        sp.kure(br * 1.07, (0, br * 0.06, bas_m + br * 0.12), (1.0, 0.98, 0.92), u=12, v=8)
-        sp.kure(br * 0.62, (br * 0.62, br * 0.12, bas_m - br * 0.35), (0.6, 0.9, 1.2), u=8, v=6)
-        sp.kure(br * 0.62, (-br * 0.62, br * 0.12, bas_m - br * 0.35), (0.6, 0.9, 1.2), u=8, v=6)
+        sp.kure(br * 1.06, (0, br * 0.2, bas_m + br * 0.22), (1.0, 0.95, 0.9), u=12, v=8)
+        sp.kure(br * 0.6, (br * 0.66, br * 0.25, bas_m - br * 0.3), (0.55, 0.85, 1.2), u=8, v=6)
+        sp.kure(br * 0.6, (-br * 0.66, br * 0.25, bas_m - br * 0.3), (0.55, 0.85, 1.2), u=8, v=6)
         sp.kure(br * 0.32, (0, br * 1.05, bas_m + br * 0.05), u=8, v=6)  # topuz bağı
         sp.kure(br * 0.45, (0, br * 1.25, bas_m - br * 0.55), (0.8, 0.8, 1.6), u=8, v=6)  # at kuyruğu
-        sp.kure(br * 0.5, (0, -br * 0.55, bas_m + br * 0.62), (1.5, 0.6, 0.45), u=10, v=6)  # perçem
+        sp.kure(br * 0.5, (0, -br * 0.62, bas_m + br * 0.8), (1.45, 0.55, 0.33), u=10, v=6)  # perçem: kaşların üstünde
     elif sac_bicimi == "erkek":
-        sp.kure(br * 1.06, (0, br * 0.08, bas_m + br * 0.14), (1.0, 0.98, 0.9), u=12, v=8)
-        sp.ikosa(br * 0.42, (br * 0.2, -br * 0.62, bas_m + br * 0.62), (1.4, 0.6, 0.5), bol=1)
-        sp.ikosa(br * 0.36, (-br * 0.3, -br * 0.58, bas_m + br * 0.6), (1.2, 0.6, 0.5), bol=1)
+        sp.kure(br * 1.06, (0, br * 0.2, bas_m + br * 0.24), (1.0, 0.95, 0.9), u=12, v=8)
+        sp.ikosa(br * 0.4, (br * 0.2, -br * 0.6, bas_m + br * 0.8), (1.4, 0.6, 0.42), bol=1)
+        sp.ikosa(br * 0.34, (-br * 0.3, -br * 0.56, bas_m + br * 0.78), (1.2, 0.6, 0.42), bol=1)
     elif sac_bicimi == "kel":
         sp.kure(br * 1.03, (0, br * 0.3, bas_m - br * 0.05), (1.0, 0.75, 0.75), u=12, v=8)
     else:  # kasket altında kısa saç
@@ -428,26 +428,26 @@ def kangal():
     _malzemeler.clear()
     post, acik, siyah, burun = malzeme("post", "#cfae76"), malzeme("post_acik", "#e6d3ab"), malzeme("maske", "#2b241c"), malzeme("burun", "#141110")
     goz_m, dil = malzeme("goz", "#1a1410", 0.3), malzeme("dil", "#c9566a")
-    H = 0.58  # omuz yüksekliği (büyüyen yavru)
-    G = H * 0.84  # gövde ekseni
+    H = 0.68  # omuz yüksekliği (büyüyen yavru; Kangal uzun bacaklıdır)
+    G = H * 0.8  # gövde ekseni
     kemikler = [
-        ("Govde", (0, 0.25, G), (0, 0.0, G + 0.01), None),
+        ("Govde", (0, 0.29, G), (0, 0.0, G + 0.01), None),
         ("Gogus", (0, 0.0, G + 0.01), (0, -0.24, G + 0.03), "Govde"),
         ("Boyun", (0, -0.22, G + 0.06), (0, -0.3, G + 0.2), "Gogus"),
         ("Bas", (0, -0.3, G + 0.2), (0, -0.5, G + 0.2), "Boyun"),
         ("Cene", (0, -0.4, G + 0.13), (0, -0.56, G + 0.11), "Bas"),
         ("KulakL", (0.075, -0.35, G + 0.3), (0.12, -0.35, G + 0.22), "Bas"),
         ("KulakR", (-0.075, -0.35, G + 0.3), (-0.12, -0.35, G + 0.22), "Bas"),
-        ("Kuyruk1", (0, 0.29, G + 0.05), (0, 0.38, G + 0.23), "Govde"),
-        ("Kuyruk2", (0, 0.38, G + 0.23), (0, 0.3, G + 0.37), "Kuyruk1"),
+        ("Kuyruk1", (0, 0.33, G + 0.05), (0, 0.42, G + 0.23), "Govde"),
+        ("Kuyruk2", (0, 0.42, G + 0.23), (0, 0.34, G + 0.37), "Kuyruk1"),
     ]
     for yan, i in (("L", 1), ("R", -1)):
-        for on, y, eb in (("On", -0.17, "Gogus"), ("Arka", 0.2, "Govde")):
+        for on, y, eb in (("On", -0.18, "Gogus"), ("Arka", 0.25, "Govde")):
             kemikler += [(f"{on}Ust{yan}", (i * 0.105, y, G - 0.02), (i * 0.105, y + (0.03 if on == "Arka" else 0.0), H * 0.42), eb),
                          (f"{on}Alt{yan}", (i * 0.105, y + (0.03 if on == "Arka" else 0.0), H * 0.42), (i * 0.105, y, 0.04), f"{on}Ust{yan}")]
     arm = iskelet("Karabas", kemikler)
     P = []
-    P.append(Parca("govde", "Govde", post).kure(0.21, (0, 0.12, G + 0.01), (0.86, 1.25, 0.82), u=12, v=8))
+    P.append(Parca("govde", "Govde", post).kure(0.21, (0, 0.13, G + 0.01), (0.84, 1.42, 0.8), u=12, v=8))
     P.append(Parca("gogus", "Gogus", post).kure(0.215, (0, -0.1, G + 0.03), (0.9, 1.05, 0.95), u=12, v=8))
     P.append(Parca("gogus_acik", "Gogus", acik).kure(0.12, (0, -0.25, G - 0.06), (0.85, 0.55, 1.15), u=8, v=6))
     P.append(Parca("boyun", "Boyun", post).kure(0.125, (0, -0.27, G + 0.14), (1.0, 1.05, 1.15), u=10, v=7))
@@ -461,13 +461,13 @@ def kangal():
         P.append(Parca(f"goz{yan}", "Bas", goz_m).kure(0.017, (i * 0.05, -0.47, G + 0.28), (1, 0.6, 1), u=8, v=5))
         P.append(Parca(f"kas{yan}", "Bas", acik).kure(0.013, (i * 0.052, -0.465, G + 0.305), (1.2, 0.6, 0.6), u=6, v=4))
         P.append(Parca(f"kulak{yan}", f"Kulak{yan}", siyah).kure(0.058, (i * 0.11, -0.36, G + 0.23), (0.4, 0.8, 1.2), u=8, v=6, don=(0, i * 0.35, 0)))
-        for on, y in (("On", -0.17), ("Arka", 0.2)):
-            P.append(Parca(f"{on}ust{yan}", f"{on}Ust{yan}", post).kure(0.075 if on == "Arka" else 0.065, (i * 0.105, y + 0.01, (G + H * 0.42) / 2), (0.8, 1.0 if on == "On" else 1.25, 1.9), u=8, v=6))
-            P.append(Parca(f"{on}alt{yan}", f"{on}Alt{yan}", post).silindir(0.042, 0.037, H * 0.4, (i * 0.105, y + 0.01, H * 0.23), kenar=7))
+        for on, y in (("On", -0.18), ("Arka", 0.25)):
+            P.append(Parca(f"{on}ust{yan}", f"{on}Ust{yan}", post).kure(0.088 if on == "Arka" else 0.075, (i * 0.105, y + 0.01, (G + H * 0.42) / 2), (0.8, 1.0 if on == "On" else 1.25, 1.9), u=8, v=6))
+            P.append(Parca(f"{on}alt{yan}", f"{on}Alt{yan}", post).silindir(0.052, 0.044, H * 0.4, (i * 0.105, y + 0.01, H * 0.23), kenar=7))
             P.append(Parca(f"{on}pati{yan}", f"{on}Alt{yan}", acik).kure(0.047, (i * 0.105, y - 0.02, 0.03), (0.9, 1.3, 0.6), u=8, v=5))
-    P.append(Parca("kuyruk1", "Kuyruk1", post).silindir(0.048, 0.042, 0.22, (0, 0.335, G + 0.14), kenar=7, don=(-0.45, 0, 0)))
-    P.append(Parca("kuyruk2", "Kuyruk2", post).silindir(0.042, 0.03, 0.18, (0, 0.34, G + 0.3), kenar=7, don=(0.55, 0, 0)))
-    P.append(Parca("kuyruk_uc", "Kuyruk2", acik).kure(0.035, (0, 0.29, G + 0.38), u=7, v=5))
+    P.append(Parca("kuyruk1", "Kuyruk1", post).silindir(0.048, 0.042, 0.22, (0, 0.375, G + 0.14), kenar=7, don=(-0.45, 0, 0)))
+    P.append(Parca("kuyruk2", "Kuyruk2", post).silindir(0.042, 0.03, 0.18, (0, 0.38, G + 0.3), kenar=7, don=(0.55, 0, 0)))
+    P.append(Parca("kuyruk_uc", "Kuyruk2", acik).kure(0.035, (0, 0.33, G + 0.38), u=7, v=5))
     birlestir("Karabas_govde", P, arm)
     bos_nokta("goz_noktasi", arm, "Bas", (0, -0.52, G + 0.27))
     yur = {}

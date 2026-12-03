@@ -25,7 +25,7 @@ export class Karabas {
   static async yukle(): Promise<Karabas> {
     const k = new Karabas();
     const { kok, animasyonlar } = await kopya("sra/karabas");
-    boyaGetir(kok, 0.78);
+    boyaGetir(kok, 0.86);
     k.kok.add(kok);
     k.gozNoktasi = kok.getObjectByName("goz_noktasi") ?? null;
     k.karistirici = new THREE.AnimationMixer(kok);

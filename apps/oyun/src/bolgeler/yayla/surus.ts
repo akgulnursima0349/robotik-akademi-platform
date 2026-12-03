@@ -28,7 +28,10 @@ export class Surus {
   guncelle(dt: number): boolean {
     this.t += dt;
     const iz = this.sonuc.iz, i = Math.min(iz.length - 1, Math.floor(this.t / KAYIT_ARALIGI)), d = iz[i];
-    this.yayla.mbotKoy(d);
+    /* kayıtlar 0,04 sn arayla: aradaki konum ve açı yumuşatılır, robot ve kamera kare kare sıçramaz */
+    const s2 = iz[Math.min(iz.length - 1, i + 1)], f = Math.min(1, this.t / KAYIT_ARALIGI - i);
+    let fa = s2.a - d.a; fa = Math.atan2(Math.sin(fa), Math.cos(fa));
+    this.yayla.mbotKoy({ x: d.x + (s2.x - d.x) * f, y: d.y + (s2.y - d.y) * f, a: d.a + fa * f });
     const m = this.yayla.buyukMbot.kok;
     for (const t of this.yayla.buyukMbot.tekerler) t.rotation.z -= ((d.vSol + d.vSag) / 2) * 0.24 * dt * 0.9;
     const ileri = this.ileri.set(Math.cos(-m.rotation.y), 0, Math.sin(-m.rotation.y));

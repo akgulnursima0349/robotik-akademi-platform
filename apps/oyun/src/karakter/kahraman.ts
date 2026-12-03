@@ -151,7 +151,9 @@ export class Karakter {
     govde.rotation.x = Math.PI / 2; f.add(govde);
     const lamba = new THREE.Mesh(new THREE.CircleGeometry(0.028, 16), new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xfff0c0, emissiveIntensity: 3 })); lamba.position.z = 0.101; f.add(lamba);
     const isik = new THREE.SpotLight(0xfff1cf, 0, 30, 0.42, 0.55, 1.1); isik.position.set(0, 0, 0.1); isik.target.position.set(0, -0.55, 8); isik.castShadow = true; isik.shadow.mapSize.set(1024, 1024);
-    f.add(isik, isik.target);
+    /* ışık gizlenen gövdenin dışında ve hep sahnede: yakıp söndürmek ışık sayısını değiştirmez, gölgelendiriciler yeniden derlenmez (takılma olmaz) */
+    isik.position.set(-0.28, 1.0, 0.38); isik.target.position.set(-0.28, 0.45, 8.28);
+    this.kok.add(isik, isik.target);
     f.position.set(-0.28, 1.0, 0.28); this.kok.add(f);
     f.visible = false; this.fener = f; this.feneriIsigi = isik;
   }
