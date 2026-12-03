@@ -72,7 +72,7 @@ export const KIZILIRMAK: Yerlesim = {
   ],
   isiklar: [
     { ad: "ates", konum: [CADIR[0] + 4.5, CADIR[1] + 3.5], yukseklik: 1, renk: 0xff8a3a, guc: 3, mesafe: 12, tur: "ates" },
-    { ad: "kulube", konum: [KULUBE[0] + 1.5, KULUBE[1] + 3.2], yukseklik: 2, renk: 0xffb060, guc: 6, mesafe: 14, tur: "gece" }
+    { ad: "kulube", konum: [KULUBE[0] + 1.5, KULUBE[1] + 3.2], yukseklik: 2, renk: 0xffb060, guc: 3.5, mesafe: 12, tur: "gece" }
   ],
   bitkiler: [
     /* kıyı ağaçlığı ve koru: söğüt ve kavak (uydu verisinde ağaç görünen yerler) */
@@ -85,10 +85,13 @@ export const KIZILIRMAK: Yerlesim = {
     /* bozkır yamaçlarında seyrek ardıç ve çalı */
     { ad: "ardic", modeller: ["ardic"], siniflar: [ORTU.cayir, ORTU.cali], su: [16, Infinity], siklik: 0.14, egim: 0.75, boy: [2, 3.6], engel: 0.35 },
     { ad: "cali", modeller: ["cali"], siniflar: [ORTU.cali, ORTU.cayir, ORTU.agac], siklik: 0.5, boy: [0.6, 1.1], golge: false, yakin: 80 },
-    { ad: "kaya", modeller: ["nature_pack/Rock_1", "nature_pack/Rock_2", "nature_pack/Rock_Moss_1"], enAzEgim: 0.34, siklik: 0.25, boy: [0.6, 2.2], engel: 0.5, yakin: 40 },
+    { ad: "kaya", modeller: ["nature_pack/Rock_1", "nature_pack/Rock_2", "nature_pack/Rock_Moss_1"], enAzEgim: 0.34, siklik: 0.2, boy: [0.4, 1.3], engel: 0.4, yakin: 40 },
     { ad: "ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.tarla, ORTU.agac, ORTU.cali], siklik: 3, boy: [0.35, 0.6], golge: false, yakin: 25 }
   ],
   bosYerler: { cadir: 10, sandik: 4, kulube: 10, kapi: 10 },
+  /* çoban ve Akkaraman sürüsü kampın doğusundaki çayırda */
+  kisiler: [{ ad: "coban", model: "coban", konum: [-74, 40], aci: -2.2 }],
+  surular: [{ model: "koyun", merkez: [-66, 50], yaricap: 11, adet: 9 }],
   atesBocekleri: { yol: "orman", genislik: 30, adet: 260 },
   karanlikGecit: { aksesuar: "el-feneri", mesaj: "Köprünün ötesindeki orman çok karanlık. Önce bir ışık lazım: kamptaki çadıra git." },
   pusula: { yol: "orman", sapma: 16 }

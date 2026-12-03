@@ -131,7 +131,9 @@ export function ayarPaneli(a: Ayarlar, degisti: (a: Ayarlar) => void): HTMLEleme
     secim("Yazı boyutu", a.yazi, [["normal", "Normal"], ["buyuk", "Büyük"]], (v) => (a.yazi = v)),
     el("h3", "", {}, "Ses"),
     kaydirac("Müzik", a.muzik, 0, 1, 0.05, (v) => (a.muzik = v), yuzde),
+    kaydirac("Ortam sesleri", a.ortam, 0, 1, 0.05, (v) => (a.ortam = v), yuzde),
     kaydirac("Efektler ve sesli okuma", a.efekt, 0, 1, 0.05, (v) => (a.efekt = v), yuzde),
+    kaydirac("Arayüz sesleri", a.arayuz, 0, 1, 0.05, (v) => (a.arayuz = v), yuzde),
     el("h3", "", {}, "Kontrol"),
     kaydirac("Fare hassasiyeti", a.hassasiyet, 0.4, 2, 0.1, (v) => (a.hassasiyet = v), (v) => `${v.toFixed(1)}×`),
     kutu("Dikey bakışı ters çevir", a.tersY, (v) => (a.tersY = v)));

@@ -25,7 +25,10 @@ export function yukle(yol: string): Promise<GLTF> {
         const m = o as THREE.Mesh; if (!m.isMesh) return;
         for (const x of Array.isArray(m.material) ? m.material : [m.material]) {
           const s = x as THREE.MeshStandardMaterial; if (!s.isMeshStandardMaterial) continue;
-          s.metalness = 0; s.roughness = Math.max(0.7, s.roughness); s.color.multiplyScalar(1.25);
+          s.metalness = 0; s.roughness = Math.max(0.7, s.roughness);
+          /* kendi modellerimiz (sra/) köşeleri paylaşır: az çokgenli görünüm için yüz yüz gölgelenir */
+          s.color.multiplyScalar(1.25);
+          if (yol.startsWith("sra/")) s.flatShading = true;
         }
       });
       return g;

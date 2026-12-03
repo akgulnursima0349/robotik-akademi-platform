@@ -3,7 +3,11 @@ export type Kalite = "dusuk" | "orta" | "yuksek";
 export interface Ayarlar {
   kalite: Kalite;
   muzik: number;
+  /** nehir, rüzgâr, kuşlar */
+  ortam: number;
   efekt: number;
+  /** düğme tıkları */
+  arayuz: number;
   hassasiyet: number;
   tersY: boolean;
   yazi: "normal" | "buyuk";
@@ -28,7 +32,7 @@ export function varsayilan(): Ayarlar {
   const n = navigator as Navigator & { deviceMemory?: number };
   return {
     kalite: kaliteOner({ cekirdek: n.hardwareConcurrency, dokunmatik: matchMedia("(pointer: coarse)").matches, genislik: innerWidth, bellek: n.deviceMemory }),
-    muzik: 0.7, efekt: 0.8, hassasiyet: 1, tersY: false, yazi: "normal"
+    muzik: 0.6, ortam: 0.8, efekt: 0.8, arayuz: 0.5, hassasiyet: 1, tersY: false, yazi: "normal"
   };
 }
 const ANAHTAR = "sra-oyun-ayarlar";

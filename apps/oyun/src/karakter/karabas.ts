@@ -1,10 +1,12 @@
-/* Karabaş (Kangal). Model: Quaternius hayvan paketi, Kangal renklerine boyanmış. */
+/* Karabaş (Kangal yavrusu). Model ve animasyonlar: araclar/modeller/uret.py → public/modeller/sra/karabas.glb. */
 import * as THREE from "three";
 import { boyaGetir, kopya } from "../varlik/varliklar";
 import type { Bolge } from "../bolge/bolge";
 import { lerpAci } from "../cekirdek/kontrol";
 
-/** Karabaş: kahramanın yavru Kangal'ı. Oyuncuyu izler, yanlış yönde havlar. */
+export type KopekAnimasyonu = "Bekle" | "Yuru" | "Kos" | "Otur" | "Havla" | "KuyrukSalla" | "Kokla";
+
+/** Karabaş: kahramanın yavru Kangal'ı. Oyuncuyu izler, yanlış yönde havlar; durunca kuyruk sallar, bir süre sonra oturur, arada yeri koklar. */
 export class Karabas {
   readonly kok = new THREE.Group();
   karistirici!: THREE.AnimationMixer;
@@ -12,32 +14,32 @@ export class Karabas {
   private simdiki = "";
   hedef = new THREE.Vector3();
   havliyor = 0;
+  /** konuşmada ya da oyuncunun yanında: kuyruk sallar */
+  sevincli = 0;
+  /** durduğundan beri geçen süre */
+  private bekleme = 0;
+  gozNoktasi: THREE.Object3D | null = null;
+  /** havlama başlarken (ses için) */
+  havladi: (() => void) | null = null;
+
   static async yukle(): Promise<Karabas> {
     const k = new Karabas();
-    const { kok, animasyonlar } = await kopya("animals_pack/ShibaInu");
-    /* Kangal renkleri: açık kum rengi gövde, siyah maske ve kulak */
-    kok.traverse((o) => {
-      const m = o as THREE.Mesh; if (!m.isMesh) return;
-      const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => {
-        const y = (x as THREE.MeshStandardMaterial).clone();
-        if (x.name === "Main") y.color.set(0xc8a576); else if (x.name === "Main_Light") y.color.set(0xe6d3ae); else if (x.name === "Black") y.color.set(0x1c1612);
-        return y;
-      });
-      m.material = Array.isArray(m.material) ? mats : mats[0];
-    });
-    boyaGetir(kok, 0.82);
-    kok.scale.multiply(new THREE.Vector3(1, 1, 1.15));
+    const { kok, animasyonlar } = await kopya("sra/karabas");
+    boyaGetir(kok, 0.78);
     k.kok.add(kok);
+    k.gozNoktasi = kok.getObjectByName("goz_noktasi") ?? null;
     k.karistirici = new THREE.AnimationMixer(kok);
-    for (const a of animasyonlar) k.eylemler.set(a.name.replace("AnimalArmature|", ""), k.karistirici.clipAction(a));
-    k.oynat("Idle");
+    for (const a of animasyonlar) k.eylemler.set(a.name, k.karistirici.clipAction(a));
+    k.oynat("Bekle");
     return k;
   }
-  oynat(ad: string) {
-    if (ad === this.simdiki) return;
+  oynat(ad: KopekAnimasyonu, hiz = 1) {
     const yeni = this.eylemler.get(ad); if (!yeni) return;
+    yeni.timeScale = hiz;
+    if (ad === this.simdiki) return;
     const eski = this.eylemler.get(this.simdiki);
     yeni.reset().fadeIn(0.25).play(); eski?.fadeOut(0.25);
+    if (ad === "Havla") this.havladi?.();
     this.simdiki = ad;
   }
   /** oyuncuyu takip et: yanında 2 m geride dur */
@@ -45,17 +47,26 @@ export class Karabas {
     this.karistirici.update(dt);
     const p = this.kok.position, hedef = this.hedef;
     const d = Math.hypot(hedef.x - p.x, hedef.z - p.z);
-    if (this.havliyor > 0) { this.havliyor -= dt; this.oynat("Attack"); this.bak(oyuncu, dt); return; }
+    this.sevincli = Math.max(0, this.sevincli - dt);
+    if (this.havliyor > 0) { this.havliyor -= dt; this.oynat("Havla"); this.bak(oyuncu, dt); this.bekleme = 0; return; }
     if (d > 2.4) {
       const hiz = d > 7 ? 7 : d > 4 ? 4.5 : 2.5;
       const yon = new THREE.Vector3(hedef.x - p.x, 0, hedef.z - p.z).normalize();
       p.addScaledVector(yon, Math.min(d - 2, hiz * dt));
       dunya.carpisma(p, 0.3);
       this.kok.rotation.y = lerpAci(this.kok.rotation.y, Math.atan2(yon.x, yon.z), 1 - Math.exp(-dt * 10));
-      this.oynat(hiz > 5 ? "Gallop" : "Walk");
-    } else { this.oynat("Idle"); this.bak(oyuncu, dt); }
+      if (hiz > 5) this.oynat("Kos", 1.1); else this.oynat("Yuru", hiz / 2.6);
+      this.bekleme = 0;
+    } else {
+      this.bekleme += dt;
+      /* durunca: önce kuyruk sallar, sonra arada yeri koklar, uzun beklerse oturur */
+      if (this.sevincli > 0 || this.bekleme < 2.2) this.oynat("KuyrukSalla");
+      else if (this.bekleme > 9) this.oynat("Otur");
+      else if (this.bekleme % 6 > 4.4) this.oynat("Kokla");
+      else this.oynat("Bekle");
+      if (this.simdiki !== "Kokla") this.bak(oyuncu, dt);
+    }
     p.y = dunya.yukseklik(p.x, p.z);
   }
   private bak(o: THREE.Vector3, dt: number) { const p = this.kok.position; this.kok.rotation.y = lerpAci(this.kok.rotation.y, Math.atan2(o.x - p.x, o.z - p.z), 1 - Math.exp(-dt * 5)); }
 }
-

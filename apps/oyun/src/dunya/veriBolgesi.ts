@@ -21,6 +21,12 @@ export interface BolgeKaynagi {
 /** model yükleyici: oyunda glb dosyaları, testte boş */
 export type ModelYukleyici = (yol: string, boy: number) => Promise<THREE.Object3D>;
 export type Cogaltici = (yol: string, yerler: BitkiYeri[], golge: boolean) => Promise<THREE.Object3D>;
+/** canlı: her karede güncellenen kişi ya da sürü */
+export interface Canli { kok: THREE.Object3D; guncelle(dt: number, t: number, yukseklik: (x: number, z: number) => number): void }
+export interface CanliYukleyici {
+  kisi(model: string): Promise<Canli>;
+  suru(model: string, merkez: [number, number], yaricap: number, adet: number): Promise<Canli>;
+}
 
 export class VeriBolgesi implements Bolge {
   readonly ad: Bolge["ad"];
@@ -41,6 +47,9 @@ export class VeriBolgesi implements Bolge {
   private yollar = new Map<string, { noktalar: XZ[]; uzun: number[]; yari: number }>();
   private suDoku: THREE.Texture | null = null;
   private atesBocekleri: THREE.Points | null = null;
+  private canlilar: Canli[] = [];
+  /** adlı kişiler (oyun konuşmada yüzlerine bakar) */
+  readonly kisiler = new Map<string, Canli>();
   gece = 0.3;
 
   constructor(readonly yerlesim: Yerlesim, kaynak: BolgeKaynagi, private readonly yogunluk = 1) {
@@ -99,8 +108,17 @@ export class VeriBolgesi implements Bolge {
   }
 
   /** modeller ve bitki örtüsü (asenkron) */
-  async doldur(model: ModelYukleyici, cogalt: Cogaltici) {
+  async doldur(model: ModelYukleyici, cogalt: Cogaltici, canli?: CanliYukleyici) {
     const Y = this.yerlesim, a = this.arazi;
+    if (canli) {
+      for (const k of Y.kisiler ?? []) {
+        const c = await canli.kisi(k.model);
+        c.kok.position.set(k.konum[0], this.yukseklik(k.konum[0], k.konum[1]), k.konum[1]); c.kok.rotation.y = k.aci;
+        this.engeller.push({ x: k.konum[0], z: k.konum[1], r: 0.45 });
+        this.sahne.add(c.kok); this.canlilar.push(c); this.kisiler.set(k.ad, c);
+      }
+      for (const s of Y.surular ?? []) { const c = await canli.suru(s.model, s.merkez, s.yaricap, s.adet); this.sahne.add(c.kok); this.canlilar.push(c); }
+    }
     for (const n of Y.nesneler) {
       const o = n.model === "kapi" ? kapiKur() : await model(n.model, n.boy);
       o.position.set(n.konum[0], this.yukseklik(n.konum[0], n.konum[1]) + (n.yukari ?? 0), n.konum[1]);
@@ -111,6 +129,8 @@ export class VeriBolgesi implements Bolge {
       this.sahne.add(o);
     }
     const bos: BosAlan[] = Object.entries(Y.bosYerler).map(([ad, r]) => { const p = Y.yerler[ad]; return { x: p[0], z: p[1], r }; });
+    for (const k of Y.kisiler ?? []) bos.push({ x: k.konum[0], z: k.konum[1], r: 3 });
+    for (const s of Y.surular ?? []) bos.push({ x: s.merkez[0], z: s.merkez[1], r: s.yaricap * 0.8 });
     for (const n of Y.nesneler) bos.push({ x: n.konum[0], z: n.konum[1], r: (n.engel ?? 0) + 2 });
     if (this.kopru) { const k = Y.kopru!; for (const p of [k.bas, k.son]) bos.push({ x: p[0], z: p[1], r: 5 }); }
     const s = a.boyut / 2, alan = { x0: -s, x1: s, z0: -s, z1: s };
@@ -203,6 +223,7 @@ export class VeriBolgesi implements Bolge {
   guncelle(_dt: number, t: number, oyuncu: THREE.Vector3) {
     const g = this.gece;
     this.gok.guncelle(g, oyuncu);
+    for (const c of this.canlilar) c.guncelle(_dt, t, (x, z) => this.yukseklik(x, z));
     if (this.suDoku) this.suDoku.offset.set(t * 0.012, t * 0.004);
     for (const l of this.isiklar) l.isik.intensity = l.tur === "gece" ? (g > 0.7 ? l.guc : 0) : l.guc * 0.75 + Math.sin(t * 11) * 0.4 + Math.sin(t * 17) * 0.3 + g * l.guc * 0.6;
     if (this.atesBocekleri) { const m = this.atesBocekleri.material as THREE.PointsMaterial; m.opacity = Math.max(0, (g - 0.6) * 2.5) * (0.75 + 0.25 * Math.sin(t * 3)); }

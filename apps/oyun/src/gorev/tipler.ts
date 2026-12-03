@@ -68,5 +68,6 @@ export interface GorevDurumu {
   bitti: boolean;
 }
 
-export interface Konusma { kisi: string; metin: string }
+/** ifade: konuşanın yüz ifadesi (gulumse, saskin, dusunceli, uzgun); yazılmazsa sakin */
+export interface Konusma { kisi: string; metin: string; ifade?: "gulumse" | "saskin" | "dusunceli" | "uzgun" }
 export interface Kisi { id: string; ad: string; renk: string; resim?: string }

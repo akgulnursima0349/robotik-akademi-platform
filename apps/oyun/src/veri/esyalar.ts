@@ -45,8 +45,8 @@ export const KARTLAR: KartTanimi[] = [
 
 /** oyundaki üç boyutlu modellerin, yazı tiplerinin ve seslerin lisansları (Hakkında ekranı) */
 export const LISANSLAR: { ad: string; sahibi: string; lisans: string; adres: string }[] = [
-  { ad: "Ultimate Modular Men / Women Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimatemodularcharacters.html" },
-  { ad: "Ultimate Animated Animal Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimateanimatedanimals.html" },
+  { ad: "Müzik (Hüseyni ve Uşşak makamlarında özgün besteler) ve bütün sesler: bağlama, kaval ve bendir sentezi", sahibi: "Sivas Robotik Akademi (kendi betiğimizle üretildi)", lisans: "Projenin lisansı", adres: "https://github.com/akgulnursima0349/robotik-akademi-platform" },
+  { ad: "Kahraman, Selim Hoca, çoban, Karabaş, koyunlar, kavak, söğüt ve ötekiler", sahibi: "Sivas Robotik Akademi (kendi betiğimizle üretildi)", lisans: "Projenin lisansı", adres: "https://github.com/akgulnursima0349/robotik-akademi-platform" },
   { ad: "Ultimate Nature Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimatenature.html" },
   { ad: "Survival Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/survival.html" },
   { ad: "Ultimate RPG Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimaterpg.html" },

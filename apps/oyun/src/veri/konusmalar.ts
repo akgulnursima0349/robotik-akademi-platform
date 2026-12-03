@@ -15,14 +15,14 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
   ],
   karabas: [
     { kisi: "karabas", metin: "Hav! Hav!" },
-    { kisi: "kahraman", metin: "Karabaş! Benimle gelir misin? Ormanda bir dostum olsun." },
+    { kisi: "kahraman", ifade: "gulumse", metin: "Karabaş! Benimle gelir misin? Ormanda bir dostum olsun." },
     { kisi: "anlatici", metin: "Karabaş kuyruğunu sallayıp yanına geldi. Kangal çoban köpekleri yolu ve sürüyü korumakta ustadır." }
   ],
   sandik: [
     { kisi: "anlatici", metin: "Sandığın içinde bir gözlük ve katlanmış bir not var: \"Çadırdaki masada el feneri kurmayı unutma. Orman gece çok karanlık olur.\"" }
   ],
   cadir: [
-    { kisi: "kahraman", metin: "Hava kararıyor. Masada bir Arduino, bir LED ve birkaç direnç var." },
+    { kisi: "kahraman", ifade: "dusunceli", metin: "Hava kararıyor. Masada bir Arduino, bir LED ve birkaç direnç var." },
     { kisi: "kahraman", metin: "Devreyi kurup kodu yazarsam kendi el fenerimi yapabilirim." }
   ],
   fener: [
@@ -32,21 +32,21 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
     { kisi: "anlatici", metin: "Pusulan kuzeyi gösteriyor. Köprüden geç; kulübe kıyı ormanının ve korunun ötesinde, yamaçta. Yanlış yöne saparsan Karabaş havlayarak seni uyarır." }
   ],
   kulube: [
-    { kisi: "hoca", metin: "Hoş geldin! Akademiden geleceğini biliyordum. Ben Selim; yayladaki eski madende robotlarla çalışıyorum." },
-    { kisi: "hoca", metin: "Ama dışarısı dondurucu. Yola çıkmadan önce havanın sıcaklığını ölçmeliyiz. Masadaki DHT11 sensörünü bağlar mısın?" }
+    { kisi: "hoca", ifade: "gulumse", metin: "Hoş geldin! Akademiden geleceğini biliyordum. Ben Selim; yayladaki eski madende robotlarla çalışıyorum." },
+    { kisi: "hoca", ifade: "dusunceli", metin: "Ama dışarısı dondurucu. Yola çıkmadan önce havanın sıcaklığını ölçmeliyiz. Masadaki DHT11 sensörünü bağlar mısın?" }
   ],
   bere: [
-    { kisi: "hoca", metin: "Eksi on iki derece! Bu soğukta bere ve atkı olmadan yaylada çok çabuk üşürsün. Al, bunlar senin." },
-    { kisi: "hoca", metin: "Divriği kapısından geçince yaylaya çıkarsın. Maden istasyonunda seni bekliyorum." }
+    { kisi: "hoca", ifade: "saskin", metin: "Eksi on iki derece! Bu soğukta bere ve atkı olmadan yaylada çok çabuk üşürsün. Al, bunlar senin." },
+    { kisi: "hoca", ifade: "gulumse", metin: "Divriği kapısından geçince yaylaya çıkarsın. Maden istasyonunda seni bekliyorum." }
   ],
   yayla: [
     { kisi: "anlatici", metin: "Yayla karla kaplı. Eski maden izi karın altında kaybolmuş; istasyon tepenin yamacında." }
   ],
   istasyon: [
-    { kisi: "hoca", metin: "Geldin! Büyük mBot'u madene götürmemiz lazım ama yol karla kapandı. Yalnız yerdeki siyah iz hâlâ görünüyor." },
-    { kisi: "hoca", metin: "mBot'a çizgi izlemeyi öğret: iki gözü neyi görürse ne yapacağını kurallarla yaz. Önce masadaki küçük pistte dene." }
+    { kisi: "hoca", ifade: "gulumse", metin: "Geldin! Büyük mBot'u madene götürmemiz lazım ama yol karla kapandı. Yalnız yerdeki siyah iz hâlâ görünüyor." },
+    { kisi: "hoca", ifade: "dusunceli", metin: "mBot'a çizgi izlemeyi öğret: iki gözü neyi görürse ne yapacağını kurallarla yaz. Önce masadaki küçük pistte dene." }
   ],
   surus: [
-    { kisi: "hoca", metin: "Programın büyük mBot'a yüklendi. Sıkı tutun!" }
+    { kisi: "hoca", ifade: "gulumse", metin: "Programın büyük mBot'a yüklendi. Sıkı tutun!" }
   ]
 };

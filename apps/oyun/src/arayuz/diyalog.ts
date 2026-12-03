@@ -2,7 +2,7 @@
 import { el, odakTuzagi, seslendir } from "./el";
 import type { Kisi, Konusma } from "../gorev/tipler";
 
-export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Record<string, Kisi>, secenek: { sesli?: boolean; kahramanResmi?: string } = {}): Promise<void> {
+export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Record<string, Kisi>, secenek: { sesli?: boolean; kahramanResmi?: string; satir?: (s: Konusma) => void } = {}): Promise<void> {
   return new Promise((coz) => {
     if (!satirlar.length) { coz(); return; }
     let i = 0;
@@ -24,6 +24,7 @@ export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Re
       sayac.textContent = satirlar.length > 1 ? `${i + 1} / ${satirlar.length}` : "";
       ileri.textContent = i === satirlar.length - 1 ? "Tamam" : "İleri";
       if (secenek.sesli) seslendir(s.metin);
+      secenek.satir?.(s);
     };
     const kapat = () => { birak(); kutu.remove(); removeEventListener("keydown", tus, true); coz(); };
     const sonraki = () => { if (++i >= satirlar.length) kapat(); else goster(); };

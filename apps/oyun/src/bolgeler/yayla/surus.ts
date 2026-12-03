@@ -22,7 +22,7 @@ export class Surus {
     try { s = calistir(YAYLA_PISTI, kodKontrolcusu(kod), 120); }
     catch (h) { s = { sonuc: "hata", sure: 0, ilerleme: 0, iz: [calistir(YAYLA_PISTI, [], 0.001).iz[0]], sonKural: -1, gozler: ["siyah", "siyah"], hata: h instanceof Error ? h.message : String(h) }; }
     this.sonuc = s;
-    kopek.oynat("Idle");
+    kopek.oynat("Otur");
   }
   /** her kare; yolculuk bittiği karede true döner */
   guncelle(dt: number): boolean {

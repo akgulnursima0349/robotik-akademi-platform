@@ -1,8 +1,12 @@
-/* Kahraman: kız ya da erkek; iskeletle elde yapılan yürüme animasyonu ve takılan aksesuarlar. */
+/* İnsan karakterleri: kahraman (kız ya da erkek), Selim Hoca, çoban. İskeletle kodda yapılan yürüme animasyonu,
+   yüz ifadeleri ve takılan aksesuarlar. Modeller: araclar/modeller/uret.py → public/modeller/sra/. */
 import * as THREE from "three";
 import { boyaGetir, kopya } from "../varlik/varliklar";
+import { Yuz } from "./yuz";
 
 export type Cinsiyet = "kiz" | "erkek";
+export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban";
+const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7 };
 const KEMIKLER = ["Hips", "Torso", "Chest", "Neck", "Head", "UpperArmL", "UpperArmR", "LowerArmL", "LowerArmR", "HandL", "HandR", "UpperLegL", "UpperLegR", "LowerLegL", "LowerLegR", "FootL", "FootR"] as const;
 type Kemik = (typeof KEMIKLER)[number];
 
@@ -16,18 +20,31 @@ export class Karakter {
   gozluk?: THREE.Group;
   fener?: THREE.Group;
   feneriIsigi?: THREE.SpotLight;
+  yuz!: Yuz;
+  /** göz hizasındaki nokta: konuşma kamerası buraya bakar */
+  gozNoktasi: THREE.Object3D | null = null;
 
   /** her kemik için: dinlenme dönüşü ve karakterin yan ekseninin (x) kemiğin kendi eksenindeki karşılığı */
   private eksen = new Map<Kemik, { x: THREE.Vector3; z: THREE.Vector3; isaret: number }>();
-  static async yukle(c: Cinsiyet): Promise<Karakter> {
+  /** kahraman: cinsiyet; ötekiler: model adı */
+  static async yukle(c: Cinsiyet | KarakterModeli): Promise<Karakter> {
     const k = new Karakter();
-    const { kok } = await kopya(c === "kiz" ? "modular_women/Casual" : "modular_men/Casual");
-    boyaGetir(kok, c === "kiz" ? 1.52 : 1.56);
+    const ad: KarakterModeli = c === "kiz" ? "kahraman-kiz" : c === "erkek" ? "kahraman-erkek" : c;
+    const { kok } = await kopya("sra/" + ad);
+    boyaGetir(kok, BOY[ad]);
     k.model = kok; k.tabanY = kok.position.y; k.kok.add(kok);
     kok.traverse((o) => { const b = o as THREE.Bone; if (b.isBone && (KEMIKLER as readonly string[]).includes(b.name)) k.kemik.set(b.name as Kemik, { b, q0: b.quaternion.clone(), p0: b.position.clone() }); });
+    k.gozNoktasi = kok.getObjectByName("goz_noktasi") ?? null;
+    k.yuz = new Yuz(kok);
     k.iskeletHazirla();
-    k.gozlukKur(); k.kislikKur(); k.fenerKur();
+    if (ad.startsWith("kahraman")) { k.gozlukKur(); k.kislikKur(); k.fenerKur(); }
     return k;
+  }
+  /** adlı noktanın dünya konumu (yoksa kemiğin konumu ve verilen pay) */
+  private nokta(ad: string, yedek: Kemik, pay: THREE.Vector3): THREE.Vector3 {
+    const n = this.model.getObjectByName(ad), v = new THREE.Vector3();
+    if (n) return n.getWorldPosition(v);
+    return this.kemikYeri(yedek).add(pay);
   }
   private dunyaEksenleri(ad: Kemik) {
     const k = this.kemik.get(ad)!; const wq = new THREE.Quaternion(); k.b.getWorldQuaternion(wq); const ters = wq.invert();
@@ -75,6 +92,7 @@ export class Karakter {
   }
   /** hız (m/sn) ile yürüme–koşma; 0'da nefes alan bekleme duruşu */
   animasyon(dt: number, t: number, etkilesim = 0) {
+    this.yuz?.guncelle(dt, t);
     const v = this.hiz, kosu = Math.min(1, Math.max(0, (v - 3.5) / 2.5)), adim = Math.min(1, v / 2.4);
     this.faz += dt * (v > 0.05 ? 3 + v * 1.15 : 0);
     const s = Math.sin(this.faz), c = Math.cos(this.faz);
@@ -97,15 +115,15 @@ export class Karakter {
     this.kok.updateMatrixWorld(true);
     const bas = this.kemik.get("Head"), gogus = this.kemik.get("Chest") ?? this.kemik.get("Neck"); if (!bas || !gogus) return;
     const kirmizi = new THREE.MeshStandardMaterial({ color: 0xc8283a, roughness: 0.9 }), beyaz = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.95 });
-    const kafa = this.kemikYeri("Head");
     const bere = new THREE.Group();
     const kubbe = new THREE.Mesh(new THREE.SphereGeometry(0.128, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), kirmizi); kubbe.scale.set(1, 0.95, 1.05); bere.add(kubbe);
     const kenar = new THREE.Mesh(new THREE.TorusGeometry(0.124, 0.026, 10, 28), beyaz); kenar.rotation.x = Math.PI / 2; kenar.scale.set(1, 1.08, 1); bere.add(kenar);
     for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.TorusGeometry(0.118 - i * 0.022, 0.008, 6, 24), beyaz); s.rotation.x = Math.PI / 2; s.position.y = 0.035 + i * 0.03; bere.add(s); }
     const ponpon = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 1), beyaz); ponpon.position.y = 0.135; bere.add(ponpon);
-    bere.position.copy(kafa).add(new THREE.Vector3(0, 0.19, 0.005));
+    /* berenin kenarı başın tepesinden biraz aşağıda */
+    bere.position.copy(this.nokta("bas_tepesi", "Head", new THREE.Vector3(0, 0.26, 0))).add(new THREE.Vector3(0, -0.075, 0.005));
     const atki = new THREE.Group();
-    const boyun = this.kemikYeri("Neck");
+    const boyun = this.nokta("boyun_noktasi", "Neck", new THREE.Vector3());
     const halka = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.034, 10, 24), kirmizi); halka.rotation.x = Math.PI / 2 - 0.15; atki.add(halka);
     for (const [y, m] of [[-0.06, beyaz], [-0.12, kirmizi], [-0.18, beyaz], [-0.24, kirmizi]] as const) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.02), m); p.position.set(0.045, y, 0.085); p.rotation.z = 0.06; atki.add(p); }
     atki.position.copy(boyun).add(new THREE.Vector3(0, 0.02, 0.01));
@@ -121,9 +139,8 @@ export class Karakter {
     for (const x of [-0.078, 0.078]) { const sap = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.1), m); sap.position.set(x, 0, -0.05); g.add(sap); }
     this.kok.updateMatrixWorld(true);
     const bas = this.kemik.get("Head"); if (!bas) return;
-    const kafa = this.kemikYeri("Head");
-    /* kafanın ön yüzü +z: gözler kafa kemiğinin biraz üstünde ve önünde */
-    g.position.copy(kafa).add(new THREE.Vector3(0, 0.12, 0.11));
+    /* gözlük göz hizasında, yüzün hemen önünde */
+    g.position.copy(this.nokta("goz_noktasi", "Head", new THREE.Vector3(0, 0.12, 0.11))).add(new THREE.Vector3(0, 0, 0.012));
     this.kok.add(g); bas.b.attach(g);
     g.visible = false; this.gozluk = g;
   }

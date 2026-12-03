@@ -66,6 +66,10 @@ export interface Yerlesim {
   bitkiler: BitkiKurali[];
   /** bitki bitmeyen alanlar (ad → yarıçap) */
   bosYerler: Record<string, number>;
+  /** bölgede duran kişiler (konuşmayan ya da görevde konuşan) */
+  kisiler?: { ad: string; model: string; konum: XZ; aci: number }[];
+  /** otlayan sürüler */
+  surular?: { model: string; merkez: XZ; yaricap: number; adet: number }[];
   /** gece yolun çevresinde uçuşan ateş böcekleri */
   atesBocekleri?: { yol: string; genislik: number; adet: number };
   /** bir ışık kaynağı olmadan geçilemeyen köprü */
