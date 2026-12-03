@@ -1,0 +1,12 @@
+{
+  "kizilirmak": {
+    "ad": "Kızılırmak kıyısı (Sivas merkezin batısı)",
+    "merkez": [36.8873, 39.728],
+    "km": 3,
+    "oyunBoyut": 480,
+    "dikeyAbartma": 1.5,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": { "nehir": ["waterway=river", "waterway=stream"], "demiryolu": ["railway=rail"], "patika": ["highway=track", "highway=path"] }
+  }
+}

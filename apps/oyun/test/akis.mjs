@@ -36,6 +36,11 @@ try {
     const kare = (n = 1) => p.evaluate((n) => window.__kare(n), n);
     const t = () => p.evaluate(() => { const x = window.__oyun.test; return { adim: x.adim, bitti: x.bitti, bolge: x.bolge, mesgul: x.mesgul, envanter: x.envanter, isi: x.isi, yerler: x.yerler, oyuncu: x.oyuncu }; });
     const git = (x, z, kopekle = true) => p.evaluate(([x, z, k]) => window.__oyun.test.git(x, z, k), [x, z, kopekle]);
+    /** haritadaki adlı yer ve giriş: koordinatlar test içinde yazılmaz, harita değişse de test aynı kalır */
+    const nokta = (ad) => p.evaluate((ad) => window.__oyun.test.nokta(ad), ad);
+    const giris = (ad) => p.evaluate((ad) => window.__oyun.test.girisler[ad], ad);
+    const gitYer = async (ad, dx = 0, dz = 0, kopekle = true) => { const n = await nokta(ad); await git(n.x + dx, n.z + dz, kopekle); };
+    const gitGiris = async (ad) => { const g = await giris(ad); await git(g.x, g.z); };
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
     const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab") || window.__oyun.test.bosta, null, { timeout: 20000 });
     /* ekran görüntüsü yalnızca göz kontrolü için: yavaş makinede alınamazsa test düşmez */
@@ -67,7 +72,7 @@ try {
     dogrula((await p.textContent(".hedef")).includes("Kangal"), "ilk görev yazısı görünür");
     if (dokunmatik) dogrula(await p.isVisible(".joystick"), "dokunmatikte joystick görünür");
     /* Karabaş: oyuncu uzaklaşınca havlayıp peşinden gelir, yanına varınca birlikte yola çıkılır */
-    await git(-6, -30, false); await kare(2);
+    { const g = await giris("baslangic"); await git(g.x - 10, g.z + 16, false); } await kare(2);
     dogrula((await p.textContent(".bildirim")).includes("Karabaş peşinden"), "uzaklaşınca Karabaş havlayıp peşinden koşar");
     for (let i = 0; i < 20 && (await t()).adim === "karabas"; i++) await kare(10);
     await sira();
@@ -75,21 +80,22 @@ try {
     dogrula((await t()).adim === "sandik", "Karabaş'a varınca sandık görevi");
     dogrula((await t()).envanter.kartlar.includes("kangal"), "Kangal Sivas kartı çantaya eklendi");
     /* sandıktan önce çadıra gelinirse oyun ne yapılacağını söyler */
-    await git(-5, -12); await kare(2);
+    await gitYer("cadir", 3, -2.5); await kare(2);
     dogrula(!(await p.isVisible(".etkilesim")) && (await p.textContent(".bildirim")).includes("Önce: ağaçların arasında parlayan sandığı"), "sırası gelmemiş çadırda 'önce sandık' ipucu");
-    /* fenersiz orman kapalı */
-    await git(0, 1.5); await p.evaluate(() => window.__oyun.test.kamera(Math.PI));
-    await p.keyboard.down("KeyW"); await kare(15); await p.keyboard.up("KeyW");
-    dogrula((await t()).oyuncu.z <= 2.01, "fenersiz ormana girilemez");
+    /* fenersiz orman kapalı: köprünün başında durulur */
+    const kopruBasi = await nokta("kopru-basi");
+    await git(kopruBasi.x, kopruBasi.z + 2); await p.evaluate(() => window.__oyun.test.kamera(0));
+    await p.keyboard.down("KeyW"); await kare(60); await p.keyboard.up("KeyW");
+    dogrula((await t()).oyuncu.z >= kopruBasi.z - 0.6, "fenersiz ormana (köprünün ötesine) geçilemez");
     /* sandık */
-    await git(9, -31); await kare(2);
+    await gitYer("sandik", 1.5, 1); await kare(2);
     dogrula(await p.isVisible(".etkilesim"), "sandığın yanında etkileşim düğmesi");
     await etkiles(); await konusmaGec();
     dogrula((await p.textContent(".odul")).includes("Gözlük"), "sandıktan gözlük kartı");
     await kartKapat();
     dogrula((await t()).envanter.takili.includes("gozluk"), "gözlük takılı");
     /* çadır ve fener laboratuvarı */
-    await git(-4, -12.6); await kare(2);
+    await gitGiris("cadir-onu"); await kare(2);
     dogrula((await p.textContent(".etkilesim")).includes("masa"), "çadırda 'masaya otur'");
     await etkiles(); await konusmaGec();
     await p.waitForSelector(".lab-svg");
@@ -121,8 +127,9 @@ try {
     await kartKapat(); await konusmaGec();
     const e1 = await t();
     dogrula(e1.adim === "orman" && e1.envanter.takili.includes("el-feneri"), "orman görevi, el feneri takılı");
-    await git(0, 1.5); await p.keyboard.down("KeyW"); await kare(15); await p.keyboard.up("KeyW");
-    dogrula((await t()).oyuncu.z > 2.2, "fenerle orman açık");
+    await git(kopruBasi.x, kopruBasi.z + 2); await p.evaluate(() => window.__oyun.test.kamera(0));
+    await p.keyboard.down("KeyW"); await kare(60); await p.keyboard.up("KeyW");
+    dogrula((await t()).oyuncu.z < kopruBasi.z - 0.8, "fenerle köprüden ormana geçilir");
     /* defter: günlük ve çanta */
     await p.keyboard.press("KeyG"); await kare(1);
     dogrula(await p.isVisible(".gunluk-gorev.simdi"), "G ile görev günlüğü açılır");
@@ -137,7 +144,7 @@ try {
     await p.keyboard.press("Escape"); await kare(1);
     dogrula(!(await p.isVisible(".defter")), "Esc ile defter kapanır");
     /* kulübe: 1. bölüm sonu */
-    await git(1, 108.5); await kare(2);
+    await gitYer("kulube"); await kare(2);
     await etkiles();
     dogrula((await p.textContent(".odul")).includes("1. BÖLÜM TAMAM"), "kulübede 1. bölüm sonu");
     await kartKapat(); await konusmaGec();
@@ -167,7 +174,7 @@ try {
     const e2 = await t();
     dogrula(e2.adim === "kapi" && e2.envanter.takili.includes("bere") && e2.envanter.takili.includes("atki"), "bere ve atkı takılı, kapı görevi");
     /* Divriği kapısı → yayla */
-    await git(1.5, 123); await kare(2);
+    await gitYer("kapi", 0, 5); await kare(2);
     dogrula((await p.textContent(".etkilesim")).includes("Divriği"), "kapının önünde geçiş düğmesi");
     await etkiles();
     await p.waitForFunction(() => window.__oyun.test.bolge === "yayla" && !document.querySelector(".yukleniyor"), null, { timeout: 180000 });
@@ -239,7 +246,7 @@ try {
   const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
   await p.goto(ADRES + "?sabit&gelistirici");
   await p.waitForSelector(".menu-dugme--devam", { timeout: 120000 });
-  dogrula((await p.textContent(".menu-dugme--devam")).includes("güneye"), "deneme sürümünün kaydı 'Devam et' olarak çevrildi");
+  dogrula((await p.textContent(".menu-dugme--devam")).includes("kuzeye"), "deneme sürümünün kaydı 'Devam et' olarak çevrildi");
   dogrula(await p.evaluate(() => localStorage.getItem("sra-oyun-1") === null), "eski kayıt silindi");
   await p.click(".menu-dugme--devam");
   await p.waitForFunction(() => window.__oyun.test.adim === "orman" && !document.querySelector(".yukleniyor"), null, { timeout: 120000 });

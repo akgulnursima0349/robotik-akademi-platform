@@ -1,6 +1,9 @@
 /* 2. bölüm: Divriği kapısının ötesindeki karlı yayla.
    Kapıdan girilir, maden istasyonuna yürünür; istasyondan madene eski maden izi uzanır. Büyük mBot bu izi öğrencinin programıyla izler. */
 import * as THREE from "three";
+import { AraziVerisi, konumGurultusu } from "../../dunya/arazi";
+import { araziAgi, agAyari } from "../../dunya/araziAgi";
+import { zeminRengi } from "../../dunya/boya";
 import { desenDokusu, kanvas, tasDokusu } from "../../cekirdek/dokular";
 import type { Bolge, BolgeHaritasi, Engel, Etkilesim, Giris } from "../../bolge/bolge";
 import { cogalt, hamBoy, type Yer } from "../../varlik/varliklar";
@@ -127,24 +130,20 @@ export class Yayla implements Bolge {
     this.mbotBasaKoy();
   }
 
+  /** arazi: ortak arazi motoruyla (parçalı, uzaklığa göre ayrıntı), yükseklik bu bölgenin işlevinden */
   private araziKur() {
-    const W = S.x1 - S.x0 + 120, D = S.z1 - S.z0 + 120, n = 130;
-    const g = new THREE.PlaneGeometry(W, D, n, Math.round((n * D) / W)).toNonIndexed();
-    g.rotateX(-Math.PI / 2); g.translate((S.x0 + S.x1) / 2, 0, (S.z0 + S.z1) / 2);
-    const p = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) p.setY(i, yaylaYukseklik(p.getX(i), p.getZ(i)));
-    g.computeVertexNormals();
-    const renk = new Float32Array(p.count * 3), c = new THREE.Color();
-    for (let i = 0; i < p.count; i += 3) {
-      const x = p.getX(i), z = p.getZ(i), y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
-      const r = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1;
-      if (y > 7 && r > 0.55) c.setHSL(0.6, 0.08, 0.55 + r * 0.1); // karın altından görünen kaya
-      else c.setHSL(0.58 + r * 0.02, 0.28, 0.9 + r * 0.06);
-      for (let k = 0; k < 3; k++) renk.set([c.r, c.g, c.b], (i + k) * 3);
-    }
-    g.setAttribute("color", new THREE.BufferAttribute(renk, 3));
-    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }));
-    m.receiveShadow = true; this.sahne.add(m);
+    const cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2, boyut = Math.max(S.x1 - S.x0, S.z1 - S.z0) + 120;
+    const a = AraziVerisi.islevden(boyut, 257, (x, z) => yaylaYukseklik(x + cx, z + cz));
+    const rgb: [number, number, number] = [0, 0, 0];
+    const ag = araziAgi(a, (x, z, egim, cik) => {
+      const y = a.yukseklik(x, z), r = konumGurultusu(x + cx, z + cz);
+      /* karın altından görünen kaya */
+      if (y > 7 && r > 0.55) zeminRengi({ sinif: 60, egim: 1, su: 99, yol: 99, x, z }, "kis", rgb);
+      else zeminRengi({ sinif: 30, egim: Math.min(egim, 0.5), su: 99, yol: 99, x, z }, "kis", rgb);
+      cik[0] = rgb[0]; cik[1] = rgb[1]; cik[2] = rgb[2];
+    }, agAyari(this.yogunluk), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
+    ag.position.set(cx, 0, cz);
+    this.sahne.add(ag);
   }
 
   /** eski maden izi: kara boyalı iz, kesik yerlerinde kar kapatmış */

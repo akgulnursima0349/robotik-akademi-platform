@@ -15,6 +15,8 @@ export interface BolgeHaritasi {
   /** nehir, yol, iz gibi çizgiler: X ve Z dünya → piksel dönüşümleri */
   ciz(c: CanvasRenderingContext2D, X: (x: number) => number, Z: (z: number) => number, olcek: number): void;
   yerler(): HaritaYeri[];
+  /** büyük haritanın köşesindeki veri kaynağı notu */
+  kaynak?: string;
 }
 
 export interface Bolge {

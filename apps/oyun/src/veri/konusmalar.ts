@@ -29,7 +29,7 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
     { kisi: "anlatici", metin: "LED yandı! Karabaş havlayıp ormanın girişine koştu." }
   ],
   orman: [
-    { kisi: "anlatici", metin: "Pusulan güneyi gösteriyor. Kulübe ormanın öbür ucunda. Yanlış yöne saparsan Karabaş havlayarak seni uyarır." }
+    { kisi: "anlatici", metin: "Pusulan kuzeyi gösteriyor. Köprüden geç; kulübe kıyı ormanının ve korunun ötesinde, yamaçta. Yanlış yöne saparsan Karabaş havlayarak seni uyarır." }
   ],
   kulube: [
     { kisi: "hoca", metin: "Hoş geldin! Akademiden geleceğini biliyordum. Ben Selim; yayladaki eski madende robotlarla çalışıyorum." },

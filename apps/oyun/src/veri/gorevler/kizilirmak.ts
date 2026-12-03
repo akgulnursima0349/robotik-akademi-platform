@@ -43,18 +43,18 @@ export const KIZILIRMAK: Gorev = {
       ],
       odulKarti: { baslik: "Feneri yaptın!", metin: "LED devren çalıştı. Şimdi karanlık ormandan geçebilirsin." },
       ortam: { gece: 0.72 },
-      atlama: { bolge: "kizilirmak", konum: [-4, -12.6], bakis: 2.6 }
+      atlama: { bolge: "kizilirmak", giris: "cadir-onu" }
     },
     {
       id: "orman", bolge: "kizilirmak",
-      hedef: "Pusula güneyi gösteriyor: hep güneye git, kulübeyi bul",
+      hedef: "Pusula kuzeyi gösteriyor: köprüden geç, kuzeye git, kulübeyi bul",
       aciklama: "Fenerinle ormanı geç. Karabaş yanlış yöne gidersen havlar.",
       isaret: { yer: "kulube", yukseklik: 5 },
       baslarken: [{ tur: "diyalog", id: "orman" }],
       etkilesim: { yer: "kulube", yazi: "Kulübenin kapısını çal", eylemler: [] },
       bitis: { tur: "etkilesim", yer: "kulube" },
       ortam: { gece: 1, pusula: true },
-      atlama: { bolge: "kizilirmak", konum: [1, 106], bakis: 0 }
+      atlama: { bolge: "kizilirmak", giris: "kulube-onu" }
     }
   ],
   bitisKarti: {

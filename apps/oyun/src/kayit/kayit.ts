@@ -13,6 +13,8 @@ export interface Kayit {
   gorev: GorevDurumu;
   bolge: BolgeAdi;
   konum: [number, number];
+  /** konumun ait olduğu harita sürümü (yoksa 1: gerçek arazi verisinden önceki harita) */
+  harita?: number;
   bakis: number;
   envanter: EnvanterDurumu;
   /** laboratuvarlarda yazılan programlar (lab adına göre) */

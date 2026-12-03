@@ -53,5 +53,8 @@ export const LISANSLAR: { ad: string; sahibi: string; lisans: string; adres: str
   { ad: "Medieval Village Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/medievalvillage.html" },
   { ad: "Baloo 2, Lexend, JetBrains Mono, Caveat", sahibi: "Fontsource", lisans: "SIL Open Font License 1.1", adres: "https://fontsource.org" },
   { ad: "three.js", sahibi: "three.js yazarları", lisans: "MIT", adres: "https://threejs.org" },
-  { ad: "Blockly", sahibi: "Google ve Raspberry Pi Vakfı", lisans: "Apache 2.0", adres: "https://github.com/RaspberryPiFoundation/blockly" }
+  { ad: "Blockly", sahibi: "Google ve Raspberry Pi Vakfı", lisans: "Apache 2.0", adres: "https://github.com/RaspberryPiFoundation/blockly" },
+  { ad: "Arazi yükseklikleri: Copernicus WorldDEM-30 kullanılarak üretilmiştir", sahibi: "© DLR e.V. 2010–2014 ve © Airbus Defence and Space GmbH 2014–2018, Avrupa Birliği Copernicus programı", lisans: "Copernicus DEM GLO-30 lisansı (ücretsiz, kaynak gösterilerek)", adres: "https://spacedata.copernicus.eu/collections/copernicus-digital-elevation-model" },
+  { ad: "Arazi örtüsü: ESA WorldCover 10 m 2021 v200", sahibi: "© ESA WorldCover projesi / Copernicus Sentinel verisi (2021)", lisans: "CC BY 4.0", adres: "https://esa-worldcover.org" },
+  { ad: "Nehir, demiryolu ve yollar", sahibi: "© OpenStreetMap katkıcıları", lisans: "ODbL 1.0", adres: "https://www.openstreetmap.org/copyright" }
 ];

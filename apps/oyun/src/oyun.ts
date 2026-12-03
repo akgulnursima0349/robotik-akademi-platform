@@ -5,7 +5,10 @@ import { Goruntu } from "./cekirdek/goruntu";
 import { Kontrol, lerpAci } from "./cekirdek/kontrol";
 import { zeminAyarla } from "./cekirdek/zemin";
 import type { Bolge, BolgeAdi } from "./bolge/bolge";
-import { Kizilirmak, HARITA } from "./bolgeler/kizilirmak/kizilirmak";
+import { VeriBolgesi } from "./dunya/veriBolgesi";
+import { bolgeVerisiYukle } from "./dunya/yukle";
+import { KIZILIRMAK } from "./veri/bolgeler/kizilirmak";
+import { boyaGetir, cogalt, hamBoy, kopya } from "./varlik/varliklar";
 import type { Yayla } from "./bolgeler/yayla/yayla";
 import { Surus } from "./bolgeler/yayla/surus";
 import { Karakter, type Cinsiyet } from "./karakter/kahraman";
@@ -33,6 +36,8 @@ import { AKSESUARLAR, KARTLAR, PARCALAR } from "./veri/esyalar";
 type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean };
 /** kendiliğinden kayıt aralığı (saniye) */
 const OTOMATIK_KAYIT = 60;
+/** harita değişince artar: eski kayıtların konumu kullanılmaz */
+const HARITA_SURUMU = 2;
 const YURUME = 3.2, KOSMA = 6.2;
 /** ilk adımda oyuncu Karabaş'tan bu kadar uzaklaşırsa köpek peşinden gelir (metre) */
 const KARABAS_UZAKLIK = 14;
@@ -50,8 +55,8 @@ interface Oturum {
   aci: number;
   /** yaylada vücut ısısı; 0 olunca kulübeye dönülür */
   isi: number;
-  /** pusula görevinde ulaşılan en güney nokta */
-  enGuney: number;
+  /** pusula görevinde yol boyunca ulaşılan en uzak nokta */
+  enIleri: number;
   /** ilk adımda oyuncu uzaklaşınca Karabaş peşinden koşar */
   karabasKosuyor: boolean;
   sonKayit: number;
@@ -67,9 +72,9 @@ export class Oyun {
   private kontrol: Kontrol;
   private ayar: Ayarlar = ayarOku();
   private kayitlar = new KayitDefteri();
-  private kizilirmak: Kizilirmak;
+  private kizilirmak!: VeriBolgesi;
   private yayla: Yayla | null = null;
-  private aktif: Bolge;
+  private aktif!: Bolge;
   private o: Oturum | null = null;
   private surus: Surus | null = null;
   /** konuşma, laboratuvar ya da kart açıkken oyun girdisi kilitlidir */
@@ -91,10 +96,6 @@ export class Oyun {
     kok.append(tuvalKap, this.hud.kok, this.defter.kok, this.labKap, this.ekran);
     this.goruntu = new Goruntu(tuvalKap, this.ayar.kalite);
     this.kontrol = new Kontrol(this.goruntu.cizici.domElement, this.hud.joystick, this.hud.dokunEtkilesim);
-    this.kizilirmak = new Kizilirmak(this.goruntu.profil.yogunluk);
-    this.aktif = this.kizilirmak;
-    this.goruntu.bolgeyeUygula(this.kizilirmak);
-    this.kizilirmak.sahne.add(this.isaret);
     this.ayarlariUygula();
     this.hud.kisayol = (k) => this.kisayol(k);
     this.hud.etkiles = () => (this.kontrol.etkilesimIstegi = true);
@@ -109,8 +110,15 @@ export class Oyun {
   /** dünyayı doldurur ve ana menüyü açar */
   async baslat() {
     const bitti = yukleniyor(this.ekran, "Kızılırmak kıyısı yükleniyor…");
-    await this.kizilirmak.doldur();
-    bitti();
+    try {
+      const kaynak = await bolgeVerisiYukle(KIZILIRMAK.veri);
+      this.kizilirmak = new VeriBolgesi(KIZILIRMAK, kaynak, this.goruntu.profil.yogunluk);
+      this.bolgeSahnesi(this.kizilirmak);
+      await this.kizilirmak.doldur(
+        async (yol, boy) => { const { kok } = await kopya(yol); boyaGetir(kok, boy); return kok; },
+        async (yol, yerler, golge) => { const h = await hamBoy(yol); return cogalt(yol, yerler.map((y) => ({ x: y.x, y: y.y - 0.05, z: y.z, aci: y.aci, olcek: y.boy / h })), golge); }
+      );
+    } finally { bitti(); }
     this.menu();
   }
 
@@ -179,17 +187,18 @@ export class Oyun {
       const [oyuncu, kopek] = await Promise.all([Karakter.yukle(kahraman), Karabas.yukle()]);
       const motor = new GorevMotoru(GOREVLER, k ? structuredClone(k.gorev) : GorevMotoru.baslangic(GOREVLER));
       const envanter = new Envanter(k ? structuredClone(k.envanter) : bosEnvanter(), AKSESUARLAR);
-      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enGuney: -999, karabasKosuyor: false, sonKayit: 0 };
+      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enIleri: -Infinity, karabasKosuyor: false, sonKayit: 0 };
       /* yarım kalan sürüş kaydedilmez: istasyona dönülür */
       if (motor.adim?.id === "surus") motor.adimaDon("istasyon");
       const bolge: BolgeAdi = k?.bolge ?? "kizilirmak";
-      const konum = k && Number.isFinite(k.konum[0]) ? new THREE.Vector3(k.konum[0], 0, k.konum[1]) : null;
+      /* eski haritadaki konumlar geçersiz: o kayıtlar adımın yerinden açılır */
+      const konum = k && Number.isFinite(k.konum[0]) && (k.harita ?? 1) === HARITA_SURUMU ? new THREE.Vector3(k.konum[0], 0, k.konum[1]) : null;
       const adim = motor.adim;
       if (konum) await this.bolgeyeGec(bolge, { konum, bakis: k!.bakis });
       else if (adim) await this.atlamaYerine(adim);
       else await this.bolgeyeGec("kizilirmak", this.kizilirmak.girisler.kulube);
       this.kizilirmak.gece = adim?.ortam?.gece ?? 1;
-      if (motor.adimDurumu("sandik") === "bitti" && this.kizilirmak.sandik) { this.kizilirmak.sandik.kapali.visible = false; this.kizilirmak.sandik.acik.visible = true; }
+      this.sandikAcik(motor.adimDurumu("sandik") === "bitti");
       this.gorunumuGuncelle();
       bitti();
       this.hud.gorunur = true;
@@ -218,7 +227,7 @@ export class Oyun {
     this.o = null; this.surus = null; this.mesgul = 0;
     this.defter.kapat();
     if (this.yayla) this.yayla.mbotBasaKoy();
-    if (this.kizilirmak.sandik) { this.kizilirmak.sandik.kapali.visible = true; this.kizilirmak.sandik.acik.visible = false; }
+    this.sandikAcik(false);
     this.kizilirmak.gece = 0.3;
     this.kontrol.kilitli = false;
     this.bolgeSahnesi(this.kizilirmak);
@@ -232,7 +241,7 @@ export class Oyun {
     const surusta = !!this.surus;
     const k: Kayit = {
       surum: KAYIT_SURUMU, kahraman: o.kahraman, gorev: structuredClone(o.motor.durum),
-      bolge: this.aktif.ad, konum: surusta ? [NaN, NaN] : [p.x, p.z], bakis: o.aci,
+      bolge: this.aktif.ad, konum: surusta ? [NaN, NaN] : [p.x, p.z], bakis: o.aci, harita: HARITA_SURUMU,
       envanter: structuredClone(o.envanter.durum), programlar: o.programlar, sure: Math.round(o.sure), zaman: Date.now()
     };
     o.sonKayit = 0;
@@ -336,7 +345,7 @@ export class Oyun {
   }
   private async adimBaslat(a: Adim) {
     if (!this.o) return;
-    this.o.enGuney = -999;
+    this.o.enIleri = -Infinity;
     this.hedefYaz();
     for (const e of a.baslarken ?? []) { if (this.o?.motor.adim?.id !== a.id) break; await this.eylem(e); }
   }
@@ -360,10 +369,7 @@ export class Oyun {
         await this.kilitliyken(() => diyalogGoster(this.ekran, satirlar, KISILER, { sesli: this.sesli, kahramanResmi: o.kahraman }));
         return;
       }
-      case "sandikAc": {
-        const s = this.kizilirmak.sandik; if (s) { s.kapali.visible = false; s.acik.visible = true; }
-        return;
-      }
+      case "sandikAc": this.sandikAcik(true); return;
       case "lab": {
         const sonuc = await this.kilitliyken(async () => {
           this.hud.gorunur = false;
@@ -420,6 +426,12 @@ export class Oyun {
   }
 
   /* ---------------- görünüm ---------------- */
+  /** kamptaki sandığın açık ya da kapalı görünmesi */
+  private sandikAcik(acik: boolean) {
+    const k = this.kizilirmak?.nesneler.get("sandik-kapali"), a = this.kizilirmak?.nesneler.get("sandik-acik");
+    if (k) k.visible = !acik;
+    if (a) a.visible = acik;
+  }
   /** takılı aksesuarları kahramanın üstünde göster */
   private gorunumuGuncelle() {
     const o = this.o; if (!o) return;
@@ -517,10 +529,12 @@ export class Oyun {
   private acilisKaresi(dt: number) {
     /* açılışta kamera nehir kıyısında yavaşça döner */
     this.acilisAci += dt * 0.05;
-    const m = HARITA.baslangic, k = this.goruntu.kamera;
-    k.position.set(m.x + Math.sin(this.acilisAci) * 16, 6.5, m.z - 6 + Math.cos(this.acilisAci) * 16);
-    k.lookAt(m.x, 1.5, HARITA.nehirZ(m.x) + 4);
-    this.kizilirmak.guncelle(dt, this.zaman, m);
+    if (!this.kizilirmak) return;
+    const A = KIZILIRMAK.acilis, k = this.goruntu.kamera, b = this.kizilirmak;
+    const x = A.merkez[0] + Math.sin(this.acilisAci) * A.yaricap, z = A.merkez[1] + Math.cos(this.acilisAci) * A.yaricap;
+    k.position.set(x, b.yukseklik(x, z) + A.yukseklik, z);
+    k.lookAt(A.bak[0], b.yukseklik(A.bak[0], A.bak[1]) + 1.5, A.bak[1]);
+    this.kizilirmak.guncelle(dt, this.zaman, this.yer.set(A.merkez[0], 0, A.merkez[1]));
     this.isaret.visible = false;
   }
   private oyunKaresi(o: Oturum, dt: number) {
@@ -535,10 +549,10 @@ export class Oyun {
       const hiz = yon.lengthSq() > 0.01 ? (kos ? KOSMA : YURUME) * Math.min(1, yon.length()) : 0;
       const yer = this.yer.copy(oyuncu.kok.position).addScaledVector(yon.clone().normalize(), hiz * dt);
       b.carpisma(yer);
-      /* karanlık orman: fenersiz girilmez */
-      if (b === this.kizilirmak && !o.envanter.aksesuarVar("el-feneri") && yer.z > HARITA.ormanGiris) {
-        yer.z = HARITA.ormanGiris;
-        if (!this.hud.bildirimAcik) { this.hud.bildir("Orman çok karanlık. Önce bir ışık lazım: kamptaki çadıra git.", "uyari", 3500); kopek.havliyor = 0.8; }
+      /* karanlık orman: ışık olmadan köprüden geçilmez */
+      const gecit = b instanceof VeriBolgesi ? b.yerlesim.karanlikGecit : undefined;
+      if (gecit && !o.envanter.aksesuarVar(gecit.aksesuar) && (b as VeriBolgesi).karanliktaDur(yer)) {
+        if (!this.hud.bildirimAcik) { this.hud.bildir(gecit.mesaj, "uyari", 3500); kopek.havliyor = 0.8; }
       }
       oyuncu.hiz = hiz > 0 ? Math.hypot(yer.x - oyuncu.kok.position.x, yer.z - oyuncu.kok.position.z) / Math.max(dt, 1e-4) : 0;
       oyuncu.kok.position.copy(yer);
@@ -571,19 +585,22 @@ export class Oyun {
       if (o.isi <= 0) { o.isi = 1; this.siraya(() => this.usudun()); }
     }
     this.hud.isi(b.soguk ? o.isi : null);
-    /* pusula görevi: güneyden sapma ya da yoldan çok uzaklaşma */
-    const pusula = !!adim?.ortam?.pusula && b === this.kizilirmak;
+    /* pusula görevi: yolda geri dönme ya da yoldan çok uzaklaşma */
+    const py = b instanceof VeriBolgesi ? b.yerlesim.pusula : undefined;
+    const pusula = !!adim?.ortam?.pusula && !!py;
     this.hud.pusulaVurgu(pusula);
-    if (pusula && !this.surus) {
-      const p = oyuncu.kok.position;
-      o.enGuney = Math.max(o.enGuney, p.z);
-      const sapti = p.z < o.enGuney - 10 || Math.abs(p.x - HARITA.yolX(p.z)) > 16;
-      if (sapti && kopek.havliyor <= 0) { kopek.havliyor = 1.2; this.hud.bildir("Karabaş havlıyor: yanlış yön! Pusula güneyi gösteriyor.", "uyari", 2600); }
+    if (pusula && py && !this.surus) {
+      const p = oyuncu.kok.position, y = (b as VeriBolgesi).yolda(py.yol, p.x, p.z);
+      if (y) {
+        o.enIleri = Math.max(o.enIleri, y.s);
+        const sapti = y.s < o.enIleri - 10 || y.d > py.sapma;
+        if (sapti && kopek.havliyor <= 0) { kopek.havliyor = 1.2; this.hud.bildir("Karabaş havlıyor: yanlış yön! Pusula kuzeyi gösteriyor.", "uyari", 2600); }
+      }
     }
     b.guncelle(dt, this.zaman, oyuncu.kok.position);
     /* sandık hafifçe kıpırdar */
-    const s = this.kizilirmak.sandik;
-    if (s && adim?.id === "sandik") s.kapali.rotation.y = -0.6 + Math.sin(this.zaman * 2) * 0.02;
+    const s = this.kizilirmak.nesneler.get("sandik-kapali");
+    if (s && adim?.id === "sandik") s.rotation.y = -0.6 + Math.sin(this.zaman * 2) * 0.02;
     /* etkileşim */
     const y = this.surus || this.mesgul ? null : this.etkilesimBul();
     this.hud.etkilesim(y);
@@ -623,8 +640,7 @@ export class Oyun {
     for (const d of oduller) o.envanter.ekle(d);
     const a = o.motor.adim!;
     if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = { kod: { kip: "metin", bloklar: null, kod: LABLAR.cizgi.cozum } };
-    const s = this.kizilirmak.sandik;
-    if (s) { const acik = o.motor.adimDurumu("sandik") === "bitti"; s.kapali.visible = !acik; s.acik.visible = acik; }
+    this.sandikAcik(o.motor.adimDurumu("sandik") === "bitti");
     this.kizilirmak.gece = a.ortam?.gece ?? this.kizilirmak.gece;
     this.gorunumuGuncelle();
     await this.atlamaYerine(a);
@@ -651,6 +667,11 @@ export class Oyun {
       /** kameranın yatay açısı (test: W tuşunun yönünü belirlemek için) */
       kamera: (yaw: number) => { this.kontrol.yaw = yaw; },
       yerler: Object.fromEntries(this.aktif.etkilesimler.map((e) => [e.ad, { x: e.konum.x, z: e.konum.z }])),
+      /** bölgenin girişleri ve adlı yerleri (test: haritadan bağımsız konumlar) */
+      girisler: Object.fromEntries(Object.entries(this.aktif.girisler).map(([ad, g]) => [ad, { x: g.konum.x, z: g.konum.z, bakis: g.bakis }])),
+      nokta: (ad: string) => { const p = this.aktif.yer(ad); return p && { x: p.x, z: p.z }; },
+      /** adlı yolun belli bir uzunluktaki noktası (test: pusula ve yürüyüş) */
+      yolNoktasi: (ad: string, oran: number) => this.aktif instanceof VeriBolgesi ? this.aktif.yolNoktasi(ad, oran) : null,
       atla: (id: string) => this.siraya(() => this.atla(id)),
       /** sırada iş yok (konuşma, kart ya da laboratuvar oyuncuyu beklemiyor) */
       bosta: this.bekleyen === 0

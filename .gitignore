@@ -3,3 +3,4 @@ dist/
 *.tsbuildinfo
 .ekran/
 ayarlar/platform.json
+apps/oyun/.arazi-onbellek/

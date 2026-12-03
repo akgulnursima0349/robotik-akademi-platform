@@ -48,5 +48,11 @@ export function haritaCiz(tuval: HTMLCanvasElement, bolge: Bolge, d: HaritaDurum
     c.beginPath(); c.moveTo(0, -8 * k); c.lineTo(6 * k, 6 * k); c.lineTo(0, 2.5 * k); c.lineTo(-6 * k, 6 * k); c.closePath(); c.fill(); if (buyuk) c.stroke();
     c.restore();
   }
+  /* veri kaynağı notu (OpenStreetMap ve uydu verisi) büyük haritanın köşesinde */
+  if (buyuk && h.kaynak) {
+    c.font = "500 11px Lexend, system-ui, sans-serif"; c.textAlign = "right"; c.textBaseline = "bottom";
+    c.lineWidth = 3; c.strokeStyle = "rgba(255,253,248,.9)"; c.strokeText(h.kaynak, W - 10, H - 8);
+    c.fillStyle = "#3a3550"; c.fillText(h.kaynak, W - 10, H - 8);
+  }
   c.restore();
 }

@@ -2,8 +2,11 @@
 import * as THREE from "three";
 
 export function kanvas(w: number, h: number, ciz: (c: CanvasRenderingContext2D) => void, tekrar = true): THREE.CanvasTexture {
-  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; ciz(cv.getContext("2d")!);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  /* tuval yoksa (birim testleri) boş doku */
+  const cv = typeof document === "undefined" ? null : document.createElement("canvas");
+  const c = cv?.getContext("2d");
+  if (cv && c) { cv.width = w; cv.height = h; ciz(c); }
+  const t = new THREE.CanvasTexture(cv as HTMLCanvasElement); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (tekrar) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
