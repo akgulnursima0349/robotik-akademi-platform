@@ -6,7 +6,7 @@ export const FENER: LabTanimi = {
   id: "fener",
   baslik: "Fener devresi",
   dosya: "fener.ino",
-  gorev: "Ormandan geçmek için ışık lazım. LED'li bir fener devresi kur, bloklarla ya da kodla programını yaz.",
+  gorev: "Halil Dayı'nın fenerinin ampulü yandı. LED'li bir fener devresi kur, bloklarla ya da kodla programını yaz.",
   tur: "devre",
   tepsi: [{ tur: "led-kirmizi", adet: 2 }, { tur: "r220", adet: 1 }, { tur: "r10k", adet: 1 }],
   not: ["Breadboard'da a–e arası her sütun", "kendi içinde bağlıdır (f–j de öyle).", "LED'in uzun bacağı +, kısa bacağı −.", "Direnç akımı sınırlar: 220 Ω kırmızı-", "kırmızı-kahverengi bantlıdır.", "LED'e tıkla: yönü döner."],
@@ -20,6 +20,10 @@ export const FENER: LabTanimi = {
     { ad: "Feneri yak", ipucu: "LED parlak yanmalı. Sönükse direnç büyük olabilir (10 kΩ); hiç yanmıyorsa LED ters takılmış olabilir: üstüne tıklayıp çevir. Kodundaki pin, kablonun takılı olduğu pin olmalı.", olcutler: [{ t: "led", sure: 1500 }] }
   ],
   basari: [{ t: "led", sure: 1500 }],
-  sonuc: { baslik: "Fener hazır!", metin: "Akım pinden çıktı, LED'den ve dirençten geçip GND'ye döndü. Direnç akımı sınırladığı için LED güvenle yanıyor.", dugme: "Feneri al, ormana dön" },
-  cozum: "void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n}\n"
+  sonuc: { baslik: "Fener hazır!", metin: "Akım pinden çıktı, LED'den ve dirençten geçip GND'ye döndü. Direnç akımı sınırladığı için LED güvenle yanıyor.", dugme: "Feneri Halil Dayı'ya götür" },
+  cozum: "void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n}\n",
+  ornekDevre: {
+    parcalar: [{ id: "led", tur: "led-kirmizi", konum: { satir: "c", sutun: 5 }, yon: 1 }, { id: "r", tur: "r220", konum: { satir: "d", sutun: 6 }, yon: 1 }],
+    kablolar: [{ id: "k1", a: { tur: "pin", pin: "13" }, b: { tur: "delik", delik: { satir: "a", sutun: 5 } } }, { id: "k2", a: { tur: "delik", delik: { satir: "a", sutun: 10 } }, b: { tur: "pin", pin: "GND" } }]
+  }
 };

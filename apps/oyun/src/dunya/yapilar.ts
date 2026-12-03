@@ -8,6 +8,8 @@ export interface Kopru {
   yukseklik(x: number, z: number): number | null;
   /** köprünün ekseni boyunca konum (−L/2…L/2) ve enine uzaklık */
   yerel(x: number, z: number): { u: number; v: number };
+  /** eksenin u noktasındaki boyuna birim yönü */
+  yon(u: number): [number, number];
   uzunluk: number;
   genislik: number;
 }
@@ -49,8 +51,85 @@ export function kopruKur(bas: [number, number], son: [number, number], hBas: num
   g.rotation.y = -Math.atan2(uz, ux);
   const yerel = (x: number, z: number) => ({ u: (x - mx) * ux + (z - mz) * uz, v: -(x - mx) * uz + (z - mz) * ux });
   return {
-    nesne: g, uzunluk: L, genislik, yerel,
+    nesne: g, uzunluk: L, genislik, yerel, yon: () => [ux, uz],
     yukseklik(x, z) { const { u, v } = yerel(x, z); return Math.abs(u) <= L / 2 + 0.2 && Math.abs(v) <= genislik / 2 ? profil(u) : null; }
+  };
+}
+
+/** Eğri Köprü gibi çok kemerli, ekseni kırık taş köprü. Eksen OSM'den (kıyıdan kıyıya noktalar); kemerler sivri, ayaklarda selyaranlar.
+    Güverte hafifçe kamburdur; kemerlerin tepesi suyun en az `kemerYuk` üstünde. */
+export function egriKopruKur(eksen: [number, number][], y: (x: number, z: number) => number, su: number, kemerSayisi: number, genislik = 2.8, kemerYuk = 2.6): Kopru {
+  const uz: number[] = [0];
+  for (let i = 1; i < eksen.length; i++) uz.push(uz[i - 1] + Math.hypot(eksen[i][0] - eksen[i - 1][0], eksen[i][1] - eksen[i - 1][1]));
+  const L = uz[uz.length - 1];
+  const hBas = y(...eksen[0]), hSon = y(...eksen[eksen.length - 1]);
+  const ortaEnAz = su + kemerYuk + 0.9, duz = (hBas + hSon) / 2, kambur = Math.max(0.4, ortaEnAz - duz);
+  /* s: baştan uzunluk (0…L) */
+  const profil = (s: number) => { const t = Math.max(0, Math.min(1, s / L)); return hBas + (hSon - hBas) * t + kambur * Math.sin(Math.PI * t) ** 0.6; };
+  const tas = new THREE.MeshStandardMaterial({ map: tasDokusu("#c9b496"), roughness: 0.9 });
+  tas.map!.repeat.set(3, 1);
+  const g = new THREE.Group(); g.name = "egri-kopru";
+  const taban = su - 2.2, acik = (L * 0.86) / kemerSayisi, bas0 = L * 0.07;
+  for (let i = 1; i < eksen.length; i++) {
+    const [x0, z0] = eksen[i - 1], [x1, z1] = eksen[i], l = uz[i] - uz[i - 1], s0 = uz[i - 1];
+    /* bu parçanın şekli: yerel u = 0…l */
+    const sh = new THREE.Shape(), N = Math.max(6, Math.ceil(l / 1.5));
+    sh.moveTo(0, taban); sh.lineTo(l, taban);
+    for (let k = N; k >= 0; k--) { const u = (k / N) * l; sh.lineTo(u, profil(s0 + u)); }
+    sh.lineTo(0, taban);
+    for (let k = 0; k < kemerSayisi; k++) {
+      const a = bas0 + k * acik + acik * 0.14, b = bas0 + (k + 1) * acik - acik * 0.14;
+      if (a < s0 + 0.2 || b > s0 + l - 0.2) continue;
+      const ua = a - s0, ub = b - s0, w = ub - ua, um = (ua + ub) / 2;
+      const tepe = Math.min(profil(a) - 0.7, su + kemerYuk), dogum = tepe - w * 0.62;
+      const d = new THREE.Path();
+      d.moveTo(ua, taban + 0.01); d.lineTo(ua, dogum);
+      d.quadraticCurveTo(ua, dogum + w * 0.42, um, tepe);
+      d.quadraticCurveTo(ub, dogum + w * 0.42, ub, dogum);
+      d.lineTo(ub, taban + 0.01); d.lineTo(ua, taban + 0.01);
+      sh.holes.push(d);
+    }
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: genislik, bevelEnabled: false, curveSegments: 10 });
+    geo.translate(0, 0, -genislik / 2);
+    const m = new THREE.Mesh(geo, tas); m.castShadow = m.receiveShadow = true;
+    const parca = new THREE.Group(); parca.add(m);
+    /* korkuluk */
+    for (const yan of [-1, 1]) for (let k = 0; k < N; k++) {
+      const u0 = (k / N) * l, u1 = ((k + 1) / N) * l, h0 = profil(s0 + u0), h1 = profil(s0 + u1);
+      const p = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(u1 - u0, h1 - h0) + 0.04, 0.6, 0.26), tas);
+      p.position.set((u0 + u1) / 2, (h0 + h1) / 2 + 0.29, yan * (genislik / 2 - 0.13)); p.rotation.z = Math.atan2(h1 - h0, u1 - u0); p.castShadow = true;
+      parca.add(p);
+    }
+    /* selyaranlar: ayakların iki yanında üçgen prizma (akıntıyı yarar) */
+    for (let k = 1; k < kemerSayisi; k++) {
+      const s = bas0 + k * acik; if (s < s0 + 0.3 || s > s0 + l - 0.3) continue;
+      const u = s - s0, yuk = su + 1.4 - taban;
+      for (const yan of [-1, 1]) {
+        const pm = new THREE.Mesh(new THREE.ConeGeometry(acik * 0.3, 0.9, 3), tas);
+        pm.rotation.x = yan * Math.PI / 2; pm.position.set(u, taban + yuk * 0.5, yan * (genislik / 2 + 0.4)); pm.scale.set(1, 1, yuk / 0.9 * 0.9);
+        pm.castShadow = true; parca.add(pm);
+      }
+    }
+    parca.position.set(x0, 0, z0);
+    parca.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+    g.add(parca);
+  }
+  /* noktanın eksene göre yeri: en yakın parça */
+  const yerelS = (x: number, z: number) => {
+    let en = Infinity, s = 0, v = 0, yon: [number, number] = [1, 0];
+    for (let i = 1; i < eksen.length; i++) {
+      const [x0, z0] = eksen[i - 1], [x1, z1] = eksen[i], dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) || 1;
+      const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (l * l)));
+      const px = x0 + dx * t, pz = z0 + dz * t, d = Math.hypot(x - px, z - pz);
+      if (d < en) { en = d; s = uz[i - 1] + t * l; yon = [dx / l, dz / l]; v = (-(x - px) * dz + (z - pz) * dx) / l; }
+    }
+    return { s, v, yon };
+  };
+  return {
+    nesne: g, uzunluk: L, genislik,
+    yerel(x, z) { const r = yerelS(x, z); return { u: r.s - L / 2, v: r.v }; },
+    yon(u) { const s = u + L / 2; for (let i = 1; i < eksen.length; i++) if (s <= uz[i] || i === eksen.length - 1) { const dx = eksen[i][0] - eksen[i - 1][0], dz = eksen[i][1] - eksen[i - 1][1], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; } return [1, 0]; },
+    yukseklik(x, z) { const r = yerelS(x, z); return r.s > 0.05 && r.s < L - 0.05 && Math.abs(r.v) <= genislik / 2 ? profil(r.s) : null; }
   };
 }
 

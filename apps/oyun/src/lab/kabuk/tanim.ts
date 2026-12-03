@@ -3,6 +3,7 @@ import type { Olcut } from "./gozlem";
 import type { KodDurumu } from "./kodPaneli";
 import type { TepsiOgesi } from "./masa";
 import type { Ortam } from "../devre/parcalar";
+import type { Devre } from "../devre/devre";
 
 export interface OrtamDurumu { id: string; etiket: string; ortam: Partial<Ortam> }
 export interface LabTanimi {
@@ -29,4 +30,6 @@ export interface LabTanimi {
   sonuc: { baslik: string; metin: string; dugme: string };
   /** örnek çözüm: testler ve gerçek Arduino derleyicisiyle denetim için */
   cozum: string;
+  /** örnek çözümün devresi: geliştirici atlamasında dünyadaki düzenek bununla kurulur */
+  ornekDevre?: Devre;
 }

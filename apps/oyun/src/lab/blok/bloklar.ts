@@ -23,6 +23,7 @@ export const BLOK_TANIMLARI = [
   { type: "ard_pin_mod", message0: "pin %1 modunu %2 yap", args0: [{ type: "field_dropdown", name: "PIN", options: [...DIJITAL, ...ANALOG] }, { type: "field_dropdown", name: "MOD", options: [["ÇIKIŞ", "OUTPUT"], ["GİRİŞ", "INPUT"], ["GİRİŞ (iç direnç)", "INPUT_PULLUP"]] }], previousStatement: null, nextStatement: null, colour: RENK.pin, tooltip: "pinMode: pinin çıkış mı giriş mi olacağını söyler." },
   { type: "ard_dijital_yaz", message0: "dijital pin %1 %2 yap", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }, { type: "field_dropdown", name: "DEGER", options: [["YÜKSEK", "HIGH"], ["DÜŞÜK", "LOW"]] }], previousStatement: null, nextStatement: null, colour: RENK.pin, tooltip: "digitalWrite: pine 5 V (YÜKSEK) ya da 0 V (DÜŞÜK) verir." },
   { type: "ard_dijital_oku", message0: "dijital pin %1 değeri", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }], output: "Number", colour: RENK.pin, tooltip: "digitalRead: pin 5 V ise 1, 0 V ise 0." },
+  { type: "ard_seviye", message0: "%1", args0: [{ type: "field_dropdown", name: "DEGER", options: [["DÜŞÜK (LOW)", "LOW"], ["YÜKSEK (HIGH)", "HIGH"]] }], output: "Number", colour: RENK.pin, tooltip: "LOW 0 V (0), HIGH 5 V (1)." },
   { type: "ard_analog_oku", message0: "analog pin %1 değeri", args0: [{ type: "field_dropdown", name: "PIN", options: ANALOG }], output: "Number", colour: RENK.pin, tooltip: "analogRead: 0 V ile 5 V arasını 0–1023 sayısına çevirir." },
   { type: "ard_pwm_yaz", message0: "PWM pin %1 değerini %2 yap", args0: [{ type: "field_dropdown", name: "PIN", options: PWM }, sayiGirdisi("DEGER")], inputsInline: true, previousStatement: null, nextStatement: null, colour: RENK.pin, tooltip: "analogWrite: 0 (kapalı) ile 255 (tam) arası; LED'in parlaklığını ya da motorun hızını ayarlar." },
   /* ---------- zaman ---------- */
@@ -62,7 +63,7 @@ export const KATEGORILER: { ad: string; renk: string; bloklar: string[] }[] = [
   { ad: "Olaylar", renk: RENK.olay, bloklar: ["ard_baslangic", "mbot_baslangic"] },
   { ad: "Kontrol", renk: RENK.kontrol, bloklar: ["kontrol_surekli", "controls_repeat_ext", "controls_if", "controls_whileUntil", "kontrol_bekle_kadar"] },
   { ad: "Hareket", renk: RENK.hareket, bloklar: ["mbot_hareket", "mbot_hareket_sure", "mbot_dur", "mbot_bekle"] },
-  { ad: "Pinler", renk: RENK.pin, bloklar: ["ard_pin_mod", "ard_dijital_yaz", "ard_dijital_oku", "ard_analog_oku", "ard_pwm_yaz"] },
+  { ad: "Pinler", renk: RENK.pin, bloklar: ["ard_pin_mod", "ard_dijital_yaz", "ard_dijital_oku", "ard_seviye", "ard_analog_oku", "ard_pwm_yaz"] },
   { ad: "Zaman", renk: RENK.zaman, bloklar: ["ard_bekle", "ard_millis"] },
   { ad: "Seri ekran", renk: RENK.seri, bloklar: ["ard_seri_baslat", "ard_seri_yaz"] },
   { ad: "Sensörler", renk: RENK.sensor, bloklar: ["ard_dht_oku", "mbot_cizgi", "mbot_cizgi_deger", "mbot_uzaklik"] },

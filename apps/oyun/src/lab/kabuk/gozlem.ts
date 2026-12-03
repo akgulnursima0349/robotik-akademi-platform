@@ -23,6 +23,8 @@ export type Olcut =
   | { t: "led"; sure: number; enAz?: number; enCok?: number }
   /** ortam bu durumdayken LED (yanik/sonuk) bu kadar süre kaldı */
   | { t: "led-ortamda"; ortam: string; durum: "yanik" | "sonuk"; sure: number }
+  /** buton bu durumdayken LED (yanik/sonuk) kesintisiz bu kadar süre kaldı */
+  | { t: "butonla"; buton: "basili" | "birakik"; led: "yanik" | "sonuk"; sure: number }
   /** seri ekranda ortamın sıcaklığı yazıldı */
   | { t: "seri-sicaklik" }
   /** mBot pistin sonuna vardı */
@@ -97,6 +99,13 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
       if (!a.calisiyor || !a.durum || a.ortam !== o.ortam) return false;
       const yanik = [...a.durum.ledler.values()].some((l) => !l.yandi && l.parlaklik >= 0.5);
       return o.durum === "yanik" ? yanik : !yanik && a.durum.ledler.size > 0;
+    }
+    case "butonla": {
+      const butonlar = a.devre.parcalar.filter((p) => p.tur === "buton");
+      if (!a.calisiyor || !a.durum || !butonlar.length || !a.durum.ledler.size) return false;
+      if (butonlar.some((p) => !!p.basili) !== (o.buton === "basili")) return false;
+      const yanik = [...a.durum.ledler.values()].some((l) => !l.yandi && l.parlaklik >= 0.5);
+      return o.led === "yanik" ? yanik : !yanik;
     }
     case "seri-sicaklik": {
       const satirlar = a.seri.split("\n").slice(-4);

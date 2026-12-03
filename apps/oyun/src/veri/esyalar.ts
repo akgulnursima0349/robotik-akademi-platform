@@ -8,6 +8,7 @@ export const PARCALAR: ParcaTanimi[] = [
   { id: "led-kirmizi", ad: "Kırmızı LED", tur: "bilesen", aciklama: "Işık yayan diyot. Uzun bacağı artı (anot), kısa bacağı eksi (katot).", robotaTakilir: false },
   { id: "direnc-220", ad: "220 Ω direnç", tur: "bilesen", aciklama: "LED'den geçen akımı sınırlar; LED yanmaz, bozulmaz.", robotaTakilir: false },
   { id: "direnc-10k", ad: "10 kΩ direnç", tur: "bilesen", aciklama: "Büyük direnç. LED'in yanında kullanılırsa ışık çok sönük kalır.", robotaTakilir: false },
+  { id: "buton", ad: "Buton", tur: "bilesen", aciklama: "Basınca iki bacağını birleştirir. INPUT_PULLUP ile kullanılınca basılıyken LOW okunur.", robotaTakilir: false },
   { id: "dht11", ad: "DHT11 sıcaklık ve nem sensörü", tur: "sensor", aciklama: "Sıcaklığı (0–50 °C) ve nemi ölçer. Bacakları DATA, VCC, GND.", robotaTakilir: false },
   { id: "cizgi-sensoru", ad: "Çizgi izleme sensörü", tur: "sensor", aciklama: "İki göz: altındaki zeminin siyah mı beyaz mı olduğunu görür.", robotaTakilir: true },
   { id: "mbot", ad: "mBot", tur: "robot", aciklama: "İki motorlu eğitim robotu. Sumo turnuvasında senin robotun olacak.", robotaTakilir: true }
@@ -27,9 +28,19 @@ export const KARTLAR: KartTanimi[] = [
     kaynak: "https://www.ntv.com.tr/turkiye/kizilirmakin-seviyesinde-ani-artis,G9ca-sqtHECwrKp11JX6lA"
   },
   {
-    id: "kangal", ad: "Kangal çoban köpeği", bolge: "Kızılırmak kıyısı",
+    id: "kangal", ad: "Kangal çoban köpeği", bolge: "Kangal",
     metin: "Adını Sivas'ın Kangal ilçesinden alan, sürüleri koruyan güçlü ve sadık çoban köpeği. Sivas'ın dünyada tanınan değerlerinden biridir.",
     kaynak: "https://www.sozcu.com.tr/paylasilamayan-kopek-kangal-wp1977290"
+  },
+  {
+    id: "koy-evleri", ad: "Toprak damlı köy evleri", bolge: "Kangal",
+    metin: "Sivas köylerinde eski evlerin damı düzdür ve toprakla örtülür. Kalın taş ya da kerpiç duvarlar evi kışın sıcak, yazın serin tutar. Damdaki toprak, yağmurdan sonra taş bir silindirle (loğ taşı) sıkıştırılır.",
+    kaynak: "https://www.haberler.com/guncel/kuraklik-eski-pusat-koyu-nu-yeniden-gundeme-getirdi-19827539-haberi/"
+  },
+  {
+    id: "egri-kopru", ad: "Eğri Köprü", bolge: "Eğri Köprü",
+    metin: "Sivas'ın yaklaşık 3 km güneydoğusunda, Kızılırmak'ın üstündeki kesme taş köprü. 18 sivri kemeri var; yaklaşık 180 metre uzunluğunda. Selçuklu döneminde yapıldığı düşünülür. Ortasından kıvrılıp yön değiştirdiği için \"Eğri\" denir.",
+    kaynak: "https://kureansiklopedi.com/detay/egri-kopru-sivas-d4b25"
   },
   {
     id: "divrigi-ulu-camii", ad: "Divriği Ulu Camii ve Darüşşifası", bolge: "Divriği kapısı",

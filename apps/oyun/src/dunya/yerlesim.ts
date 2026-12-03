@@ -57,8 +57,8 @@ export interface Yerlesim {
   duzlukler: { konum: XZ; r: number; gecis?: number }[];
   /** toprak yollar: düzleşir, toprak rengine boyanır, ağaç bitmez */
   yollar: YerlesimYolu[];
-  /** kemerli taş köprü */
-  kopru?: { bas: XZ; son: XZ; genislik?: number };
+  /** kemerli taş köprü: iki ucuyla, ya da OpenStreetMap'teki adıyla (ekseni oradan; Eğri Köprü gibi) */
+  kopru?: { bas: XZ; son: XZ; genislik?: number } | { osm: string; kemer: number; genislik?: number };
   /** OSM'deki demiryolunu çiz */
   demiryolu?: boolean;
   nesneler: YerlesimNesnesi[];
@@ -68,6 +68,8 @@ export interface Yerlesim {
   bosYerler: Record<string, number>;
   /** bölgede duran kişiler (konuşmayan ya da görevde konuşan) */
   kisiler?: { ad: string; model: string; konum: XZ; aci: number }[];
+  /** sürünün başında bekleyen yetişkin Kangallar */
+  kopekler?: { konum: XZ; aci: number; boy: number }[];
   /** otlayan sürüler */
   surular?: { model: string; merkez: XZ; yaricap: number; adet: number }[];
   /** gece yolun çevresinde uçuşan ateş böcekleri */

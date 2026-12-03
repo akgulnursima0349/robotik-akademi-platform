@@ -34,7 +34,18 @@ function sicaklikDevresi(): Devre {
   };
 }
 
-/** görevi arayüzsüz oynatır; ortam düğmesi sırayla değiştirilir. Dönüş: görev bitti mi */
+/** buton pin 2 ile GND arasında, LED pin 13'te (INPUT_PULLUP ile kullanılır) */
+function morsDevresi(): Devre {
+  const f = fenerDevresi();
+  return {
+    parcalar: [...f.parcalar, { id: "buton", tur: "buton", konum: { satir: "e", sutun: 14 }, yon: 1 }],
+    kablolar: [...f.kablolar, k(pin("2"), d("a", 14)), k(d("a", 16), pin("GND"))]
+  };
+}
+/** butona basma düzeni: [başlangıç ms, bitiş ms] aralıklarında basılı (8 saniyelik döngü) */
+const BASMA: [number, number][] = [[500, 800], [1500, 2700], [3500, 3700], [4500, 6000]];
+
+/** görevi arayüzsüz oynatır; ortam düğmesi sırayla değiştirilir, buton varsa BASMA düzeniyle basılır. Dönüş: görev bitti mi */
 function oyna(t: LabTanimi, devre: Devre, kod: string, saniye = 8): { basarili: boolean; seri: string } {
   const ortam = { sicaklik: 20, nem: 40, isik: 100, ...t.ortam };
   const kart = new SanalKart(devre, ortam);
@@ -46,12 +57,35 @@ function oyna(t: LabTanimi, devre: Devre, kod: string, saniye = 8): { basarili: 
     /* yarı sürede pencereyi kapat */
     if (t.ortamDugmesi && ms === Math.floor((saniye * 1000) / 2 / 20) * 20) { sira = 1; Object.assign(ortam, t.ortamDugmesi[1].ortam); kart.bozul(); }
     if (t.ortamDugmesi && sira === 0) Object.assign(ortam, t.ortamDugmesi[0].ortam);
+    const buton = devre.parcalar.find((p) => p.tur === "buton");
+    if (buton) { const b = BASMA.some(([x, z]) => ms >= x && ms < z); if (!!buton.basili !== b) { buton.basili = b; kart.bozul(); } }
     y.calistir((ms + 20) * 1000);
     const a: Anlik = { devre, durum: kart.durum, calisiyor: y.durum === "calisiyor", ortam: t.ortamDugmesi ? t.ortamDugmesi[sira].id : null, sicaklik: ortam.sicaklik, seri: kart.seri, pistBitti: false, pistIlerleme: 0 };
     basarili = g.guncelle(a, 20).every(Boolean);
   }
   return { basarili, seri: kart.seri };
 }
+
+describe("Mors feneri görevi", () => {
+  const t = LABLAR.mors;
+  it("örnek çözüm görevi bitirir", () => { expect(oyna(t, morsDevresi(), t.cozum).basarili).toBe(true); });
+  it("farklı doğru çözüm 1: okunan değer değişkende, koşul HIGH ile ve ters dallı", () => {
+    const kod = "const int BUTON = 2;\nconst int LED = 13;\nvoid setup() { pinMode(BUTON, INPUT_PULLUP); pinMode(LED, OUTPUT); }\nvoid loop() {\n  int durum = digitalRead(BUTON);\n  if (durum == HIGH) digitalWrite(LED, LOW);\n  else digitalWrite(LED, HIGH);\n}\n";
+    expect(oyna(t, morsDevresi(), kod).basarili).toBe(true);
+  });
+  it("farklı doğru çözüm 2: okunanın tersini doğrudan LED'e yazmak", () => {
+    expect(oyna(t, morsDevresi(), "void setup() { pinMode(2, INPUT_PULLUP); pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, !digitalRead(2)); }").basarili).toBe(true);
+  });
+  it("farklı doğru çözüm 3: kısa bekleme ile (delay 10)", () => {
+    expect(oyna(t, morsDevresi(), "void setup() { pinMode(2, INPUT_PULLUP); pinMode(13, OUTPUT); }\nvoid loop() { if (digitalRead(2) == LOW) { digitalWrite(13, HIGH); } else { digitalWrite(13, LOW); } delay(10); }").basarili).toBe(true);
+  });
+  it("blok çözümü de görevi bitirir", () => { bloklariTanimla(); expect(oyna(t, morsDevresi(), jsondanKod(BLOK_COZUMLERI.mors)).basarili).toBe(true); });
+  it("LED hep yanık: buton bırakılınca sönmediği için görev bitmez", () => {
+    expect(oyna(t, morsDevresi(), "void setup() { pinMode(13, OUTPUT); }\nvoid loop() { digitalWrite(13, HIGH); }").basarili).toBe(false);
+  });
+  it("koşul ters (HIGH iken yak): görev bitmez", () => { expect(oyna(t, morsDevresi(), t.cozum.replace("== LOW", "== HIGH")).basarili).toBe(false); });
+  it("butonsuz devre: görev bitmez", () => { expect(oyna(t, fenerDevresi(), t.cozum).basarili).toBe(false); });
+});
 
 describe("fener görevi", () => {
   const t = LABLAR.fener;

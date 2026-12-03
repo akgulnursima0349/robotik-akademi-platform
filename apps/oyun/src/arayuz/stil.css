@@ -160,6 +160,8 @@ kbd { font: 700 .75rem var(--kod); }
 .diyalog-resim--kiz { background: url("./resim/kiz.webp") center / cover; }
 .diyalog-resim--erkek { background: url("./resim/erkek.webp") center / cover; }
 .diyalog-resim--karabas { background: radial-gradient(ellipse 26% 20% at 50% 62%, #1c1612 0 98%, transparent), radial-gradient(circle at 50% 50%, #c8a576 0 46%, transparent 47%), #e6d3ae; }
+.diyalog-resim--halil { background: radial-gradient(circle at 50% 42%, #c98f6a 0 23%, transparent 24%), radial-gradient(ellipse 30% 9% at 50% 52%, #3a2a20 0 98%, transparent), radial-gradient(ellipse 36% 12% at 50% 21%, #4a3f36 0 98%, transparent), radial-gradient(circle at 50% 100%, #6b4a2e 0 44%, transparent 45%), #f2e7d6; }
+.diyalog-resim--bekci { background: radial-gradient(circle at 50% 42%, #d9a682 0 23%, transparent 24%), radial-gradient(ellipse 28% 8% at 50% 52%, #9a958c 0 98%, transparent), radial-gradient(ellipse 36% 12% at 50% 21%, #30343c 0 98%, transparent), radial-gradient(circle at 50% 100%, #2f4058 0 44%, transparent 45%), #e6edf4; }
 .diyalog-resim--hoca { background: radial-gradient(circle at 50% 40%, #f0c9a2 0 24%, transparent 25%), radial-gradient(ellipse 34% 14% at 50% 22%, #d9d9d9 0 98%, transparent), radial-gradient(circle at 50% 100%, #1f7a5a 0 44%, transparent 45%), #e8f3ee; }
 .diyalog-govde { display: grid; gap: 4px; min-width: 0; }
 .diyalog-ad { font: 800 1.2rem/1 var(--oyun); color: var(--kisi, var(--mor)); }
@@ -261,3 +263,34 @@ li.simdi .gunluk-isaret { background: var(--sari); border-color: var(--murekkep)
 .gel-satir { display: flex; gap: 6px; } .gel-satir select { flex: 1; min-width: 0; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* yolculuk haritası */
+.yolculuk { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(14,18,34,.55); animation: belir .35s ease-out; }
+.yolculuk-kart { width: min(520px, 94vw); background: var(--kagit); color: var(--murekkep); border-radius: 24px; padding: 18px 20px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.45); display: grid; gap: 8px; justify-items: center; }
+.yolculuk-yazi { margin: 0; font: 800 1.55rem/1.1 var(--oyun); text-align: center; }
+.yolculuk-harita { width: 100%; height: auto; max-height: 56dvh; }
+.yolculuk-il { fill: #f1e6cf; stroke: #b59a6a; stroke-width: 1.4; stroke-linejoin: round; }
+.yolculuk-nehir { fill: none; stroke: #4f8fc9; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.yolculuk-nehir-adi { font: italic 600 10px var(--yazi); fill: #3c6f9e; }
+.yolculuk-rota { fill: none; stroke: var(--kirmizi); stroke-width: 3; stroke-dasharray: 0; stroke-linecap: round; }
+.yolculuk-durak { fill: var(--kagit); stroke: var(--murekkep); stroke-width: 2; }
+.yolculuk-ad { font: 700 12px var(--yazi); fill: var(--murekkep); paint-order: stroke; stroke: var(--kagit); stroke-width: 3px; }
+.yolculuk-simge { fill: var(--sari); stroke: var(--murekkep); stroke-width: 2; }
+.yolculuk-kaynak { margin: 0; font-size: .75rem; color: var(--soluk); }
+.yolculuk-gec { justify-self: end; padding: 8px 18px; }
+@keyframes belir { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .yolculuk { animation: none; } }
+
+/* ara sahne: Geç düğmesi ve sinema şeritleri */
+.sahne-serit { position: fixed; left: 0; right: 0; height: 7dvh; background: #000; z-index: 30; pointer-events: none; transition: transform .4s ease; }
+.sahne-serit--ust { top: 0; } .sahne-serit--alt { bottom: 0; }
+.sahne-gec { position: fixed; right: 14px; top: calc(7dvh + 10px); z-index: 45; padding: 8px 18px; }
+
+/* Mors cevabı: ışık şeridi ve basılı tutma düğmesi */
+.mors { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 25; background: var(--cam); color: #fff; border-radius: 16px; padding: 10px 16px; display: grid; gap: 6px; justify-items: center; min-width: min(360px, 90vw); }
+.mors-durum { margin: 0; font-weight: 600; }
+.mors-isaretler { font: 700 1.9rem/1 var(--kod); letter-spacing: .3em; min-height: 1.9rem; color: var(--sari); }
+.mors-led { width: 22px; height: 22px; border-radius: 50%; background: #4a1414; border: 2px solid #200; transition: background .05s; }
+.mors-led.yanik { background: #ff3b30; box-shadow: 0 0 16px #ff3b30; }
+.mors-tus { position: fixed; right: 22px; bottom: 120px; z-index: 26; width: 92px; height: 92px; border-radius: 50%; border: 3px solid var(--murekkep); background: var(--sari); font: 800 1rem var(--oyun); color: var(--murekkep); touch-action: none; user-select: none; }
+.mors-tus.basili { background: #ffdf80; transform: scale(.95); }

@@ -92,6 +92,7 @@ const KURALLAR: Record<string, Kural> = {
   ard_pin_mod: (b) => `pinMode(${alan(b, "PIN")}, ${alan(b, "MOD")});\n`,
   ard_dijital_yaz: (b) => `digitalWrite(${alan(b, "PIN")}, ${alan(b, "DEGER")});\n`,
   ard_dijital_oku: (b) => [`digitalRead(${alan(b, "PIN")})`, O.SONEK],
+  ard_seviye: (b) => [alan(b, "DEGER") === "HIGH" ? "HIGH" : "LOW", O.ATOM],
   ard_analog_oku: (b) => [`analogRead(${alan(b, "PIN")})`, O.SONEK],
   ard_pwm_yaz: (b, g) => `analogWrite(${alan(b, "PIN")}, ${g.sayi(b, "DEGER", O.YOK)});\n`,
   ard_bekle: (b, g) => `delay(${g.sayi(b, "SURE", O.YOK, "1000")});\n`,

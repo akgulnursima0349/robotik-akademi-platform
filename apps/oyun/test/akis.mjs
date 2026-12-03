@@ -16,6 +16,7 @@ await new Promise((r) => setTimeout(r, 600));
 /* laboratuvarlarda kullanılan bloklar ve örnek kod (test/cozumler.ts ile aynı) */
 const FENER_BLOKLAR = {"blocks":{"languageVersion":0,"blocks":[{"type":"ard_baslangic","x":20,"y":20,"next":{"block":{"type":"ard_pin_mod","fields":{"PIN":"13","MOD":"OUTPUT"},"next":{"block":{"type":"kontrol_surekli","inputs":{"GOVDE":{"block":{"type":"ard_dijital_yaz","fields":{"PIN":"13","DEGER":"HIGH"}}}}}}}}}]}};
 const CIZGI_BLOKLAR = {"blocks":{"languageVersion":0,"blocks":[{"type":"mbot_baslangic","x":20,"y":20,"next":{"block":{"type":"kontrol_surekli","inputs":{"GOVDE":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"0"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"1"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"1"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"3"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"2"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"4"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"3"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"1"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}}}}}}}}}}}}}}]}};
+const MORS_KODU = "void setup() {\n  pinMode(2, INPUT_PULLUP);\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    digitalWrite(13, HIGH);\n  } else {\n    digitalWrite(13, LOW);\n  }\n}\n";
 const SICAKLIK_KODU = "#include <DHT.h>\n\nDHT dht(2, DHT11);\n\nvoid setup() {\n  Serial.begin(9600);\n  dht.begin();\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  float sicaklik = dht.readTemperature();\n  Serial.println(sicaklik);\n  if (sicaklik < 0) {\n    digitalWrite(13, HIGH);\n  } else {\n    digitalWrite(13, LOW);\n  }\n  delay(1000);\n}\n";
 const delik = (sutun, satir) => ({ tur: "delik", delik: { sutun, satir } });
 const pinU = (pin) => ({ tur: "pin", pin });
@@ -51,6 +52,16 @@ try {
     /** etkileşim düğmesine bas (etkileşim bir sonraki karede işlenir) */
     const etkiles = async () => { await p.click(".etkilesim"); await kare(1); await sira(); };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await p.click(".odul .ana-dugme"); await kare(2); };
+    /** bölgeler arası yolculuk: il haritası görünür, "Geç" ile atlanır, yeni bölge yüklenir, anlatıcı konuşur */
+    const yolculuk = async (bolge) => {
+      await p.click(".etkilesim"); await kare(1);
+      await p.waitForSelector(".yolculuk", { timeout: 10000 });
+      const yazi = await p.textContent(".yolculuk-yazi");
+      await p.click(".yolculuk-gec");
+      await p.waitForFunction((b) => window.__oyun.test.bolge === b && !document.querySelector(".yukleniyor"), bolge, { timeout: 180000 });
+      for (let i = 0; i < 40 && !(await p.$(".diyalog")); i++) await kare(5);
+      return yazi;
+    };
 
     await p.goto(ADRES + "?sabit");
     await p.waitForSelector(".acilis .menu-dugme", { timeout: 120000 });
@@ -79,14 +90,11 @@ try {
     await konusmaGec();
     dogrula((await t()).adim === "sandik", "Karabaş'a varınca sandık görevi");
     dogrula((await t()).envanter.kartlar.includes("kangal"), "Kangal Sivas kartı çantaya eklendi");
+    dogrula((await t()).bolge === "kangal", "oyun Kangal'da başlar");
     /* sandıktan önce çadıra gelinirse oyun ne yapılacağını söyler */
     await gitYer("cadir", 3, -2.5); await kare(2);
-    dogrula(!(await p.isVisible(".etkilesim")) && (await p.textContent(".bildirim")).includes("Önce: ağaçların arasında parlayan sandığı"), "sırası gelmemiş çadırda 'önce sandık' ipucu");
-    /* fenersiz orman kapalı: köprünün başında durulur */
-    const kopruBasi = await nokta("kopru-basi");
-    await git(kopruBasi.x, kopruBasi.z + 2); await p.evaluate(() => window.__oyun.test.kamera(0));
-    await p.keyboard.down("KeyW"); await kare(60); await p.keyboard.up("KeyW");
-    dogrula((await t()).oyuncu.z >= kopruBasi.z - 0.6, "fenersiz ormana (köprünün ötesine) geçilemez");
+    dogrula(!(await p.isVisible(".etkilesim")) && (await p.textContent(".bildirim")).includes("Önce: kamptaki eski sandığı"), "sırası gelmemiş çadırda 'önce sandık' ipucu");
+    dogrula((await p.evaluate(() => window.__oyun.test.lamba("kamp-feneri"))) === 0, "kamp feneri onarılmadan sönük");
     /* sandık */
     await gitYer("sandik", 1.5, 1); await kare(2);
     dogrula(await p.isVisible(".etkilesim"), "sandığın yanında etkileşim düğmesi");
@@ -122,18 +130,86 @@ try {
     dogrula(await p.evaluate(() => window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "doğru devre ve bloklarla LED yanar");
     await ekran("lab-fener-basari");
     await p.click(".lab-sonuc button"); await sira();
+    dogrula((await p.textContent(".diyalog")).includes("Halil Dayı feneri"), "fener yanınca Halil Dayı feneri direğe asar");
+    await konusmaGec();
     dogrula((await p.textContent(".odul")).includes("Arduino Uno"), "fener kartında kazanılan parçalar listelenir");
     await ekran("odul");
     await kartKapat(); await konusmaGec();
     const e1 = await t();
-    dogrula(e1.adim === "orman" && e1.envanter.takili.includes("el-feneri"), "orman görevi, el feneri takılı");
+    dogrula(e1.adim === "durak" && e1.envanter.takili.includes("el-feneri"), "durak görevi, el feneri takılı");
+    /* dünyada çalışan program: kamp feneri oyuncunun yazdığı programla yanar */
+    for (let i = 0; i < 20 && !((await p.evaluate(() => window.__oyun.test.lamba("kamp-feneri"))) > 0.5); i++) await kare(5);
+    dogrula((await p.evaluate(() => window.__oyun.test.lamba("kamp-feneri"))) > 0.5, "kamp feneri oyuncunun programıyla yanar");
+    await ekran("kamp-feneri");
+    /* minibüsle Sivas'a: il haritasında yolculuk */
+    await gitYer("durak", 1, 1); await kare(2);
+    dogrula((await p.textContent(".etkilesim")).includes("Minibüs"), "durakta 'Minibüse bin'");
+    dogrula((await yolculuk("egri-kopru")).includes("Kangal → Sivas"), "yolculuk haritası: Kangal → Sivas");
+    dogrula((await p.textContent(".diyalog")).includes("minibüsü"), "yolculuğun ardından anlatıcı");
+    await konusmaGec();
+    await sira(); await konusmaGec();
+    dogrula((await t()).adim === "bekci" && (await t()).bolge === "egri-kopru", "Eğri Köprü'de bekçi görevi");
+    await ekran("egri-kopru");
+    /* iskele köprünün ortasını kapatır */
+    { const isk = await nokta("iskele"); const bati = await p.evaluate(() => window.__oyun.test.kopruBatisi());
+      const dx = isk.x - bati.x, dz = isk.z - bati.z, l = Math.hypot(dx, dz);
+      await git(isk.x - (dx / l) * 6, isk.z - (dz / l) * 6); await p.evaluate((y) => window.__oyun.test.kamera(y), Math.atan2(-dx, -dz));
+      await p.keyboard.down("KeyW"); await kare(150); await p.keyboard.up("KeyW");
+      const o = (await t()).oyuncu; dogrula(Math.hypot(o.x - isk.x, o.z - isk.z) > 1.6, "onarım iskelesi köprüden geçişi kapatır"); }
+    /* bekçi */
+    await gitYer("bekci", 1.2, 1.2); await kare(2);
+    await etkiles(); await konusmaGec();
+    dogrula((await t()).adim === "mors-lab" && (await t()).envanter.kartlar.includes("egri-kopru"), "bekçiyle konuşunca Mors laboratuvarı, Eğri Köprü kartı");
+    /* Mors laboratuvarı: buton, INPUT_PULLUP, if */
+    await gitYer("masa", 1.2, 1.5); await kare(2);
+    dogrula((await p.textContent(".etkilesim")).includes("masa"), "bekçinin masasında 'masaya otur'");
+    await etkiles();
+    await p.waitForSelector(".lab-svg"); await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
+    const buton = await p.evaluate(() => { const l = window.__lab; l.parca("led-kirmizi", 5, "c"); l.parca("r220", 6, "d"); return l.parca("buton", 14, "e"); });
+    await p.evaluate(([a, b, c, d, e, f, g, h]) => { const l = window.__lab; l.kablo(a, b); l.kablo(c, d); l.kablo(e, f); l.kablo(g, h); }, [pinU("13"), delik(5, "a"), delik(10, "a"), pinU("GND"), pinU("2"), delik(14, "a"), delik(16, "a"), pinU("GND")]);
+    await p.evaluate((k) => window.__lab.kod(k), MORS_KODU);
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForFunction(() => window.__lab.durum().calisiyor, null, { timeout: 20000 });
+    dogrula(await p.evaluate(() => !window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "buton bırakıkken LED sönük");
+    await p.evaluate((id) => window.__lab.bas(id, true), buton); await p.waitForTimeout(1600);
+    dogrula(await p.evaluate(() => window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "butona basılıyken LED yanar");
+    await ekran("lab-mors");
+    await p.evaluate((id) => window.__lab.bas(id, false), buton);
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 30000 });
+    await p.click(".lab-sonuc button"); await sira(); await konusmaGec();
+    /* Mors cevabı: usta K sorar, oyuncu E'ye basarak kendi programıyla cevap verir */
+    /* sıradaki konuşmalar (bekçi K'yi anlatır) geçilir, usta sorar */
+    for (let i = 0; i < 120 && (await p.evaluate(() => window.__oyun.test.mors?.asama)) !== "oyuncu"; i++) { if (await p.$(".diyalog")) await konusmaGec(); else await kare(10); }
+    dogrula((await p.evaluate(() => window.__oyun.test.mors?.asama)) === "oyuncu", "usta ışıkla sorar, sonra sıra oyuncuda");
+    if (dokunmatik) dogrula(await p.isVisible(".mors-tus"), "dokunmatikte basılı tutma düğmesi");
+    const bas = async (ms) => { await p.keyboard.down("KeyE"); await kare(Math.round(ms / 16.67)); await p.keyboard.up("KeyE"); await kare(18); };
+    /* önce yanlış cevap: üçü de kısa */
+    await bas(300); await bas(300); await bas(300); await kare(110);
+    for (let i = 0; i < 10 && !(await p.$(".diyalog")); i++) await kare(5);
+    dogrula((await p.textContent(".diyalog")).includes("üç katı"), "yanlış cevapta bekçi uzun ışığın kısanın üç katı olduğunu söyler");
+    await konusmaGec();
+    for (let i = 0; i < 80 && (await p.evaluate(() => window.__oyun.test.mors?.asama)) !== "oyuncu"; i++) await kare(10);
+    await bas(900); await bas(300); await bas(900); await kare(110);
+    for (let i = 0; i < 20 && !(await p.$(".diyalog")); i++) await kare(5);
+    dogrula((await p.textContent(".diyalog")).includes("iskelesini"), "doğru cevapta usta iskeleyi çeker");
+    await konusmaGec();
+    dogrula((await p.textContent(".odul")).includes("Işıkla konuştun"), "Mors kartı");
+    await kartKapat();
+    dogrula((await t()).adim === "kopru" && (await p.evaluate(() => window.__oyun.test.iskele)) === false, "iskele kalktı, köprü açık");
+    /* köprüden karşı yakaya, oradan ormana */
+    await gitYer("yol", -1, -1); await kare(2);
+    dogrula((await yolculuk("kizilirmak")).includes("Kızılırmak'ın batı kıyısı"), "yolculuk haritası: Sivas → batı kıyısı");
+    await konusmaGec();
+    await sira(); await konusmaGec();
+    dogrula((await t()).adim === "orman" && (await t()).bolge === "kizilirmak", "orman görevi, Kızılırmak kıyısında");
+    const kopruBasi = await nokta("kopru-basi");
     await git(kopruBasi.x, kopruBasi.z + 2); await p.evaluate(() => window.__oyun.test.kamera(0));
     await p.keyboard.down("KeyW"); await kare(60); await p.keyboard.up("KeyW");
     dogrula((await t()).oyuncu.z < kopruBasi.z - 0.8, "fenerle köprüden ormana geçilir");
     /* defter: günlük ve çanta */
     await p.keyboard.press("KeyG"); await kare(1);
     dogrula(await p.isVisible(".gunluk-gorev.simdi"), "G ile görev günlüğü açılır");
-    dogrula((await p.$$(".gunluk-adimlar li.bitti")).length === 3, "günlükte üç adım tamamlandı");
+    dogrula((await p.$$(".gunluk-adimlar li.bitti")).length === 8, "günlükte sekiz adım tamamlandı");
     await p.keyboard.press("KeyI"); await kare(1);
     dogrula((await p.textContent(".canta")).includes("Kırmızı LED"), "I ile çantada parçalar");
     await p.click(".canta-sekme:has-text('Sivas kartları')");
@@ -145,7 +221,13 @@ try {
     dogrula(!(await p.isVisible(".defter")), "Esc ile defter kapanır");
     /* kulübe: 1. bölüm sonu */
     await gitYer("kulube"); await kare(2);
-    await etkiles();
+    await p.click(".etkilesim"); await kare(1);
+    for (let i = 0; i < 60 && !(await p.$(".diyalog")); i++) await kare(5);
+    dogrula((await p.evaluate(() => window.__oyun.test.sahne)) && (await p.textContent(".diyalog")).includes("Kapıyı yaşlı bir bilim insanı açtı"), "kapı çalınınca kulübe sahnesi oynar");
+    await ekran("kulube-sahnesi");
+    await p.click(".sahne-gec"); await kare(2);
+    for (let i = 0; i < 40 && !(await p.$(".odul")); i++) await kare(5);
+    dogrula(!(await p.evaluate(() => window.__oyun.test.sahne)), "'Geç' ile sahne atlanır");
     dogrula((await p.textContent(".odul")).includes("1. BÖLÜM TAMAM"), "kulübede 1. bölüm sonu");
     await kartKapat(); await konusmaGec();
     dogrula((await t()).adim === "kulube", "2. bölüm: kulübe adımı");
@@ -214,7 +296,7 @@ try {
     dogrula((await p.textContent(".odul")).includes("2. BÖLÜM TAMAM"), "büyük mBot madene varır, 2. bölüm biter");
     await ekran("son");
     await p.click(".odul .ana-dugme"); await kare(2);
-    dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 4, "oyun tamamlandı, dört Sivas kartı");
+    dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 6, "oyun tamamlandı, altı Sivas kartı");
     /* duraklatma: kaydet ve ana menü */
     await p.keyboard.press("Escape"); await kare(1);
     dogrula(await p.isVisible(".duraklat"), "Esc ile duraklatma menüsü");

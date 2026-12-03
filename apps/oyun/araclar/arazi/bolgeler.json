@@ -1,12 +1,80 @@
 {
   "kizilirmak": {
     "ad": "Kızılırmak kıyısı (Sivas merkezin batısı)",
-    "merkez": [36.8873, 39.728],
+    "merkez": [
+      36.8873,
+      39.728
+    ],
     "km": 3,
     "oyunBoyut": 480,
     "dikeyAbartma": 1.5,
     "cozunurluk": 513,
     "ortuCozunurluk": 512,
-    "cizgiler": { "nehir": ["waterway=river", "waterway=stream"], "demiryolu": ["railway=rail"], "patika": ["highway=track", "highway=path"] }
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "demiryolu": [
+        "railway=rail"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path"
+      ]
+    }
+  },
+  "kangal": {
+    "ad": "Kangal, Dağönü köyü ve çoban kampı",
+    "merkez": [
+      37.4758,
+      39.4075
+    ],
+    "km": 2.4,
+    "oyunBoyut": 480,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=unclassified"
+      ],
+      "yapi": [
+        "building=yes",
+        "building=house"
+      ]
+    }
+  },
+  "egri-kopru": {
+    "ad": "Kızılırmak kıyısı ve Eğri Köprü (Sivas)",
+    "merkez": [
+      37.0411,
+      39.72633
+    ],
+    "km": 1.5,
+    "oyunBoyut": 480,
+    "dikeyAbartma": 1.3,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "kopru": [
+        "bridge=yes"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=footway"
+      ]
+    }
   }
 }

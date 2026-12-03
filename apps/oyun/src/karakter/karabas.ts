@@ -4,7 +4,7 @@ import { boyaGetir, kopya } from "../varlik/varliklar";
 import type { Bolge } from "../bolge/bolge";
 import { lerpAci } from "../cekirdek/kontrol";
 
-export type KopekAnimasyonu = "Bekle" | "Yuru" | "Kos" | "Otur" | "Havla" | "KuyrukSalla" | "Kokla";
+export type KopekAnimasyonu = "Bekle" | "Yuru" | "Kos" | "Otur" | "Havla" | "KuyrukSalla" | "Kokla" | "Yat";
 
 /** Karabaş: kahramanın yavru Kangal'ı. Oyuncuyu izler, yanlış yönde havlar; durunca kuyruk sallar, bir süre sonra oturur, arada yeri koklar. */
 export class Karabas {
@@ -21,11 +21,14 @@ export class Karabas {
   gozNoktasi: THREE.Object3D | null = null;
   /** havlama başlarken (ses için) */
   havladi: (() => void) | null = null;
+  /** ara sahne ya da ocak başı: köpeği oyun değil sahne yönetir (yürütür, yatırır) */
+  sahnede = false;
 
-  static async yukle(): Promise<Karabas> {
+  /** boy: Karabaş yavru (0,86 m); yetişkin Kangallar daha iri */
+  static async yukle(boy = 0.86): Promise<Karabas> {
     const k = new Karabas();
     const { kok, animasyonlar } = await kopya("sra/karabas");
-    boyaGetir(kok, 0.86);
+    boyaGetir(kok, boy);
     k.kok.add(kok);
     k.gozNoktasi = kok.getObjectByName("goz_noktasi") ?? null;
     k.karistirici = new THREE.AnimationMixer(kok);
@@ -45,6 +48,7 @@ export class Karabas {
   /** oyuncuyu takip et: yanında 2 m geride dur */
   guncelle(dt: number, oyuncu: THREE.Vector3, dunya: Bolge) {
     this.karistirici.update(dt);
+    if (this.sahnede) return;
     const p = this.kok.position, hedef = this.hedef;
     const d = Math.hypot(hedef.x - p.x, hedef.z - p.z);
     this.sevincli = Math.max(0, this.sevincli - dt);
@@ -67,6 +71,13 @@ export class Karabas {
       if (this.simdiki !== "Kokla") this.bak(oyuncu, dt);
     }
     p.y = dunya.yukseklik(p.x, p.z);
+  }
+  /** yerinde bekleyen köpek: oturur, arada kalkıp kuyruk sallar ya da yeri koklar */
+  bekle(dt: number) {
+    this.karistirici.update(dt);
+    this.bekleme += dt;
+    const d = this.bekleme % 24;
+    this.oynat(d < 14 ? "Otur" : d < 17 ? "Bekle" : d < 20 ? "Kokla" : "KuyrukSalla");
   }
   private bak(o: THREE.Vector3, dt: number) { const p = this.kok.position; this.kok.rotation.y = lerpAci(this.kok.rotation.y, Math.atan2(o.x - p.x, o.z - p.z), 1 - Math.exp(-dt * 5)); }
 }

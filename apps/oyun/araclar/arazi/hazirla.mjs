@@ -154,10 +154,28 @@ async function osm() {
   for (const w of yollar.values()) if (w.etiket.natural === "water" && w.nd.length > 3) alanlar.push(w.nd.map(([lo, la]) => oyunXZ(lo, la)));
   for (const m of xml.matchAll(/<relation id="(\d+)"[^>]*>([\s\S]*?)<\/relation>/g)) {
     if (!/k="natural" v="water"/.test(m[2]) && !/k="water" v="river"/.test(m[2])) continue;
-    const dis = [...m[2].matchAll(/<member type="way" ref="(\d+)" role="outer"/g)].map((x) => yollar.get(x[1])?.nd).filter((x) => x && x.length);
-    for (const halka of halkalariBirlestir(dis)) alanlar.push(halka.map(([lo, la]) => oyunXZ(lo, la)));
+    /* ilişkinin bütün geometrisi ayrıca indirilir: alanın dışına taşan halka parçaları da gelsin, halkalar kapansın */
+    const tam = await iliskiIndir(m[1]);
+    const td = new Map(), ty = new Map();
+    for (const n of tam.matchAll(/<node id="(\d+)"[^>]*?lat="([-\d.]+)" lon="([-\d.]+)"/g)) td.set(n[1], [+n[3], +n[2]]);
+    for (const w of tam.matchAll(/<way id="(\d+)"[^>]*>([\s\S]*?)<\/way>/g)) ty.set(w[1], [...w[2].matchAll(/<nd ref="(\d+)"/g)].map((x) => td.get(x[1])).filter(Boolean));
+    const govde = tam.match(new RegExp(`<relation id="${m[1]}"[^>]*>([\\s\\S]*?)<\\/relation>`))?.[1] ?? m[2];
+    const dis = [...govde.matchAll(/<member type="way" ref="(\d+)" role="outer"/g)].map((x) => ty.get(x[1])).filter((x) => x && x.length);
+    for (const halka of halkalariBirlestir(dis)) {
+      const kapali = halka.length > 3 && halka[0][0] === halka[halka.length - 1][0] && halka[0][1] === halka[halka.length - 1][1];
+      if (kapali) alanlar.push(halka.map(([lo, la]) => oyunXZ(lo, la)));
+    }
   }
   return { cizgiler, suAlanlari: alanlar };
+}
+async function iliskiIndir(id) {
+  const dosya = resolve(ONBELLEK, `iliski-${id}.osm`);
+  if (!existsSync(dosya)) {
+    const y = await fetch(`https://api.openstreetmap.org/api/0.6/relation/${id}/full`, { headers: { "User-Agent": "sra-oyun-arazi/1.0 (egitim oyunu)" } });
+    if (!y.ok) throw new Error(`OpenStreetMap ilişkisi indirilemedi: ${id} (${y.status})`);
+    writeFileSync(dosya, await y.text());
+  }
+  return readFileSync(dosya, "utf8");
 }
 /** uç uca eklenen yol parçalarından kapalı halkalar */
 function halkalariBirlestir(parcalar) {

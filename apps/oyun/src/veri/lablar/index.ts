@@ -3,5 +3,6 @@ import type { LabAdi } from "../../gorev/tipler";
 import { FENER } from "./fener";
 import { SICAKLIK } from "./sicaklik";
 import { CIZGI } from "./cizgi";
+import { MORS } from "./mors";
 
-export const LABLAR: Record<LabAdi, LabTanimi> = { fener: FENER, sicaklik: SICAKLIK, cizgi: CIZGI };
+export const LABLAR: Record<LabAdi, LabTanimi> = { fener: FENER, sicaklik: SICAKLIK, cizgi: CIZGI, mors: MORS };

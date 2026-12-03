@@ -1,7 +1,7 @@
 /* Görev verisinin biçimi. Görevler ve konuşmalar veri/ klasöründe; bu dosya yalnız türleri tanımlar. */
 import type { BolgeAdi } from "../bolge/bolge";
 
-export type LabAdi = "fener" | "sicaklik" | "cizgi";
+export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors";
 
 /** Bir adımın tamamlanması için olması gereken olay */
 export type Kosul =
@@ -9,7 +9,11 @@ export type Kosul =
   | { tur: "etkilesim"; yer: string }
   | { tur: "lab"; lab: LabAdi }
   | { tur: "bolge"; bolge: BolgeAdi }
-  | { tur: "surus" };
+  | { tur: "surus" }
+  /** dünyadaki uygulama (ör. Mors cevabı) doğru bitti */
+  | { tur: "uygulama"; id: UygulamaAdi };
+
+export type UygulamaAdi = "mors";
 
 /** Oyunun yapacağı iş: konuşma, laboratuvar, bölge değişimi… */
 export type Eylem =
@@ -17,7 +21,13 @@ export type Eylem =
   | { tur: "lab"; lab: LabAdi }
   | { tur: "bolgeGec"; bolge: BolgeAdi; giris: string }
   | { tur: "sandikAc" }
-  | { tur: "surus" };
+  | { tur: "surus" }
+  /** ara sahne (veri/sahneler.ts) */
+  | { tur: "sahne"; id: string }
+  /** il haritasında yolculuk, sonra yeni bölgeye geçiş */
+  | { tur: "yolculuk"; id: string; bolge: BolgeAdi; giris: string }
+  /** dünyadaki uygulamayı başlat (oyuncunun programı dünyada çalışır) */
+  | { tur: "uygulama"; id: UygulamaAdi };
 
 export type Odul =
   | { tur: "parca"; id: string; adet?: number }
@@ -38,6 +48,8 @@ export interface Adim {
   /** adım başlarken kendiliğinden yapılanlar */
   baslarken?: Eylem[];
   bitis: Kosul;
+  /** adım bitince, ödül kartından önce yapılanlar */
+  sonra?: Eylem[];
   oduller?: Odul[];
   /** adım bitince gösterilen kart */
   odulKarti?: { baslik: string; metin: string };

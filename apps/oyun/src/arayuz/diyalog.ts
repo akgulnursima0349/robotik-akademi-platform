@@ -2,9 +2,9 @@
 import { el, odakTuzagi, seslendir } from "./el";
 import type { Kisi, Konusma } from "../gorev/tipler";
 
-export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Record<string, Kisi>, secenek: { sesli?: boolean; kahramanResmi?: string; satir?: (s: Konusma) => void } = {}): Promise<void> {
+export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Record<string, Kisi>, secenek: { sesli?: boolean; kahramanResmi?: string; satir?: (s: Konusma) => void; iptal?: AbortSignal } = {}): Promise<void> {
   return new Promise((coz) => {
-    if (!satirlar.length) { coz(); return; }
+    if (!satirlar.length || secenek.iptal?.aborted) { coz(); return; }
     let i = 0;
     const ad = el("div", "diyalog-ad");
     const metin = el("p", "diyalog-metin");
@@ -26,7 +26,9 @@ export function diyalogGoster(kap: HTMLElement, satirlar: Konusma[], kisiler: Re
       if (secenek.sesli) seslendir(s.metin);
       secenek.satir?.(s);
     };
-    const kapat = () => { birak(); kutu.remove(); removeEventListener("keydown", tus, true); coz(); };
+    let kapandi = false;
+    const kapat = () => { if (kapandi) return; kapandi = true; birak(); kutu.remove(); removeEventListener("keydown", tus, true); coz(); };
+    secenek.iptal?.addEventListener("abort", kapat, { once: true });
     const sonraki = () => { if (++i >= satirlar.length) kapat(); else goster(); };
     const tus = (e: KeyboardEvent) => {
       if (e.code === "Space" || e.code === "Enter" || e.code === "KeyE") { e.preventDefault(); e.stopPropagation(); sonraki(); }

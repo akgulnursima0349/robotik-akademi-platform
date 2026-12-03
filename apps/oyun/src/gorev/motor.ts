@@ -6,7 +6,8 @@ export type OyunOlayi =
   | { tur: "etkilesti"; yer: string }
   | { tur: "lab-bitti"; lab: string }
   | { tur: "bolgeye-girdi"; bolge: string }
-  | { tur: "surus-bitti" };
+  | { tur: "surus-bitti" }
+  | { tur: "uygulama-bitti"; id: string };
 
 export interface Ilerleme {
   biten: Adim;
@@ -24,6 +25,7 @@ export function kosulSaglandi(k: Kosul, o: OyunOlayi): boolean {
     case "lab": return o.tur === "lab-bitti" && o.lab === k.lab;
     case "bolge": return o.tur === "bolgeye-girdi" && o.bolge === k.bolge;
     case "surus": return o.tur === "surus-bitti";
+    case "uygulama": return o.tur === "uygulama-bitti" && o.id === k.id;
   }
 }
 
@@ -68,6 +70,16 @@ export class GorevMotoru {
     }
     if (yeni) this.durum.adim = yeni.id; else this.durum.bitti = true;
     return { biten: a, oduller: a.oduller ?? [], yeni, bitenGorev };
+  }
+  /** Eski kayıt: hikâyeye sonradan eklenen ve oyuncunun geçtiği yerden önce kalan adımları bitmiş sayar.
+   *  Dönüş: o adımların ödülleri (oyun çantaya ekler). */
+  eksikleriTamamla(): Odul[] {
+    const oduller: Odul[] = [];
+    for (const g of this.gorevler) for (const a of g.adimlar) {
+      if (!this.durum.bitti && g.id === this.durum.gorev && a.id === this.durum.adim) return oduller;
+      if (!this.durum.biten.includes(a.id)) { this.durum.biten.push(a.id); oduller.push(...(a.oduller ?? [])); }
+    }
+    return oduller;
   }
   /** Bir adıma döner (ör. büyük mBot izden çıkınca istasyona). Aradaki adımlar bitmemiş sayılır. */
   adimaDon(adimId: string) {

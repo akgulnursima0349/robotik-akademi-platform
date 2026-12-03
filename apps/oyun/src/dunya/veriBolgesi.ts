@@ -8,7 +8,7 @@ import { suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
 import { bitkiDagit, type BitkiYeri, type BosAlan } from "./bitki";
 import { KODLA_AGACLAR, agacCogalt, type KodlaAgac } from "./agaclar";
 import { Gok } from "./gok";
-import { kopruKur, kapiKur, demiryoluKur, type Kopru } from "./yapilar";
+import { kopruKur, egriKopruKur, kapiKur, demiryoluKur, type Kopru } from "./yapilar";
 import type { Yerlesim, XZ } from "./yerlesim";
 import { kanvas } from "../cekirdek/dokular";
 
@@ -24,8 +24,10 @@ export type Cogaltici = (yol: string, yerler: BitkiYeri[], golge: boolean) => Pr
 /** canlı: her karede güncellenen kişi ya da sürü */
 export interface Canli { kok: THREE.Object3D; guncelle(dt: number, t: number, yukseklik: (x: number, z: number) => number): void }
 export interface CanliYukleyici {
-  kisi(model: string): Promise<Canli>;
+  kisi(model: string, ad: string): Promise<Canli>;
   suru(model: string, merkez: [number, number], yaricap: number, adet: number): Promise<Canli>;
+  /** sürüyü bekleyen yetişkin Kangallar */
+  kopek(boy: number): Promise<Canli>;
 }
 
 export class VeriBolgesi implements Bolge {
@@ -41,6 +43,7 @@ export class VeriBolgesi implements Bolge {
   readonly gok: Gok;
   readonly su: SuSeviyesi | null = null;
   readonly kopru: Kopru | null = null;
+  private eksen: [number, number][] | null = null;
   /** adı olan nesneler (oyun durumu gösterir/gizler) */
   readonly nesneler = new Map<string, THREE.Object3D>();
   private isiklar: { tur: "gece" | "ates"; guc: number; isik: THREE.PointLight }[] = [];
@@ -72,7 +75,17 @@ export class VeriBolgesi implements Bolge {
     for (const d of Y.duzlukler) a.duzlestir(d.konum[0], d.konum[1], d.r, d.gecis);
 
     /* 2. köprü: güvertesi yürünebilir */
-    if (Y.kopru) {
+    if (Y.kopru && "osm" in Y.kopru) {
+      /* gerçek köprü: ekseni OpenStreetMap'teki çizgisinden */
+      const c = kaynak.dosya.cizgiler.kopru?.find((k) => k.ad === (Y.kopru as { osm: string }).osm);
+      if (c) {
+        const orta = c.noktalar[Math.floor(c.noktalar.length / 2)];
+        const su = this.su ? this.su.seviye(orta[0], orta[1]) : a.yukseklik(orta[0], orta[1]);
+        this.eksen = c.noktalar;
+        this.kopru = egriKopruKur(c.noktalar, (x, z) => a.yukseklik(x, z), su, Y.kopru.kemer, Y.kopru.genislik);
+        this.sahne.add(this.kopru.nesne);
+      }
+    } else if (Y.kopru) {
       const { bas, son } = Y.kopru;
       const su = this.su ? this.su.seviye((bas[0] + son[0]) / 2, (bas[1] + son[1]) / 2) : a.yukseklik(bas[0], bas[1]);
       this.kopru = kopruKur(bas, son, a.yukseklik(bas[0], bas[1]), a.yukseklik(son[0], son[1]), su, Y.kopru.genislik);
@@ -112,19 +125,25 @@ export class VeriBolgesi implements Bolge {
     const Y = this.yerlesim, a = this.arazi;
     if (canli) {
       for (const k of Y.kisiler ?? []) {
-        const c = await canli.kisi(k.model);
+        const c = await canli.kisi(k.model, k.ad);
         c.kok.position.set(k.konum[0], this.yukseklik(k.konum[0], k.konum[1]), k.konum[1]); c.kok.rotation.y = k.aci;
         this.engeller.push({ x: k.konum[0], z: k.konum[1], r: 0.45 });
         this.sahne.add(c.kok); this.canlilar.push(c); this.kisiler.set(k.ad, c);
       }
       for (const s of Y.surular ?? []) { const c = await canli.suru(s.model, s.merkez, s.yaricap, s.adet); this.sahne.add(c.kok); this.canlilar.push(c); }
+      for (const k of Y.kopekler ?? []) {
+        const c = await canli.kopek(k.boy);
+        c.kok.position.set(k.konum[0], this.yukseklik(k.konum[0], k.konum[1]), k.konum[1]); c.kok.rotation.y = k.aci;
+        this.engeller.push({ x: k.konum[0], z: k.konum[1], r: 0.6 });
+        this.sahne.add(c.kok); this.canlilar.push(c);
+      }
     }
     for (const n of Y.nesneler) {
       const o = n.model === "kapi" ? kapiKur() : await model(n.model, n.boy);
       o.position.set(n.konum[0], this.yukseklik(n.konum[0], n.konum[1]) + (n.yukari ?? 0), n.konum[1]);
       o.rotation.y = n.aci ?? 0;
       o.visible = !n.gizli;
-      if (n.engel) this.engeller.push({ x: n.konum[0], z: n.konum[1], r: n.engel });
+      if (n.engel) this.engeller.push({ x: n.konum[0], z: n.konum[1], r: n.engel, nesne: o });
       if (n.ad) this.nesneler.set(n.ad, o);
       this.sahne.add(o);
     }
@@ -132,7 +151,7 @@ export class VeriBolgesi implements Bolge {
     for (const k of Y.kisiler ?? []) bos.push({ x: k.konum[0], z: k.konum[1], r: 3 });
     for (const s of Y.surular ?? []) bos.push({ x: s.merkez[0], z: s.merkez[1], r: s.yaricap * 0.8 });
     for (const n of Y.nesneler) bos.push({ x: n.konum[0], z: n.konum[1], r: (n.engel ?? 0) + 2 });
-    if (this.kopru) { const k = Y.kopru!; for (const p of [k.bas, k.son]) bos.push({ x: p[0], z: p[1], r: 5 }); }
+    if (this.kopru) for (const u of [-this.kopru.uzunluk / 2, this.kopru.uzunluk / 2]) { const p = this.kopruUcu(u); bos.push({ x: p[0], z: p[1], r: 5 }); }
     const s = a.boyut / 2, alan = { x0: -s, x1: s, z0: -s, z1: s };
     const S = Y.sinir;
     for (const k of Y.bitkiler) {
@@ -178,6 +197,7 @@ export class VeriBolgesi implements Bolge {
     const S = this.yerlesim.sinir;
     p.x = Math.max(S.x0, Math.min(S.x1, p.x)); p.z = Math.max(S.z0, Math.min(S.z1, p.z));
     for (const e of this.engeller) {
+      if (e.nesne && !e.nesne.visible) continue;
       const dx = p.x - e.x, dz = p.z - e.z, m = e.r + r;
       if (Math.abs(dx) > m || Math.abs(dz) > m) continue;
       const d = Math.hypot(dx, dz);
@@ -188,7 +208,7 @@ export class VeriBolgesi implements Bolge {
       /* köprüde: korkuluğun içinde kal */
       const sinir = k.genislik / 2 - r - 0.2;
       if (Math.abs(ky.v) > sinir) {
-        const fazla = ky.v - Math.sign(ky.v) * sinir, [ux, uz] = this.kopruYonu();
+        const fazla = ky.v - Math.sign(ky.v) * sinir, [ux, uz] = k.yon(ky.u);
         /* enine yön (−uz, ux) */
         p.x -= -uz * fazla; p.z -= ux * fazla;
       }
@@ -205,9 +225,15 @@ export class VeriBolgesi implements Bolge {
     p.y = this.yukseklik(p.x, p.z);
   }
   /** köprünün boyuna birim yönü (baştan sona) */
-  private kopruYonu(): [number, number] {
-    const { bas, son } = this.yerlesim.kopru!, L = Math.hypot(son[0] - bas[0], son[1] - bas[1]) || 1;
-    return [(son[0] - bas[0]) / L, (son[1] - bas[1]) / L];
+  private kopruYonu(): [number, number] { return this.kopru!.yon(0); }
+  /** köprü ekseninde u noktası (−L/2…L/2) */
+  kopruUcu(u: number): [number, number] {
+    const Y = this.yerlesim.kopru!;
+    if (!("osm" in Y)) { const L = this.kopru!.uzunluk, t = u / L + 0.5; return [Y.bas[0] + (Y.son[0] - Y.bas[0]) * t, Y.bas[1] + (Y.son[1] - Y.bas[1]) * t]; }
+    const c = this.eksen!, s = u + this.kopru!.uzunluk / 2;
+    let kalan = s;
+    for (let i = 1; i < c.length; i++) { const l = Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]); if (kalan <= l || i === c.length - 1) { const t = Math.min(1, kalan / l); return [c[i - 1][0] + (c[i][0] - c[i - 1][0]) * t, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * t]; } kalan -= l; }
+    return c[c.length - 1];
   }
   /** karanlık geçit: ışığı olmayan oyuncu köprünün başında durur. Durdurulduysa true. */
   karanliktaDur(p: THREE.Vector3): boolean {
@@ -244,7 +270,7 @@ export class VeriBolgesi implements Bolge {
         c.strokeStyle = "#c79a5c"; c.lineWidth = Math.max(2.5, olc * 1.8); c.setLineDash([4, 3]);
         for (const y of Y.yollar) { c.beginPath(); y.noktalar.forEach(([x, z], i) => (i ? c.lineTo(X(x), Z(z)) : c.moveTo(X(x), Z(z)))); c.stroke(); }
         c.setLineDash([]);
-        if (this.kopru) { const k = Y.kopru!; c.strokeStyle = "#8a6a48"; c.lineWidth = Math.max(4, olc * 3.4); c.beginPath(); c.moveTo(X(k.bas[0]), Z(k.bas[1])); c.lineTo(X(k.son[0]), Z(k.son[1])); c.stroke(); }
+        if (this.kopru) { const k = this.kopru; c.strokeStyle = "#8a6a48"; c.lineWidth = Math.max(4, olc * 3.4); c.beginPath(); for (let i = 0; i <= 8; i++) { const p = this.kopruUcu(-k.uzunluk / 2 + (i / 8) * k.uzunluk); i ? c.lineTo(X(p[0]), Z(p[1])) : c.moveTo(X(p[0]), Z(p[1])); } c.stroke(); }
       },
       yerler: (): HaritaYeri[] => Y.haritaYerleri.map((h) => ({ ad: h.yer, etiket: h.etiket, renk: h.renk, konum: this.yer(h.yer)! }))
     };
