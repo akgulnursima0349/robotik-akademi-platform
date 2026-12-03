@@ -23,6 +23,22 @@ function cizgiIzle(kesikIcin: boolean) {
 }
 
 export const BLOK_COZUMLERI = {
+  iskele: program("ard_baslangic", [
+    { type: "ard_seri_baslat", fields: { BAUD: "9600" } },
+    { type: "ard_pin_mod", fields: { PIN: "13", MOD: "OUTPUT" } },
+    surekli([
+      { type: "ard_seri_yaz", fields: { SATIR: "println" }, inputs: { DEGER: { block: { type: "ard_analog_oku", fields: { PIN: "A0" } } } } },
+      {
+        type: "controls_if", extraState: { hasElse: true } as never,
+        inputs: {
+          IF0: { block: { type: "logic_compare", fields: { OP: "LT" }, inputs: { A: { block: { type: "ard_analog_oku", fields: { PIN: "A0" } } }, B: sayi(300) } } },
+          DO0: { block: { type: "ard_dijital_yaz", fields: { PIN: "13", DEGER: "HIGH" } } },
+          ELSE: { block: { type: "ard_dijital_yaz", fields: { PIN: "13", DEGER: "LOW" } } }
+        }
+      },
+      { type: "ard_bekle", inputs: { SURE: sayi(200) } }
+    ])
+  ]),
   mors: program("ard_baslangic", [
     { type: "ard_pin_mod", fields: { PIN: "2", MOD: "INPUT_PULLUP" } },
     { type: "ard_pin_mod", fields: { PIN: "13", MOD: "OUTPUT" } },

@@ -7,7 +7,8 @@ export const KISILER: Record<string, Kisi> = {
   karabas: { id: "karabas", ad: "Karabaş", renk: "#8a5a2b" },
   hoca: { id: "hoca", ad: "Selim Hoca", renk: "#1f7a5a" },
   halil: { id: "halil", ad: "Halil Dayı", renk: "#9a5b2e" },
-  bekci: { id: "bekci", ad: "Bekçi Kemal Amca", renk: "#2f5f8a" }
+  bekci: { id: "bekci", ad: "Bekçi Kemal Amca", renk: "#2f5f8a" },
+  balikci: { id: "balikci", ad: "Balıkçı Rıza Amca", renk: "#3d6b5a" }
 };
 
 export const KONUSMALAR: Record<string, Konusma[]> = {
@@ -66,6 +67,50 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
   orman: [
     { kisi: "anlatici", metin: "Pusulan kuzeyi gösteriyor. Taş köprüden geç; kulübe kıyı ormanının ve korunun ötesinde, yamaçta. Yanlış yöne saparsan Karabaş havlayarak seni uyarır." }
   ],
+  "yolculuk-hafik": [
+    { kisi: "anlatici", metin: "Ertesi gün Selim Hoca'nın gösterdiği yoldan Hafik'e yürüdün. Gölün kıyısında, iskelenin başında yaşlı bir balıkçı ağlarını topluyor." }
+  ],
+  balikci: [
+    { kisi: "balikci", ifade: "gulumse", metin: "Hoş geldin! Selim Hoca seni anlatmıştı. Ben bu gölde kırk yıldır balık tutarım." },
+    { kisi: "balikci", ifade: "dusunceli", metin: "Akşam olunca iskelenin feneri yanmalı; kayıklar karanlıkta kıyıyı bulsun. Ama ben her akşam yakmayı unutuyorum." },
+    { kisi: "kahraman", ifade: "dusunceli", metin: "Fener kendiliğinden yansa? Işığı ölçen bir sensörle yapabilirim." },
+    { kisi: "balikci", ifade: "gulumse", metin: "Masada bir LDR var, ışık sensörü. Hava kararınca kendi kendine yanan bir fener kurarsan gölün bütün balıkçıları sana teşekkür eder." }
+  ],
+  iskele: [
+    { kisi: "anlatici", metin: "LED karanlıkta yandı, aydınlıkta söndü. Rıza Amca feneri iskelenin başındaki direğe astı." }
+  ],
+  "iskele-aksam": [
+    { kisi: "balikci", metin: "Şimdi oturup akşamı bekleyelim. Bakalım fenerin kendiliğinden yanacak mı?" }
+  ],
+  "iskele-yandi": [
+    { kisi: "anlatici", metin: "Güneş batarken fener kendiliğinden yandı. Gölün öbür ucundaki kayıklar ışığa doğru dönmeye başladı." },
+    { kisi: "balikci", ifade: "gulumse", metin: "Gördün mü! Artık hiç unutmayacağım. Divriği kapısı gölün güneybatısındaki tepede; yolun açık olsun." }
+  ],
+  "iskele-erken": [
+    { kisi: "balikci", ifade: "dusunceli", metin: "Fener daha güneş batmadan yandı. Eşiği biraz düşürmek gerek; masaya dönüp bakar mısın?" }
+  ],
+  "iskele-yanmadi": [
+    { kisi: "balikci", ifade: "dusunceli", metin: "Hava karardı ama fener yanmadı. Eşik çok düşük olabilir ya da devrede bir sorun var; masaya dönüp bakalım." }
+  ],
+  /* yan görevler */
+  "kuzu-1": [
+    { kisi: "halil", ifade: "dusunceli", metin: "Akşam sürüyü sayarken bir kuzu eksik çıktı. Köyün evleri arasına kaçmış olmalı. Görürsen bana getirir misin?" }
+  ],
+  "kuzu-2": [
+    { kisi: "anlatici", metin: "Kuzu bir evin dibinde, toprak damdan sarkan otları yiyordu. Kucağına aldın." }
+  ],
+  "kuzu-3": [
+    { kisi: "halil", ifade: "gulumse", metin: "Aferin! Bizim köyde evlerin damı topraktır; üstünde ot biter, kuzular da çok sever. Al bakalım, bu kart senin." }
+  ],
+  "kemer-1": [
+    { kisi: "bekci", ifade: "gulumse", metin: "Bu köprü yüzyıllardır ayakta. Kemerlerini hiç saydın mı? Kıyıya in, say bakalım; doğru bilirsen sana köprünün kartını vereyim." }
+  ],
+  "kemer-2": [
+    { kisi: "anlatici", metin: "Bekçi Kemal Amca uzaktan el salladı: doğru saydın!" }
+  ],
+  "hoyuk-1": [
+    { kisi: "anlatici", metin: "Dürbünle gölün kıyısındaki tepeye baktın: Pılır Höyük. Binlerce yıl önce insanlar burada, suya çakılan ahşap kazıkların üstüne evler kurmuş." }
+  ],
   "kulube-kapi": [
     { kisi: "anlatici", metin: "Kapıyı yaşlı bir bilim insanı açtı." }
   ],
@@ -78,7 +123,7 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
   ],
   bere: [
     { kisi: "hoca", ifade: "saskin", metin: "Eksi on iki derece! Bu soğukta bere ve atkı olmadan yaylada çok çabuk üşürsün. Al, bunlar senin." },
-    { kisi: "hoca", ifade: "gulumse", metin: "Divriği kapısından geçince yaylaya çıkarsın. Maden istasyonunda seni bekliyorum." }
+    { kisi: "hoca", ifade: "gulumse", metin: "Önce Hafik Gölü'ne uğra; iskele bekçisinin sana ihtiyacı var. Gölün öbür ucundaki Divriği kapısından yaylaya çıkarsın. Maden istasyonunda seni bekliyorum." }
   ],
   yayla: [
     { kisi: "anlatici", metin: "Yayla karla kaplı. Eski maden izi karın altında kaybolmuş; istasyon tepenin yamacında." }

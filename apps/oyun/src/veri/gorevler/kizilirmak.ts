@@ -25,7 +25,7 @@ export const KIZILIRMAK: Gorev = {
       isaret: { yer: "sandik", yukseklik: 1.8 },
       etkilesim: { yer: "sandik", yazi: "Sandığı aç", eylemler: [{ tur: "sandikAc" }, { tur: "diyalog", id: "sandik" }] },
       bitis: { tur: "etkilesim", yer: "sandik" },
-      oduller: [{ tur: "aksesuar", id: "gozluk", tak: true }, { tur: "kart", id: "koy-evleri" }],
+      oduller: [{ tur: "aksesuar", id: "gozluk", tak: true }],
       odulKarti: { baslik: "Gözlük buldun!", metin: "Hemen taktın. Çantadan (I) çıkarıp yeniden takabilirsin." },
       ortam: { gece: 0.3 },
       atlama: { bolge: "kangal", giris: "baslangic" }
@@ -37,7 +37,7 @@ export const KIZILIRMAK: Gorev = {
       isaret: { yer: "cadir", yukseklik: 3.4 },
       etkilesim: { yer: "cadir", yazi: "Çalışma masasına otur", eylemler: [{ tur: "diyalog", id: "cadir" }, { tur: "lab", lab: "fener" }] },
       bitis: { tur: "lab", lab: "fener" },
-      sonra: [{ tur: "diyalog", id: "fener" }],
+      sonra: [{ tur: "diyalog", id: "fener" }, { tur: "sinav", id: "fener" }],
       oduller: [
         { tur: "parca", id: "arduino-uno" }, { tur: "parca", id: "breadboard" }, { tur: "parca", id: "jumper", adet: 3 },
         { tur: "parca", id: "led-kirmizi" }, { tur: "parca", id: "direnc-220" }, { tur: "aksesuar", id: "el-feneri", tak: true }
@@ -64,7 +64,7 @@ export const KIZILIRMAK: Gorev = {
       baslarken: [{ tur: "diyalog", id: "egri-varis" }],
       etkilesim: { yer: "bekci", yazi: "Bekçiyle konuş", eylemler: [{ tur: "diyalog", id: "bekci" }] },
       bitis: { tur: "etkilesim", yer: "bekci" },
-      oduller: [{ tur: "kart", id: "egri-kopru" }, { tur: "kart", id: "kizilirmak" }],
+      oduller: [{ tur: "kart", id: "kizilirmak" }],
       ortam: { gece: 0.45 },
       atlama: { bolge: "egri-kopru", giris: "varis" }
     },
@@ -75,7 +75,7 @@ export const KIZILIRMAK: Gorev = {
       isaret: { yer: "masa", yukseklik: 2 },
       etkilesim: { yer: "masa", yazi: "Bekçinin masasına otur", eylemler: [{ tur: "lab", lab: "mors" }] },
       bitis: { tur: "lab", lab: "mors" },
-      sonra: [{ tur: "diyalog", id: "mors" }],
+      sonra: [{ tur: "diyalog", id: "mors" }, { tur: "sinav", id: "mors" }],
       oduller: [{ tur: "parca", id: "buton" }],
       ortam: { gece: 0.45 },
       atlama: { bolge: "egri-kopru", giris: "masa-onu" }

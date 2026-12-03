@@ -76,5 +76,32 @@
         "highway=footway"
       ]
     }
+  },
+  "hafik": {
+    "ad": "Hafik Gölü ve Pılır Höyük",
+    "merkez": [
+      37.3785,
+      39.8705
+    ],
+    "km": 2.0,
+    "oyunBoyut": 480,
+    "dikeyAbartma": 1.4,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=unclassified",
+        "highway=residential"
+      ],
+      "hoyuk": [
+        "historic=archaeological_site"
+      ]
+    }
   }
 }

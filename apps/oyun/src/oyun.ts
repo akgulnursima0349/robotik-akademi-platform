@@ -43,8 +43,13 @@ import { yolculukGoster } from "./arayuz/yolculuk";
 import { Lamba } from "./dunya/lamba";
 import { morsDegerlendir, morsIsiklari, morsOku } from "./gorev/mors";
 import type { DunyaDuzenegi, IsikIzleyici } from "./lab/dunya";
+import type { SinavSonucu } from "./gorev/sinav";
+import { sinavGoster } from "./arayuz/sinav";
+import { SINAVLAR } from "./veri/sinavlar";
+import { YAN_GOREVLER } from "./veri/yanGorevler";
+import type { YanGorev } from "./gorev/tipler";
 
-type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean };
+type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean; yan?: string };
 /** kendiliğinden kayıt aralığı (saniye) */
 const OTOMATIK_KAYIT = 60;
 /** harita değişince artar: eski kayıtların konumu kullanılmaz */
@@ -52,6 +57,13 @@ const HARITA_SURUMU = 2;
 const YURUME = 3.2, KOSMA = 6.2;
 /** ilk adımda oyuncu Karabaş'tan bu kadar uzaklaşırsa köpek peşinden gelir (metre) */
 const KARABAS_UZAKLIK = 14;
+/** dünyadaki fenerler: hangi bölgede, hangi laboratuvarın programıyla, hangi adımdan sonra yanar */
+const DUNYA_FENERLERI: { lamba: string; bolge: BolgeAdi; lab: string; adim: string; uyari?: string; gunIsigi?: boolean }[] = [
+  { lamba: "kamp-feneri", bolge: "kangal", lab: "fener", adim: "cadir", uyari: "fener-bozuk" },
+  { lamba: "iskele-feneri", bolge: "hafik", lab: "iskele", adim: "iskele-gece", gunIsigi: true }
+];
+/** gece düzeyinden (0 gündüz, 1 gece) gün ışığı (lüks): gündüz 10 000, gece 1 */
+const gunIsigi = (gece: number) => 10000 * Math.pow(1e-4, Math.max(0, Math.min(1, gece)));
 
 /** Oyunun içinde, şu an oynanan kayda ait her şey */
 interface Oturum {
@@ -71,6 +83,8 @@ interface Oturum {
   /** ilk adımda oyuncu uzaklaşınca Karabaş peşinden koşar */
   karabasKosuyor: boolean;
   sonKayit: number;
+  sinavlar: Record<string, SinavSonucu>;
+  yanGorevler: Record<string, number>;
 }
 
 export class Oyun {
@@ -121,8 +135,9 @@ export class Oyun {
   /** dünyadaki lambalar (bölge kurulurken söndürülmüş eklenir) */
   private lambalar = new Map<string, Lamba>();
   /** kamp feneri: oyuncunun fener programı dünyada çalışır */
-  private kampFeneri: { d: DunyaDuzenegi; iz: IsikIzleyici; kayit: unknown; uyarildi: boolean } | { hata: string; kayit: unknown } | null = null;
-  private kampFeneriKuruluyor = false;
+  /** dünyadaki fenerler: oyuncunun programı (lamba adına göre) */
+  private fenerler = new Map<string, { d: DunyaDuzenegi; iz: IsikIzleyici; kayit: unknown; uyarildi: boolean } | { hata: string; kayit: unknown }>();
+  private fenerKuruluyor = new Set<string>();
 
   constructor(kok: HTMLElement) {
     this.kok = kok;
@@ -240,7 +255,12 @@ export class Oyun {
   }
   private defterBaglami() {
     const o = this.o!;
-    return { motor: o.motor, envanter: o.envanter, bolge: this.aktif, harita: this.haritaDurumu(), takDegisti: () => { this.gorunumuGuncelle(); this.kaydet(); } };
+    const bolgeAdi: Record<string, string> = { kangal: "Kangal", "egri-kopru": "Eğri Köprü", hafik: "Hafik Gölü" };
+    const yanGorevler = YAN_GOREVLER.filter((g) => o.motor.adimDurumu(g.acilis) === "bitti" || o.motor.durum.bitti).map((g) => {
+      const i = o.yanGorevler[g.id] ?? 0;
+      return { ad: g.ad, aciklama: g.aciklama, bolge: bolgeAdi[g.bolge] ?? g.bolge, siradaki: i < g.asamalar.length ? g.asamalar[i].yazi : null };
+    });
+    return { motor: o.motor, envanter: o.envanter, bolge: this.aktif, harita: this.haritaDurumu(), takDegisti: () => { this.gorunumuGuncelle(); this.kaydet(); }, yanGorevler };
   }
 
   /* ---------------- oturum ---------------- */
@@ -252,7 +272,7 @@ export class Oyun {
       kopek.havladi = () => this.havla();
       const motor = new GorevMotoru(GOREVLER, k ? structuredClone(k.gorev) : GorevMotoru.baslangic(GOREVLER));
       const envanter = new Envanter(k ? structuredClone(k.envanter) : bosEnvanter(), AKSESUARLAR);
-      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enIleri: -Infinity, karabasKosuyor: false, sonKayit: 0 };
+      this.o = { yer, kahraman, motor, envanter, programlar: k ? { ...k.programlar } : {}, sure: k?.sure ?? 0, oyuncu, kopek, aci: k?.bakis ?? 0, isi: 100, enIleri: -Infinity, karabasKosuyor: false, sonKayit: 0, sinavlar: { ...(k?.sinavlar ?? {}) }, yanGorevler: { ...(k?.yanGorevler ?? {}) } };
       /* yarım kalan sürüş kaydedilmez: istasyona dönülür */
       if (motor.adim?.id === "surus") motor.adimaDon("istasyon");
       /* eski kayıt: hikâyeye sonradan eklenen, oyuncunun geçtiği yerden önceki adımlar bitmiş sayılır, ödülleri verilir */
@@ -312,7 +332,7 @@ export class Oyun {
     const k: Kayit = {
       surum: KAYIT_SURUMU, kahraman: o.kahraman, gorev: structuredClone(o.motor.durum),
       bolge: this.aktif.ad, konum: surusta ? [NaN, NaN] : [p.x, p.z], bakis: o.aci, harita: HARITA_SURUMU,
-      envanter: structuredClone(o.envanter.durum), programlar: o.programlar, sure: Math.round(o.sure), zaman: Date.now()
+      envanter: structuredClone(o.envanter.durum), programlar: o.programlar, sinavlar: o.sinavlar, yanGorevler: o.yanGorevler, sure: Math.round(o.sure), zaman: Date.now()
     };
     o.sonKayit = 0;
     const tamam = this.kayitlar.yaz(o.yer, k);
@@ -475,7 +495,13 @@ export class Oyun {
       case "surus": await this.surusBaslat(); return;
       case "sahne": await this.sahneOyna(e.id); return;
       case "yolculuk": await this.yolculuk(e.id, e.bolge, e.giris); return;
-      case "uygulama": await this.morsCevabi(); return;
+      case "uygulama": if (e.id === "mors") await this.morsCevabi(); else await this.iskeleAksami(); return;
+      case "sinav": {
+        const t = SINAVLAR[e.id]; if (!t) return;
+        const sonuc = await this.kilitliyken(() => sinavGoster(this.ekran, t));
+        o.sinavlar[e.id] = sonuc; this.kaydet();
+        return;
+      }
     }
   }
   private async surusBaslat() {
@@ -661,17 +687,24 @@ export class Oyun {
   private hedefYaz() {
     const a = this.o?.motor.adim;
     if (!a) { this.hud.hedef(null); return; }
-    const kapiArasi = (a.bolge === "yayla" && this.aktif.ad === "kizilirmak") || (a.bolge === "kizilirmak" && this.aktif.ad === "yayla");
-    if (kapiArasi) this.hud.hedef(a.bolge === "yayla" ? "Divriği kapısından yaylaya dön" : "Divriği kapısından Kızılırmak kıyısına dön");
-    else this.hud.hedef(a.hedef);
+    const geri = this.donusYolu(a.bolge);
+    this.hud.hedef(geri ? geri.yazi : a.hedef);
+  }
+  /** görev başka bölgedeyken oraya dönüş yolu (serbest geçişler: Kızılırmak → Hafik ↔ yayla) */
+  private donusYolu(hedef: BolgeAdi): { yazi: string; yer: string } | null {
+    const b = this.aktif.ad; if (hedef === b) return null;
+    if (b === "yayla") return { yazi: "Divriği kapısından Hafik Gölü'ne dön", yer: "geri" };
+    if (b === "hafik" && hedef === "yayla") return { yazi: "Divriği kapısından yaylaya dön", yer: "kapi" };
+    if (b === "kizilirmak" && (hedef === "hafik" || hedef === "yayla")) return { yazi: "Hafik yolundan göle git", yer: "hafik-yolu" };
+    return null;
   }
   /** görev işaretinin dünyadaki yeri */
   private hedefYeri(): { p: THREE.Vector3; y: number } | null {
     const o = this.o, a = o?.motor.adim; if (!o || !a) return null;
     if (a.bolge !== this.aktif.ad) {
-      if (!["yayla", "kizilirmak"].includes(a.bolge) || !["yayla", "kizilirmak"].includes(this.aktif.ad)) return null;
-      const p = this.aktif.yer(this.aktif.ad === "yayla" ? "geri" : "kapi");
-      return p ? { p, y: this.aktif.ad === "yayla" ? 3 : 9 } : null;
+      const geri = this.donusYolu(a.bolge); if (!geri) return null;
+      const p = this.aktif.yer(geri.yer);
+      return p ? { p, y: geri.yer === "kapi" ? 9 : 3 } : null;
     }
     if (!a.isaret) return null;
     if (a.isaret.yer === "karabas") return { p: o.kopek.kok.position, y: 1.6 };
@@ -689,10 +722,17 @@ export class Oyun {
     const yakinda = (ad: string) => this.aktif.etkilesimler.some((e) => e.ad === ad && Math.hypot(p.x - e.konum.x, p.z - e.konum.z) <= e.yaricap);
     if (a?.etkilesim && a.bolge === this.aktif.ad && yakinda(a.etkilesim.yer)) return { ...a.etkilesim, adim: true };
     /* Divriği kapısı açıldıktan sonra iki bölge arasında serbestçe gidilir */
-    if (o.motor.adimDurumu("kapi") === "bitti") {
-      if (this.aktif.ad === "kizilirmak" && yakinda("kapi")) return { yer: "kapi", yazi: "Divriği kapısından yaylaya geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
-      if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Kızılırmak kıyısına dön", eylemler: [{ tur: "bolgeGec", bolge: "kizilirmak", giris: "kapi" }], adim: false };
+    if (o.motor.adimDurumu("kapi") === "bitti" || o.motor.durum.bitti) {
+      if (this.aktif.ad === "hafik" && yakinda("kapi")) return { yer: "kapi", yazi: "Divriği kapısından yaylaya geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
+      if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Hafik Gölü'ne dön", eylemler: [{ tur: "bolgeGec", bolge: "hafik", giris: "kapi" }], adim: false };
     }
+    /* Hafik yolu açıldıktan sonra kulübe ile göl arasında gidilir */
+    if (o.motor.adimDurumu("hafik-yol") === "bitti" || o.motor.durum.bitti) {
+      if (this.aktif.ad === "kizilirmak" && yakinda("hafik-yolu")) return { yer: "hafik-yolu", yazi: "Hafik Gölü'ne yürü", eylemler: [{ tur: "bolgeGec", bolge: "hafik", giris: "varis" }], adim: false };
+    }
+    /* isteğe bağlı yan görev */
+    const yan = this.yanGorevBul((ad) => yakinda(ad));
+    if (yan) return yan;
     /* sırası gelmemiş bir görevin yerine gelindi: ne yapılacağını hatırlat (ör. sandıktan önce çadır) */
     const ileride = GOREVLER.flatMap((g) => g.adimlar).find((x) => x.etkilesim && x.bolge === this.aktif.ad && o.motor.adimDurumu(x.id) === "gelecek" && yakinda(x.etkilesim.yer));
     if (ileride && a && this.ipucuYeri !== ileride.etkilesim!.yer) {
@@ -712,6 +752,7 @@ export class Oyun {
         if (y.adim && this.o?.motor.adim?.id !== adimId) return;
         for (const e of y.eylemler) await this.eylem(e);
         if (y.adim) this.olay({ tur: "etkilesti", yer: y.yer });
+        if (y.yan) await this.yanGorevIlerle(y.yan);
       } finally { this.etkilesiyor = false; }
     });
   }
@@ -811,9 +852,9 @@ export class Oyun {
     }
     if (this.sahneKamerasi) this.goruntu.kamera.lookAt(this.sahneKamerasi.bak);
     else if (!this.konusmaKamerasi(dt)) this.kontrol.kamera(this.goruntu.kamera, oyuncu.kok.position, dt, this.kameraEngeli);
-    this.kampFeneriKaresi(dt);
+    this.fenerKaresi(dt);
     /* ortam: hava adım adım kararır */
-    if (adim?.ortam?.gece !== undefined && b instanceof VeriBolgesi) b.gece += (adim.ortam.gece - b.gece) * (1 - Math.exp(-dt * 0.25));
+    if (adim?.ortam?.gece !== undefined && b instanceof VeriBolgesi && !this.iskeleDenemesi) b.gece += (adim.ortam.gece - b.gece) * (1 - Math.exp(-dt * 0.25));
     /* konuşurken fener karşıdakinin yüzüne tutulmaz */
     oyuncu.feneriYak(b instanceof VeriBolgesi && o.envanter.takili("el-feneri") && b.gece > 0.6 && !this.konusan && !this.sahneKamerasi);
     /* soğuk bölge: bere ve atkı yoksa hızla üşünür, istasyonun sobası ısıtır */
@@ -875,6 +916,7 @@ export class Oyun {
     kur("usta-lamba", "usta-lamba", "lamba", { cam: "fener_cam", renk: 0xfff0c8, guc: 3, mesafe: 9, hale: 5 });
     kur("oyuncu-lamba", "oyuncu-lamba", "lamba", { cam: "fener_cam", renk: 0xff5040, guc: 2.6, mesafe: 8, hale: 1.4 });
     kur("ocak", "kulube", "ocak_isik", { renk: 0xff8a30, guc: 1.4, mesafe: 7 });
+    kur("iskele-feneri", "iskele-feneri", "lamba", { cam: "fener_cam", renk: 0xffd070, guc: 3.4, mesafe: 14, hale: 2.2 });
   }
   /** kayıttan ya da atlamadan sonra dünyanın görevle uyumlu hâli: sandık, iskele, kulübenin kapısı, Hoca, Karabaş */
   private dunyaDurumu() {
@@ -887,6 +929,7 @@ export class Oyun {
     if (kapi) kapi.rotation.y = bitti("orman") ? 1.75 : 0;
     this.lambalar.get("ocak")?.yak(bitti("orman") ? 1 : 0);
     if (!bitti("mors-cevap")) { this.lambalar.get("usta-lamba")?.yak(0); this.lambalar.get("oyuncu-lamba")?.yak(0); }
+    for (const g of YAN_GOREVLER) g.asamalar.forEach((a, i) => { if (a.gizle) { const n = this.nesne(a.gizle); if (n) n.visible = (o.yanGorevler[g.id] ?? 0) <= i; } });
     this.hocaYerlestir();
     /* sıcaklık ölçülene kadar Karabaş ocağın başında yatar */
     if (o.motor.adim?.id === "kulube" && this.aktif.ad === "kizilirmak") {
@@ -1001,10 +1044,12 @@ export class Oyun {
       }
     });
   }
+  /** son gösterilen yolculuk haritasının yazısı (test) */
+  private sonYolculuk = "";
   /** bölgeler arası yolculuk: il haritasında rota, yeni bölge, bölgenin üstünden kısa kamera geçişi ve adı, anlatıcının satırı */
   private async yolculuk(id: string, bolge: BolgeAdi, giris: string) {
     const y = YOLCULUKLAR[id], o = this.o; if (!o) return;
-    if (y) await this.kilitliyken(() => yolculukGoster(this.ekran, { yazi: y.yazi, rota: y.rota, azHareket: this.azHareket }));
+    if (y) { this.sonYolculuk = y.yazi; await this.kilitliyken(() => yolculukGoster(this.ekran, { yazi: y.yazi, rota: y.rota, azHareket: this.azHareket })); }
     const b = await this.bolgeHazirla(bolge);
     await this.bolgeyeGec(bolge, b.girisler[giris]);
     const baslik = b instanceof VeriBolgesi ? b.yerlesim.baslik : null;
@@ -1022,31 +1067,119 @@ export class Oyun {
     if (y) await this.eylem({ tur: "diyalog", id: y.diyalog });
   }
 
+  /* ---------------- yan görevler ---------------- */
+  private yanAcik(g: YanGorev): boolean {
+    const o = this.o; if (!o) return false;
+    return (o.motor.adimDurumu(g.acilis) === "bitti" || o.motor.durum.bitti) && (o.yanGorevler[g.id] ?? 0) < g.asamalar.length;
+  }
+  private yanGorevBul(yakinda: (ad: string) => boolean): Yakin | null {
+    for (const g of YAN_GOREVLER) {
+      if (g.bolge !== this.aktif.ad || !this.yanAcik(g)) continue;
+      const a = g.asamalar[this.o!.yanGorevler[g.id] ?? 0];
+      if (yakinda(a.yer)) return { yer: a.yer, yazi: a.yazi, eylemler: a.eylemler, adim: false, yan: g.id };
+    }
+    return null;
+  }
+  private async yanGorevIlerle(id: string) {
+    const o = this.o, g = YAN_GOREVLER.find((x) => x.id === id); if (!o || !g) return;
+    const i = o.yanGorevler[id] ?? 0, a = g.asamalar[i]; if (!a) return;
+    o.yanGorevler[id] = i + 1;
+    if (a.gizle) { const n = this.nesne(a.gizle); if (n) n.visible = false; }
+    if (i + 1 >= g.asamalar.length) {
+      const yeni = this.oduller(g.oduller, "yan-" + id);
+      ses.cal("parca");
+      await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: "YAN GÖREV", renk: "mor" }, baslik: g.odulKarti.baslik, metin: g.odulKarti.metin, isik: true, kazanilanlar: yeni, dugmeler: [{ id: "devam", yazi: "Devam", ana: true }] }));
+    } else this.hud.bildir(`Yan görev: ${g.asamalar[i + 1].yazi}.`, "bilgi", 4000);
+    this.kaydet();
+  }
+
   /* ---------------- dünyada çalışan programlar ---------------- */
   /** Kangal'da kamp feneri oyuncunun fener programıyla yanar; program yanıp söndürüyorsa Halil Dayı söyler */
-  private kampFeneriKaresi(dt: number) {
-    const o = this.o, l = this.lambalar.get("kamp-feneri");
-    if (!o || !l || this.aktif.ad !== "kangal") return;
-    if (o.motor.adimDurumu("cadir") !== "bitti") { l.yak(0); return; }
-    const kayit = o.programlar.fener;
-    if (!this.kampFeneri || this.kampFeneri.kayit !== kayit) {
-      if (this.kampFeneriKuruluyor) return;
-      this.kampFeneriKuruluyor = true;
-      void import("./lab/dunya").then(({ DunyaDuzenegi, IsikIzleyici }) => {
-        const d = DunyaDuzenegi.kur(labKaydiOku(kayit));
-        this.kampFeneri = d instanceof DunyaDuzenegi ? { d, iz: new IsikIzleyici(), kayit, uyarildi: false } : { hata: d.hata, kayit };
-      }).finally(() => { this.kampFeneriKuruluyor = false; });
-      return;
+  private fenerKaresi(dt: number) {
+    const o = this.o; if (!o || this.iskeleDenemesi) return;
+    for (const f of DUNYA_FENERLERI) {
+      const l = this.lambalar.get(f.lamba);
+      if (!l || this.aktif.ad !== f.bolge) continue;
+      if (o.motor.adimDurumu(f.adim) !== "bitti" && !o.motor.durum.bitti) { l.yak(0); continue; }
+      const kayit = o.programlar[f.lab], k = this.fenerler.get(f.lamba);
+      if (!k || k.kayit !== kayit) {
+        if (this.fenerKuruluyor.has(f.lamba)) continue;
+        this.fenerKuruluyor.add(f.lamba);
+        void import("./lab/dunya").then(({ DunyaDuzenegi, IsikIzleyici }) => {
+          const d = DunyaDuzenegi.kur(labKaydiOku(kayit));
+          this.fenerler.set(f.lamba, d instanceof DunyaDuzenegi ? { d, iz: new IsikIzleyici(), kayit, uyarildi: false } : { hata: d.hata, kayit });
+        }).finally(() => this.fenerKuruluyor.delete(f.lamba));
+        continue;
+      }
+      if (!("d" in k)) { l.yak(0); continue; }
+      if (f.gunIsigi && this.aktif instanceof VeriBolgesi) k.d.ortam({ isik: gunIsigi(this.aktif.gece) });
+      k.d.ilerlet(dt * 1000);
+      l.yak(k.d.isik);
+      k.iz.ekle(dt * 1000, k.d.yanik);
+      if (f.uyari && !k.uyarildi && !this.mesgul && (k.iz.kirpiyor || k.d.hata)) {
+        k.uyarildi = true;
+        const id = f.uyari;
+        this.siraya(() => this.eylem({ tur: "diyalog", id }));
+      }
     }
-    const k = this.kampFeneri;
-    if (!("d" in k)) { l.yak(0); return; }
-    k.d.ilerlet(dt * 1000);
-    l.yak(k.d.isik);
-    k.iz.ekle(dt * 1000, k.d.yanik);
-    if (!k.uyarildi && !this.mesgul && (k.iz.kirpiyor || k.d.hata)) {
-      k.uyarildi = true;
-      this.siraya(() => this.eylem({ tur: "diyalog", id: "fener-bozuk" }));
+  }
+
+  /** Hafik'te akşam: gün ışığı azalır, oyuncunun iskele programı LDR'den okur; fener erken yanarsa ya da hiç yanmazsa balıkçı söyler */
+  private iskeleDenemesi = false;
+  private async iskeleAksami() {
+    const o = this.o, b = this.aktif; if (!o || !(b instanceof VeriBolgesi) || b.ad !== "hafik" || this.iskeleDenemesi) return;
+    const { DunyaDuzenegi } = await import("./lab/dunya");
+    const kur = () => DunyaDuzenegi.kur(labKaydiOku(o.programlar.iskele));
+    let d = kur();
+    if (!(d instanceof DunyaDuzenegi)) {
+      this.hud.bildir("İskele fenerin çalışmıyor: " + d.hata + " Balıkçının masasında düzelt.", "uyari", 6000);
+      await this.eylem({ tur: "lab", lab: "iskele" });
+      d = kur();
+      if (!(d instanceof DunyaDuzenegi)) return;
     }
+    const duzenek = d, l = this.lambalar.get("iskele-feneri");
+    const durum = el("p", "mors-durum", {}, "Akşam oluyor…"), saat = el("div", "aksam-cubuk", { "aria-hidden": "true" }, el("span"));
+    const panel = el("div", "mors", { role: "status" }, durum, saat);
+    let erken = false, yandi = false;
+    this.iskeleDenemesi = true;
+    await this.kilitliyken(async () => {
+      this.kok.append(panel);
+      const f = this.aktif.yer("fener"), m = this.aktif.yer("masa");
+      if (f && m) {
+        const yon = new THREE.Vector3(f.x - m.x, 0, f.z - m.z).normalize();
+        const kam = new THREE.Vector3(m.x - yon.x * 3 + yon.z * 2.5, b.yukseklik(m.x, m.z) + 2.4, m.z - yon.z * 3 - yon.x * 2.5);
+        await this.kameraGit(kam, new THREE.Vector3(f.x - yon.x * 2 + yon.z * 6, b.yukseklik(f.x, f.z) + 2.2, f.z - yon.z * 2 - yon.x * 6).lerp(new THREE.Vector3(f.x, b.yukseklik(f.x, f.z) + 2.5, f.z), 0.7), 1000, this.azHareket);
+      }
+      const SURE = 12000, bas = 0.3, son = 0.95;
+      let t = 0;
+      b.gece = bas;
+      try {
+        await new Promise<void>((coz) => {
+          this.isler.push((dt) => {
+            t += dt * 1000;
+            const x = Math.min(1, t / SURE), g = bas + (son - bas) * x;
+            b.gece = g;
+            (saat.firstElementChild as HTMLElement).style.width = `${x * 100}%`;
+            duzenek.ortam({ isik: gunIsigi(g) });
+            duzenek.ilerlet(dt * 1000);
+            l?.yak(duzenek.isik);
+            if (g < 0.45 && duzenek.yanik) erken = true;
+            if (x >= 1) { yandi = duzenek.yanik; coz(); return false; }
+            return true;
+          });
+        });
+      } finally {
+        panel.remove();
+        const kam = this.goruntu.kamera, p = o.oyuncu.kok.position;
+        this.sahneKamerasi = null;
+        this.kontrol.yaw = Math.atan2(kam.position.x - p.x, kam.position.z - p.z);
+      }
+    });
+    this.iskeleDenemesi = false;
+    if (!erken && yandi) { this.olay({ tur: "uygulama-bitti", id: "iskele" }); return; }
+    b.gece = 0.3; l?.yak(0);
+    await this.eylem({ tur: "diyalog", id: erken ? "iskele-erken" : "iskele-yanmadi" });
+    await this.eylem({ tur: "lab", lab: "iskele" });
   }
 
   /** Mors cevabı: usta ışıkla "K" sorar; oyuncu butona (E ya da düğme) basar, kendi programı LED'i yakar; LED'in yanma süreleri okunur */
@@ -1174,7 +1307,7 @@ export class Oyun {
     const a = o.motor.adim!;
     if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = { kod: { kip: "metin", bloklar: null, kod: LABLAR.cizgi.cozum } };
     /* geliştirici atlaması: geçilen laboratuvarların örnek çözümü dünyadaki düzeneklerde çalışsın */
-    for (const [lab, adimId] of [["fener", "cadir"], ["mors", "mors-lab"]] as const)
+    for (const [lab, adimId] of [["fener", "cadir"], ["mors", "mors-lab"], ["iskele", "iskele-lab"]] as const)
       if (!o.programlar[lab] && o.motor.adimDurumu(adimId) === "bitti") o.programlar[lab] = { kod: { kip: "metin", bloklar: null, kod: LABLAR[lab].cozum }, devre: structuredClone(LABLAR[lab].ornekDevre) };
     if (this.aktif instanceof VeriBolgesi) this.aktif.gece = a.ortam?.gece ?? this.aktif.gece;
     this.gorunumuGuncelle();
@@ -1216,6 +1349,10 @@ export class Oyun {
       sahne: !!this.sahneKamerasi,
       mors: this.mors && { asama: this.mors.asama, okunan: this.mors.okunan },
       lamba: (ad: string) => this.lambalar.get(ad)?.parlaklik ?? null,
+      iskeleDenemesi: this.iskeleDenemesi,
+      sonYolculuk: this.sonYolculuk,
+      yanGorevler: o ? { ...o.yanGorevler } : {},
+      sinavlar: o ? Object.keys(o.sinavlar) : [],
       iskele: this.nesne("iskele")?.visible ?? null,
       /** sırada iş yok (konuşma, kart ya da laboratuvar oyuncuyu beklemiyor) */
       bosta: this.bekleyen === 0

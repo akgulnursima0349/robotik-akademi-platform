@@ -1,6 +1,7 @@
 /* Kayıt: üç kayıt yeri, sürümlü şema, eski kaydın çevrilmesi. Depolama dışarıdan verilir (testte bellek, oyunda localStorage). */
 import type { BolgeAdi } from "../bolge/bolge";
 import type { GorevDurumu } from "../gorev/tipler";
+import type { SinavSonucu } from "../gorev/sinav";
 import { bosEnvanter, type EnvanterDurumu } from "../envanter/envanter";
 
 export const KAYIT_SURUMU = 1;
@@ -19,6 +20,10 @@ export interface Kayit {
   envanter: EnvanterDurumu;
   /** laboratuvarlarda yazılan programlar (lab adına göre) */
   programlar: Record<string, unknown>;
+  /** küçük sınavların sonuçları (sınav adına göre): her soruda kaç denemede bilindiği */
+  sinavlar?: Record<string, SinavSonucu>;
+  /** yan görevlerde geçilen aşama sayısı (yan görev adına göre) */
+  yanGorevler?: Record<string, number>;
   /** saniye */
   sure: number;
   /** Date.now() */
@@ -40,7 +45,7 @@ export function kayitGecerli(k: unknown): k is Kayit {
   const x = k as Kayit;
   return !!x && typeof x === "object" && x.surum === KAYIT_SURUMU && (x.kahraman === "kiz" || x.kahraman === "erkek")
     && !!x.gorev && typeof x.gorev.gorev === "string" && typeof x.gorev.adim === "string" && Array.isArray(x.gorev.biten)
-    && ["kangal", "egri-kopru", "kizilirmak", "yayla"].includes(x.bolge) && Array.isArray(x.konum) && !!x.envanter && Array.isArray(x.envanter.takili);
+    && ["kangal", "egri-kopru", "kizilirmak", "hafik", "yayla"].includes(x.bolge) && Array.isArray(x.konum) && !!x.envanter && Array.isArray(x.envanter.takili);
 }
 
 export class KayitDefteri {

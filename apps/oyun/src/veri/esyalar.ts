@@ -9,6 +9,8 @@ export const PARCALAR: ParcaTanimi[] = [
   { id: "direnc-220", ad: "220 Ω direnç", tur: "bilesen", aciklama: "LED'den geçen akımı sınırlar; LED yanmaz, bozulmaz.", robotaTakilir: false },
   { id: "direnc-10k", ad: "10 kΩ direnç", tur: "bilesen", aciklama: "Büyük direnç. LED'in yanında kullanılırsa ışık çok sönük kalır.", robotaTakilir: false },
   { id: "buton", ad: "Buton", tur: "bilesen", aciklama: "Basınca iki bacağını birleştirir. INPUT_PULLUP ile kullanılınca basılıyken LOW okunur.", robotaTakilir: false },
+  { id: "ldr", ad: "LDR (ışık sensörü)", tur: "sensor", aciklama: "Işık alınca direnci düşer. 10 kΩ ile gerilim bölücü kurup analogRead ile okunur.", robotaTakilir: false },
+  { id: "led-sari", ad: "Sarı LED", tur: "bilesen", aciklama: "Sarı ışık yayan diyot. Uzun bacağı artı, kısa bacağı eksi.", robotaTakilir: false },
   { id: "dht11", ad: "DHT11 sıcaklık ve nem sensörü", tur: "sensor", aciklama: "Sıcaklığı (0–50 °C) ve nemi ölçer. Bacakları DATA, VCC, GND.", robotaTakilir: false },
   { id: "cizgi-sensoru", ad: "Çizgi izleme sensörü", tur: "sensor", aciklama: "İki göz: altındaki zeminin siyah mı beyaz mı olduğunu görür.", robotaTakilir: true },
   { id: "mbot", ad: "mBot", tur: "robot", aciklama: "İki motorlu eğitim robotu. Sumo turnuvasında senin robotun olacak.", robotaTakilir: true }
@@ -41,6 +43,11 @@ export const KARTLAR: KartTanimi[] = [
     id: "egri-kopru", ad: "Eğri Köprü", bolge: "Eğri Köprü",
     metin: "Sivas'ın yaklaşık 3 km güneydoğusunda, Kızılırmak'ın üstündeki kesme taş köprü. 18 sivri kemeri var; yaklaşık 180 metre uzunluğunda. Selçuklu döneminde yapıldığı düşünülür. Ortasından kıvrılıp yön değiştirdiği için \"Eğri\" denir.",
     kaynak: "https://kureansiklopedi.com/detay/egri-kopru-sivas-d4b25"
+  },
+  {
+    id: "hafik-golu", ad: "Hafik Gölü ve Pılır Höyük", bolge: "Hafik Gölü",
+    metin: "Hafik Gölü, kayaların suyla erimesiyle oluşan karstik bir göldür; halk arasında \"Büyük Göl\" de denir. Kıyısındaki Pılır Höyük'te yapılan araştırmalar, binlerce yıl önce insanların suya çakılan ahşap kazıkların üstüne evler kurduğunu gösterdi. Bu \"göl evleri\" Türkiye'de bilinen tek örnektir.",
+    kaynak: "https://kureansiklopedi.com/detay/hafik-golu-5d8f6"
   },
   {
     id: "divrigi-ulu-camii", ad: "Divriği Ulu Camii ve Darüşşifası", bolge: "Divriği kapısı",

@@ -1,7 +1,7 @@
 /* Görev verisinin biçimi. Görevler ve konuşmalar veri/ klasöründe; bu dosya yalnız türleri tanımlar. */
 import type { BolgeAdi } from "../bolge/bolge";
 
-export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors";
+export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele";
 
 /** Bir adımın tamamlanması için olması gereken olay */
 export type Kosul =
@@ -13,7 +13,7 @@ export type Kosul =
   /** dünyadaki uygulama (ör. Mors cevabı) doğru bitti */
   | { tur: "uygulama"; id: UygulamaAdi };
 
-export type UygulamaAdi = "mors";
+export type UygulamaAdi = "mors" | "iskele";
 
 /** Oyunun yapacağı iş: konuşma, laboratuvar, bölge değişimi… */
 export type Eylem =
@@ -27,7 +27,9 @@ export type Eylem =
   /** il haritasında yolculuk, sonra yeni bölgeye geçiş */
   | { tur: "yolculuk"; id: string; bolge: BolgeAdi; giris: string }
   /** dünyadaki uygulamayı başlat (oyuncunun programı dünyada çalışır) */
-  | { tur: "uygulama"; id: UygulamaAdi };
+  | { tur: "uygulama"; id: UygulamaAdi }
+  /** küçük sınav (veri/sinavlar.ts) */
+  | { tur: "sinav"; id: string };
 
 export type Odul =
   | { tur: "parca"; id: string; adet?: number }
@@ -57,6 +59,19 @@ export interface Adim {
   ortam?: { gece?: number; pusula?: boolean };
   /** geliştirici kipinde bu adıma atlanınca oyuncunun konumu */
   atlama: { bolge: BolgeAdi; giris?: string; konum?: [number, number]; bakis?: number };
+}
+
+/** İsteğe bağlı yan görev: bir bölgede, ana hikâyenin bir adımı bittikten sonra açılır; aşamaları sırayla etkileşimle geçilir. */
+export interface YanGorev {
+  id: string;
+  bolge: BolgeAdi;
+  ad: string;
+  aciklama: string;
+  /** bu ana adım bitince açılır */
+  acilis: string;
+  asamalar: { yer: string; yazi: string; eylemler: Eylem[]; /** bu aşama geçilince gizlenen nesne */ gizle?: string }[];
+  oduller: Odul[];
+  odulKarti: { baslik: string; metin: string };
 }
 
 export interface Gorev {

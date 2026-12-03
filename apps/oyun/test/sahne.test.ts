@@ -11,6 +11,9 @@ import { LABLAR } from "../src/veri/lablar";
 import { KARTLAR, PARCALAR } from "../src/veri/esyalar";
 import { VERI_BOLGELERI } from "../src/veri/bolgeler";
 import { YOLCULUKLAR } from "../src/veri/yolculuklar";
+import { Sinav } from "../src/gorev/sinav";
+import { SINAVLAR } from "../src/veri/sinavlar";
+import { YAN_GOREVLER } from "../src/veri/yanGorevler";
 import type { Devre } from "../src/lab/devre/devre";
 import { delikGecerli, type Uc } from "../src/lab/devre/tahta";
 import { bacakDelikleri } from "../src/lab/devre/parcalar";
@@ -168,10 +171,23 @@ describe("dünyada çalışan program", () => {
     expect(iz2.kirpiyor).toBe(true); expect(iz2.surekliYanik).toBe(false);
   });
   it("örnek devreler ve test devreleri breadboard'a sığar (geçersiz delik yok)", () => {
-    for (const devre of [LABLAR.fener.ornekDevre!, LABLAR.mors.ornekDevre!, morsDevresi()]) {
+    for (const devre of [LABLAR.fener.ornekDevre!, LABLAR.mors.ornekDevre!, LABLAR.iskele.ornekDevre!, morsDevresi()]) {
       for (const p of devre.parcalar) for (const d of bacakDelikleri(p)) expect(d && delikGecerli(d), `${p.tur} ${JSON.stringify(d)}`).toBe(true);
       for (const k of devre.kablolar) for (const u of [k.a, k.b]) if (u.tur === "delik") expect(delikGecerli(u.delik)).toBe(true);
     }
+  });
+  it("iskele feneri: gün ışığı LDR'den okunur; doğru program akşam yanar, gündüz sönük kalır", () => {
+    const x = DunyaDuzenegi.kur({ kod: { kip: "metin", bloklar: null, kod: LABLAR.iskele.cozum }, devre: LABLAR.iskele.ornekDevre });
+    if (!(x instanceof DunyaDuzenegi)) throw new Error(x.hata);
+    const gun = (g: number) => 10000 * Math.pow(1e-4, g);
+    x.ortam({ isik: gun(0.3) }); for (let i = 0; i < 20; i++) x.ilerlet(50);
+    expect(x.yanik).toBe(false);
+    x.ortam({ isik: gun(0.95) }); for (let i = 0; i < 20; i++) x.ilerlet(50);
+    expect(x.yanik).toBe(true);
+    /* eşik çok yüksek: güneş batmadan yanar */
+    const erken = DunyaDuzenegi.kur({ kod: { kip: "metin", bloklar: null, kod: LABLAR.iskele.cozum.replace("< 300", "< 900") }, devre: LABLAR.iskele.ornekDevre }) as DunyaDuzenegi;
+    erken.ortam({ isik: gun(0.3) }); for (let i = 0; i < 20; i++) erken.ilerlet(50);
+    expect(erken.yanik).toBe(true);
   });
   it("devre ya da program yoksa, program derlenmiyorsa nedenini söyler", () => {
     expect(DunyaDuzenegi.kur(undefined)).toEqual({ hata: "Masada kurulu bir devre yok." });
@@ -185,6 +201,62 @@ describe("dünyada çalışan program", () => {
     const x = DunyaDuzenegi.kur(k0) as DunyaDuzenegi;
     x.buton(true);
     expect(k0.devre!.parcalar.find((p) => p.tur === "buton")!.basili).toBeFalsy();
+  });
+});
+
+describe("küçük sınav", () => {
+  it("yanlış yanıt cezalandırılmaz: seçenek kapanır, açıklama gelir, doğru bulununca sonraki soruya geçilir", () => {
+    const s = new Sinav(SINAVLAR.fener);
+    const q = s.soru!;
+    const yanlis = (q.dogru + 1) % q.secenekler.length;
+    const y = s.yanitla(yanlis);
+    expect(y.dogru).toBe(false); expect(y.aciklama.length).toBeGreaterThan(10);
+    expect(s.kapali.has(yanlis)).toBe(true);
+    expect(() => s.yanitla(yanlis)).toThrow();
+    expect(() => s.ilerle()).toThrow();
+    expect(s.yanitla(q.dogru).dogru).toBe(true);
+    s.ilerle();
+    expect(s.siraNo).toBe(1); expect(s.kapali.size).toBe(0);
+    while (!s.bitti) { s.yanitla(s.soru!.dogru); s.ilerle(); }
+    expect(s.sonuc(5).sorular.map((x) => x.deneme)).toEqual([2, 1, 1]);
+  });
+  it("her laboratuvarın üç sorusu var; her sorunun doğru yanıtı geçerli ve açıklaması var", () => {
+    for (const lab of ["fener", "mors", "sicaklik", "iskele"]) {
+      const t = SINAVLAR[lab];
+      expect(t.sorular).toHaveLength(3);
+      for (const q of t.sorular) { expect(q.dogru).toBeGreaterThanOrEqual(0); expect(q.dogru).toBeLessThan(q.secenekler.length); expect(q.aciklama.length).toBeGreaterThan(20); }
+    }
+    const idler = Object.values(SINAVLAR).flatMap((t) => t.sorular.map((q) => q.id));
+    expect(new Set(idler).size).toBe(idler.length);
+  });
+  it("her laboratuvar adımından sonra sınavı var", () => {
+    const adimlar = GOREVLER.flatMap((g) => g.adimlar);
+    for (const a of adimlar.filter((x) => x.bitis.tur === "lab" && x.bitis.lab !== "cizgi"))
+      expect(a.sonra?.some((e) => e.tur === "sinav" && SINAVLAR[e.id]), a.id).toBe(true);
+  });
+});
+
+describe("yan görevler", () => {
+  it("her yeni bölgede bir yan görev; açılış adımı, yerleri, konuşmaları ve kartı tanımlı", () => {
+    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["egri-kopru", "hafik", "kangal"]);
+    const adimlar = GOREVLER.flatMap((g) => g.adimlar.map((a) => a.id));
+    for (const g of YAN_GOREVLER) {
+      expect(adimlar).toContain(g.acilis);
+      const Y = VERI_BOLGELERI[g.bolge].yerlesim;
+      for (const a of g.asamalar) {
+        expect(Y.etkilesimler.some((e) => e.ad === a.yer), `${g.id}: ${a.yer}`).toBe(true);
+        for (const e of a.eylemler) {
+          if (e.tur === "diyalog") expect(KONUSMALAR[e.id]).toBeTruthy();
+          if (e.tur === "sinav") expect(SINAVLAR[e.id]).toBeTruthy();
+        }
+        if (a.gizle) expect(Y.nesneler.some((n) => n.ad === a.gizle)).toBe(true);
+      }
+      for (const d of g.oduller) if (d.tur === "kart") expect(KARTLAR.find((k) => k.id === d.id)).toBeTruthy();
+    }
+  });
+  it("dört bölgenin kartları: Kangal, Eğri Köprü, Hafik yan görevden; ana hikâyede de kart var", () => {
+    const yan = YAN_GOREVLER.flatMap((g) => g.oduller).filter((d) => d.tur === "kart").map((d) => d.id);
+    expect(yan.sort()).toEqual(["egri-kopru", "hafik-golu", "koy-evleri"]);
   });
 });
 
@@ -209,9 +281,16 @@ describe("hikâye verisi ve eski kayıtlar", () => {
       if (Y && a.isaret && a.isaret.yer !== "karabas") expect(Y.yerler[a.isaret.yer], `${a.id}: ${a.isaret.yer}`).toBeTruthy();
     }
   });
-  it("1. perde sırası: Kangal → Eğri Köprü → orman ve kulübe", () => {
-    const bolgeler = GOREVLER[0].adimlar.map((a) => a.bolge).filter((b, i, l) => b !== l[i - 1]);
-    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak"]);
+  it("atlama girişleri, adımın etkileşim yarıçapının içinde (girişte düğme görünür)", () => {
+    for (const a of adimlar) {
+      const Y = VERI_BOLGELERI[a.atlama.bolge]?.yerlesim; if (!Y || !a.atlama.giris || !a.etkilesim || a.etkilesim.yer === "kulube") continue;
+      const g = Y.girisler[a.atlama.giris].konum, e = Y.etkilesimler.find((x) => x.ad === a.etkilesim!.yer)!, y = Y.yerler[e.yer];
+      if (a.atlama.giris === `${e.yer}-onu`) expect(Math.hypot(g[0] - y[0], g[1] - y[1]), `${a.id}: ${a.atlama.giris}`).toBeLessThan(e.yaricap - 0.2);
+    }
+  });
+  it("1. perde sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → (Divriği kapısından) yayla", () => {
+    const bolgeler = adimlar.map((a) => a.bolge).filter((b, i, l) => b !== l[i - 1]);
+    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "yayla"]);
   });
   it("eski kayıt (ormanda kalmış): araya eklenen adımlar bitmiş sayılır, ödülleri verilir; oyuncu kaldığı adımda kalır", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kizilirmak", adim: "orman", biten: ["karabas", "sandik", "cadir"], bitti: false });
@@ -219,13 +298,14 @@ describe("hikâye verisi ve eski kayıtlar", () => {
     expect(m.durum.adim).toBe("orman");
     expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru"]);
     expect(oduller).toContainEqual({ tur: "parca", id: "buton" });
-    expect(oduller).toContainEqual({ tur: "kart", id: "egri-kopru" });
+    expect(oduller).toContainEqual({ tur: "kart", id: "kizilirmak" });
     expect(oduller.some((d) => d.tur === "aksesuar")).toBe(false);
   });
   it("eski kayıt (2. bölümde): 1. bölümün eksik adımları da tamamlanır; yeni kayıtta değişiklik yok", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kar-yolu", adim: "kapi", biten: ["karabas", "sandik", "cadir", "orman", "kulube"], bitti: false });
-    m.eksikleriTamamla();
-    expect(m.durum.biten).toEqual(expect.arrayContaining(["durak", "bekci", "mors-lab", "mors-cevap", "kopru"]));
+    const od = m.eksikleriTamamla();
+    expect(m.durum.biten).toEqual(expect.arrayContaining(["durak", "bekci", "mors-lab", "mors-cevap", "kopru", "hafik-yol", "balikci", "iskele-lab", "iskele-gece"]));
+    expect(od).toContainEqual({ tur: "parca", id: "ldr" });
     expect(m.durum.adim).toBe("kapi");
     const yeni = new GorevMotoru(GOREVLER, GorevMotoru.baslangic(GOREVLER));
     expect(yeni.eksikleriTamamla()).toEqual([]);

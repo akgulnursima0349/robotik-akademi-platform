@@ -54,9 +54,11 @@ function oyna(t: LabTanimi, devre: Devre, kod: string, saniye = 8): { basarili: 
   const g = new Gozlemci(t.basari);
   let sira = 0, basarili = false;
   for (let ms = 0; ms < saniye * 1000 && !basarili; ms += 20) {
-    /* yarı sürede pencereyi kapat */
-    if (t.ortamDugmesi && ms === Math.floor((saniye * 1000) / 2 / 20) * 20) { sira = 1; Object.assign(ortam, t.ortamDugmesi[1].ortam); kart.bozul(); }
-    if (t.ortamDugmesi && sira === 0) Object.assign(ortam, t.ortamDugmesi[0].ortam);
+    /* ortam düğmesi süre boyunca sırayla bütün durumlara geçer (ör. pencere açık → kapalı; gündüz → akşam → gece) */
+    if (t.ortamDugmesi) {
+      const n = t.ortamDugmesi.length, yeni = Math.min(n - 1, Math.floor(ms / ((saniye * 1000) / n)));
+      if (yeni !== sira || ms === 0) { sira = yeni; Object.assign(ortam, t.ortamDugmesi[sira].ortam); kart.bozul(); }
+    }
     const buton = devre.parcalar.find((p) => p.tur === "buton");
     if (buton) { const b = BASMA.some(([x, z]) => ms >= x && ms < z); if (!!buton.basili !== b) { buton.basili = b; kart.bozul(); } }
     y.calistir((ms + 20) * 1000);
@@ -65,6 +67,35 @@ function oyna(t: LabTanimi, devre: Devre, kod: string, saniye = 8): { basarili: 
   }
   return { basarili, seri: kart.seri };
 }
+
+/** 5V → LDR → A0 → 10 kΩ → GND; LED pin 13'te */
+function iskeleDevresi(ters = false): Devre {
+  const f = fenerDevresi();
+  return {
+    parcalar: [...f.parcalar, { id: "ldr", tur: "ldr", konum: { satir: "c", sutun: 13 }, yon: 1 }, { id: "r10", tur: "r10k", konum: { satir: "d", sutun: 15 }, yon: 1 }],
+    kablolar: [...f.kablolar, k(pin(ters ? "GND" : "5V"), d("a", 13)), k(pin("A0"), d("a", 15)), k(d("a", 19), pin(ters ? "5V" : "GND"))]
+  };
+}
+
+describe("iskele feneri görevi", () => {
+  const t = LABLAR.iskele;
+  it("örnek çözüm görevi bitirir", () => { expect(oyna(t, iskeleDevresi(), t.cozum, 9).basarili).toBe(true); });
+  it("farklı doğru çözüm 1: eşik değişkende, koşul > ile ve ters dallı", () => {
+    const kod = "int esik = 400;\nvoid setup() { Serial.begin(9600); pinMode(13, OUTPUT); }\nvoid loop() {\n  int deger = analogRead(A0);\n  Serial.println(deger);\n  if (deger > esik) { digitalWrite(13, LOW); } else { digitalWrite(13, HIGH); }\n  delay(100);\n}\n";
+    expect(oyna(t, iskeleDevresi(), kod, 9).basarili).toBe(true);
+  });
+  it("farklı doğru çözüm 2: gerilim bölücü ters (LDR GND tarafında), koşul ters", () => {
+    expect(oyna(t, iskeleDevresi(true), t.cozum.replace("isik < 300", "isik > 700"), 9).basarili).toBe(true);
+  });
+  it("farklı doğru çözüm 3: map ile yüzdeye çevirip eşik", () => {
+    const kod = "void setup() { Serial.begin(9600); pinMode(13, OUTPUT); }\nvoid loop() {\n  int yuzde = map(analogRead(A0), 0, 1023, 0, 100);\n  Serial.println(yuzde);\n  digitalWrite(13, yuzde < 25 ? HIGH : LOW);\n  delay(250);\n}\n";
+    expect(oyna(t, iskeleDevresi(), kod, 9).basarili).toBe(true);
+  });
+  it("blok çözümü de görevi bitirir", () => { bloklariTanimla(); expect(oyna(t, iskeleDevresi(), jsondanKod(BLOK_COZUMLERI.iskele), 9).basarili).toBe(true); });
+  it("koşul ters (aydınlıkta yanıyor): görev bitmez", () => { expect(oyna(t, iskeleDevresi(), t.cozum.replace("isik < 300", "isik > 300"), 9).basarili).toBe(false); });
+  it("eşik çok yüksek (gündüz de yanıyor): görev bitmez", () => { expect(oyna(t, iskeleDevresi(), t.cozum.replace("isik < 300", "isik < 1000"), 9).basarili).toBe(false); });
+  it("seri ekrana yazmayan program: görev bitmez", () => { expect(oyna(t, iskeleDevresi(), t.cozum.replace("  Serial.println(isik);\n", ""), 9).basarili).toBe(false); });
+});
 
 describe("Mors feneri görevi", () => {
   const t = LABLAR.mors;

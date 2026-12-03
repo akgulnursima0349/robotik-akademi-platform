@@ -1,13 +1,13 @@
 /* Kızılırmak kıyısı: Sivas merkezin batısında gerçek bir vadi parçası (3×3 km, oyunda 480 m).
    Oyuncu Eğri Köprü'den kıyı boyunca yürüyüp nehrin iç kıvrımına gelir; taş köprü kuzey kıyıya geçer,
-   kıyı ağaçlığı ve yamaçtaki korunun içinde kulübe, vadinin yukarısında Divriği kapısı.
+   kıyı ağaçlığı ve yamaçtaki korunun içinde kulübe, vadinin yukarısında Hafik Gölü'ne giden yol.
    Arazi: public/bolgeler/kizilirmak/ (araclar/arazi/hazirla.mjs). Koordinatlar metre; +x doğu, +z güney. */
 import type { Yerlesim } from "../../dunya/yerlesim";
 import { ORTU } from "../../dunya/arazi";
 
 const CADIR: [number, number] = [-114, 30];
 const KULUBE: [number, number] = [-95, -62];
-const KAPI: [number, number] = [-108, -112];
+const KAPI: [number, number] = [-108, -110];
 
 export const KIZILIRMAK: Yerlesim = {
   ad: "kizilirmak",
@@ -22,23 +22,23 @@ export const KIZILIRMAK: Yerlesim = {
     varis: { konum: [-100, 40], bakis: Math.PI },
     "kulube-onu": { konum: [-95, -50], bakis: Math.PI },
     kulube: { konum: [-94, -53], bakis: 0 },
-    kapi: { konum: [-108, -103], bakis: 0 }
+    "hafik-yolu": { konum: [-108, -103], bakis: 0 }
   },
   yerler: {
     kamp: CADIR,
     kopru: [-83, 2],
     "kopru-basi": [-84.5, 13],
     kulube: [KULUBE[0], KULUBE[1] + 4.5],
-    kapi: KAPI
+    "hafik-yolu": KAPI
   },
   etkilesimler: [
     { ad: "kulube", yer: "kulube", yaricap: 3.5 },
-    { ad: "kapi", yer: "kapi", yaricap: 7.5 }
+    { ad: "hafik-yolu", yer: "hafik-yolu", yaricap: 5 }
   ],
   haritaYerleri: [
     { yer: "kopru", etiket: "Taş köprü", renk: "#c9a77c" },
     { yer: "kulube", etiket: "Kulübe", renk: "#ffd27a" },
-    { yer: "kapi", etiket: "Divriği kapısı", renk: "#c9a77c" }
+    { yer: "hafik-yolu", etiket: "Hafik yolu", renk: "#6aa0d8" }
   ],
   duzlukler: [
     { konum: CADIR, r: 9, gecis: 6 },
@@ -58,7 +58,7 @@ export const KIZILIRMAK: Yerlesim = {
     { ad: "kulube", model: "sra/kulube", konum: KULUBE, boy: 4.2, aci: 0, engel: 3.6 },
     { model: "medieval_village_pack/Fence", konum: [KULUBE[0] - 5, KULUBE[1] + 3], boy: 1, aci: -0.2 },
     { model: "medieval_village_pack/Well", konum: [KULUBE[0] + 6, KULUBE[1] + 5], boy: 2.2, engel: 1.2 },
-    { model: "kapi", konum: KAPI, boy: 16, aci: 0, yukari: -0.3, engel: 0 }
+    { model: "sra/tabela", konum: KAPI, boy: 1.8, aci: 0, engel: 0.3 }
   ],
   isiklar: [
     { ad: "kulube", konum: [KULUBE[0] + 1.5, KULUBE[1] + 3.2], yukseklik: 2, renk: 0xffb060, guc: 3.5, mesafe: 12, tur: "gece" }
@@ -77,7 +77,7 @@ export const KIZILIRMAK: Yerlesim = {
     { ad: "kaya", modeller: ["nature_pack/Rock_1", "nature_pack/Rock_2", "nature_pack/Rock_Moss_1"], enAzEgim: 0.34, siklik: 0.2, boy: [0.4, 1.3], engel: 0.4, yakin: 40 },
     { ad: "ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.tarla, ORTU.agac, ORTU.cali], siklik: 3, boy: [0.35, 0.6], golge: false, yakin: 25 }
   ],
-  bosYerler: { kamp: 8, kulube: 10, kapi: 10 },
+  bosYerler: { kamp: 8, kulube: 10, "hafik-yolu": 8 },
   /* kıyının doğusundaki çayırda Akkaraman sürüsü */
   surular: [{ model: "koyun", merkez: [-66, 50], yaricap: 11, adet: 9 }],
   atesBocekleri: { yol: "orman", genislik: 30, adet: 260 },

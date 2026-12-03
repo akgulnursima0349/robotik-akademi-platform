@@ -810,12 +810,63 @@ def tabela():
     disari("tabela")
 
 
+def ahsap_iskele():
+    """göl iskelesi: kazıklar üstünde tahta döşeme, korkuluk, uçta bağlama babası; +Y göle doğru (ön yüz −Y kıyı)"""
+    temizle()
+    _malzemeler.clear()
+    tahta, kazik, koyu = malzeme("tahta", "#9a7650"), malzeme("kazik", "#5e4630"), malzeme("koyu", "#3a3028")
+    uzun, en = 14.0, 2.2
+    P = []
+    for i in range(int(uzun / 0.5)):
+        P.append(Parca(f"tahta{i}", "x", tahta).kutu((en, 0.42, 0.06), (0, i * 0.5 + 0.25, 0.6), don=(0, 0, 0.01 * ((i * 7) % 3 - 1))))
+    for i in range(5):
+        y = i * uzun / 4
+        for x in (-en / 2 + 0.1, en / 2 - 0.1):
+            P.append(Parca(f"kazik{i}{x}", "x", kazik).silindir(0.1, 0.11, 2.4, (x, min(y, uzun - 0.2), -0.55), kenar=6))
+    for x in (-en / 2 + 0.05, en / 2 - 0.05):
+        P.append(Parca(f"korkuluk{x}", "x", tahta).kutu((0.07, uzun * 0.7, 0.07), (x, uzun * 0.65, 1.45)))
+        for i in range(4):
+            P.append(Parca(f"dikme{x}{i}", "x", kazik).kutu((0.07, 0.07, 0.85), (x, uzun * 0.3 + i * uzun * 0.7 / 3, 1.05)))
+    P.append(Parca("baba", "x", koyu).silindir(0.12, 0.14, 0.4, (0, uzun - 0.4, 0.83), kenar=8))
+    yapi("ahsap-iskele", P, noktalar=[("uc", (0, uzun - 1.0, 0.63)), ("bas", (0, 0.4, 0.63))])
+    disari("ahsap-iskele")
+
+
+def kayik():
+    temizle()
+    _malzemeler.clear()
+    govde, ic, kurek = malzeme("kayik", "#2f6f8f"), malzeme("kayik_ic", "#c9a77c"), malzeme("kurek", "#7a5a3a")
+    P = [Parca("govde", "x", govde).kure(1.0, (0, 0, 0.25), (0.75, 2.1, 0.42), u=14, v=6),
+         Parca("ic", "x", ic).kure(0.92, (0, 0, 0.33), (0.66, 1.95, 0.32), u=14, v=6),
+         Parca("oturak", "x", kurek).kutu((1.2, 0.3, 0.06), (0, 0.2, 0.45)),
+         Parca("kurek", "x", kurek).silindir(0.03, 0.03, 2.2, (0.45, -0.2, 0.55), eksen="y", kenar=5)]
+    yapi("kayik", P)
+    disari("kayik")
+
+
+def durbun():
+    """kıyıdaki manzara dürbünü: ayak, gövde, iki mercek"""
+    temizle()
+    _malzemeler.clear()
+    maden, koyu, cam = malzeme("maden", "#4a6a7a", 0.5, 0.5), malzeme("koyu", "#2a2a30"), malzeme("cam", "#9fd0e8", 0.2)
+    P = [Parca("ayak", "x", maden).silindir(0.06, 0.08, 1.1, (0, 0, 0.55), kenar=8),
+         Parca("taban", "x", koyu).silindir(0.25, 0.28, 0.08, (0, 0, 0.04), kenar=10),
+         Parca("govde", "x", maden).kutu((0.42, 0.34, 0.3), (0, 0, 1.25)),
+         Parca("mercekL", "x", koyu).silindir(0.07, 0.07, 0.36, (0.1, 0.3, 1.3), eksen="y", kenar=10),
+         Parca("mercekR", "x", koyu).silindir(0.07, 0.07, 0.36, (-0.1, 0.3, 1.3), eksen="y", kenar=10),
+         Parca("camL", "x", cam).silindir(0.05, 0.05, 0.02, (0.1, 0.49, 1.3), eksen="y", kenar=10),
+         Parca("camR", "x", cam).silindir(0.05, 0.05, 0.02, (-0.1, 0.49, 1.3), eksen="y", kenar=10)]
+    yapi("durbun", P)
+    disari("durbun")
+
+
 # ---------------------------------------------------------------- hepsi
 if __name__ == "__main__":
     YAPILAR = {"koy-evi-1": lambda: koy_evi("koy-evi-1", 6.5, 5.2, 2.8, True, 1), "koy-evi-2": lambda: koy_evi("koy-evi-2", 5.2, 4.6, 2.6, False, 2),
                "ahir": ahir, "tandir": tandir, "cesme": cesme, "fener-diregi": fener_diregi, "kulube": kulube,
-               "bekci-kulubesi": bekci_kulubesi, "masa": masa, "iskele": iskele, "tabela": tabela}
-    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", *KOYLULER, "karabas", "koyun", *YAPILAR]
+               "bekci-kulubesi": bekci_kulubesi, "masa": masa, "iskele": iskele, "tabela": tabela,
+               "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun}
+    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", *KOYLULER, "karabas", "koyun", *YAPILAR]
     for ad, f in YAPILAR.items():
         if ad in istenen:
             f()
@@ -835,6 +886,9 @@ if __name__ == "__main__":
     if "usta" in istenen:
         insan("usta", 1.72, "#c98f6a", "#2a2018", "#8a8f96", "#4a5568", "#2a1e16", "kasket", [kasket("#e8e2d6"), biyik("#2a2018")],
               oran={"bas": 0.11, "kalca": 0.64, "omuz": 0.165, "kol": 0.5})
+    if "balikci" in istenen:
+        insan("balikci", 1.7, "#c98f6a", "#d8d4cc", "#3d5a6b", "#3a3a40", "#2a1e16", "kasket", [kasket("#2f5f6f"), sakal("#e0dcd4"), yelek("#6b8a4a")],
+              oran={"bas": 0.11, "kalca": 0.63, "omuz": 0.165, "kol": 0.5})
     for ad, f in KOYLULER.items():
         if ad in istenen:
             f()

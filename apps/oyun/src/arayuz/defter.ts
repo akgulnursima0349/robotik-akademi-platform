@@ -17,6 +17,8 @@ export interface DefterBaglami {
   harita: HaritaDurumu;
   /** aksesuar takılıp çıkarılınca */
   takDegisti(id: string): void;
+  /** açılmış yan görevler: sıradaki aşama ya da bitti */
+  yanGorevler?: { ad: string; aciklama: string; bolge: string; siradaki: string | null }[];
 }
 
 export class Defter {
@@ -78,6 +80,11 @@ export class Defter {
             el("span", "gorunmez", {}, d === "bitti" ? " (tamamlandı)" : " (şimdiki görev)"));
         })) : null));
     }
+    const yan = this.b!.yanGorevler ?? [];
+    if (yan.length) kutu.append(el("section", "gunluk-gorev gunluk-yan", {},
+      el("div", "gunluk-baslik", {}, el("span", "gunluk-etiket", {}, "İsteğe bağlı"), el("h3", "", {}, "Yan görevler")),
+      el("ol", "gunluk-adimlar", {}, ...yan.map((y) => el("li", y.siradaki ? "simdi" : "bitti", {}, el("span", "gunluk-isaret", { "aria-hidden": "true" }),
+        el("span", "", {}, el("b", "", {}, `${y.ad} · ${y.bolge}`), el("small", "", {}, y.siradaki ? `${y.aciklama} Sıradaki: ${y.siradaki}.` : "Tamamlandı.")))))));
     return kutu;
   }
 

@@ -48,7 +48,7 @@ describe("görev motoru", () => {
     m.olay({ tur: "lab-bitti", lab: "fener" });
     expect(m.olay({ tur: "bolgeye-girdi", bolge: "egri-kopru" })?.yeni?.id).toBe("bekci");
     const b = m.olay({ tur: "etkilesti", yer: "bekci" })!;
-    expect(b.oduller).toContainEqual({ tur: "kart", id: "egri-kopru" });
+    expect(b.oduller).toContainEqual({ tur: "kart", id: "kizilirmak" });
     m.olay({ tur: "lab-bitti", lab: "mors" });
     expect(m.olay({ tur: "etkilesti", yer: "bekci" })).toBeNull();
     expect(m.olay({ tur: "uygulama-bitti", id: "mors" })?.yeni?.id).toBe("kopru");
@@ -74,7 +74,7 @@ describe("görev motoru", () => {
     const m = yeni();
     const o = m.adimaAtla("istasyon");
     expect(o.filter((x) => x.tur === "aksesuar").map((x) => x.id)).toEqual(["gozluk", "el-feneri", "bere", "atki"]);
-    expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru", "orman", "kulube", "kapi"]);
+    expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru", "orman", "kulube", "hafik-yol", "balikci", "iskele-lab", "iskele-gece", "kapi"]);
   });
   it("sürüş başarısızsa istasyona döner", () => {
     const m = yeni(); m.adimaAtla("istasyon");

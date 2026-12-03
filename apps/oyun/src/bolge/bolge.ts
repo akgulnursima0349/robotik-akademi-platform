@@ -1,7 +1,7 @@
 /* Bölge: oyuncunun içinde dolaştığı yer (Kızılırmak kıyısı, karlı yayla…). Bütün bölgeler bu arayüzü uygular. */
 import type * as THREE from "three";
 
-export type BolgeAdi = "kangal" | "egri-kopru" | "kizilirmak" | "yayla";
+export type BolgeAdi = "kangal" | "egri-kopru" | "kizilirmak" | "hafik" | "yayla";
 /** daire engel; nesnesi gizlenince (ör. kaldırılan iskele) engel de kalkar */
 export interface Engel { x: number; z: number; r: number; nesne?: { visible: boolean } }
 export interface Etkilesim { ad: string; konum: THREE.Vector3; yaricap: number }

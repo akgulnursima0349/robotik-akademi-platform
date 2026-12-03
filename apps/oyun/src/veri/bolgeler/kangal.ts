@@ -28,12 +28,15 @@ export const KANGAL: Yerlesim = {
     fener: [-63, -56],
     halil: [-61, -51],
     meydan: MEYDAN,
-    durak: [22, 58]
+    durak: [22, 58],
+    kuzu: [-18, 40]
   },
   etkilesimler: [
     { ad: "sandik", yer: "sandik", yaricap: 2.8 },
     { ad: "cadir", yer: "cadir", yaricap: 4.4 },
-    { ad: "durak", yer: "durak", yaricap: 4 }
+    { ad: "durak", yer: "durak", yaricap: 4 },
+    { ad: "halil", yer: "halil", yaricap: 3 },
+    { ad: "kuzu", yer: "kuzu", yaricap: 2.6 }
   ],
   haritaYerleri: [
     { yer: "cadir", etiket: "Çoban kampı", renk: "#ff8a3a" },
@@ -57,6 +60,7 @@ export const KANGAL: Yerlesim = {
     { model: "survival_pack/Tent", konum: CADIR, boy: 2.6, aci: 0.8, engel: 1.9 },
     { model: "survival_pack/Bonfire_Fire", konum: [CADIR[0] + 5, CADIR[1] + 2], boy: 0.9, engel: 0.8 },
     { model: "nature_pack/WoodLog_Moss", konum: [CADIR[0] + 6.5, CADIR[1] + 0.5], boy: 0.5, aci: 1.2, engel: 0.6 },
+    { ad: "kuzu", model: "sra/koyun", konum: [-18, 40], boy: 0.55, aci: 2.2, engel: 0.4 },
     { ad: "fener-diregi", model: "sra/fener-diregi", konum: [-63, -56], boy: 3.2, aci: 0.4, engel: 0.3 },
     { ad: "sandik-kapali", model: "rpg_items_pack/Chest_Closed", konum: [-80, -40], boy: 0.75, aci: 0.6, engel: 0.6 },
     { ad: "sandik-acik", model: "rpg_items_pack/Chest_Open", konum: [-80, -40], boy: 0.95, aci: 0.6, gizli: true },
@@ -86,7 +90,7 @@ export const KANGAL: Yerlesim = {
     { ad: "kangal-kaya", modeller: ["nature_pack/Rock_1", "nature_pack/Rock_2"], enAzEgim: 0.3, siklik: 0.25, boy: [0.4, 1.4], engel: 0.4, yakin: 50, su: [0, Infinity] },
     { ad: "kangal-ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.tarla, ORTU.cali], siklik: 3.2, boy: [0.35, 0.6], golge: false, yakin: 25, su: [0, Infinity] }
   ],
-  bosYerler: { cadir: 11, sandik: 4, meydan: 9, durak: 5, fener: 3 },
+  bosYerler: { cadir: 11, sandik: 4, meydan: 9, durak: 5, fener: 3, kuzu: 2 },
   kisiler: [
     { ad: "halil", model: "coban", konum: [-61, -51], aci: -2.4 },
     /* köylüler: konuşmasız */

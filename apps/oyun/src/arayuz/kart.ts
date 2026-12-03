@@ -2,7 +2,7 @@
 import { el, odakTuzagi } from "./el";
 
 export interface KartSecenegi {
-  etiket?: { yazi: string; renk?: "yesil" | "sari" | "kirmizi" };
+  etiket?: { yazi: string; renk?: "yesil" | "sari" | "kirmizi" | "mor" };
   baslik: string;
   metin: string;
   /** kazanılanlar: kısa adlar */

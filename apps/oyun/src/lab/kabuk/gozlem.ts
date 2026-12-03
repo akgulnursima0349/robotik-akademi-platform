@@ -25,6 +25,8 @@ export type Olcut =
   | { t: "led-ortamda"; ortam: string; durum: "yanik" | "sonuk"; sure: number }
   /** buton bu durumdayken LED (yanik/sonuk) kesintisiz bu kadar süre kaldı */
   | { t: "butonla"; buton: "basili" | "birakik"; led: "yanik" | "sonuk"; sure: number }
+  /** seri ekranda bir sayı (ör. analogRead değeri) yazıldı */
+  | { t: "seri-sayi" }
   /** seri ekranda ortamın sıcaklığı yazıldı */
   | { t: "seri-sicaklik" }
   /** mBot pistin sonuna vardı */
@@ -107,6 +109,7 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
       const yanik = [...a.durum.ledler.values()].some((l) => !l.yandi && l.parlaklik >= 0.5);
       return o.led === "yanik" ? yanik : !yanik;
     }
+    case "seri-sayi": return evet(a.calisiyor && a.seri.split("\n").slice(-4).some((s) => /^-?\d+(\.\d+)?$/.test(s.trim())));
     case "seri-sicaklik": {
       const satirlar = a.seri.split("\n").slice(-4);
       return evet(a.calisiyor && satirlar.some((s) => s.trim() !== "" && Math.abs(Number(s.trim()) - a.sicaklik) <= 1));

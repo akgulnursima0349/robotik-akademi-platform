@@ -15,7 +15,7 @@ export const EGRI_KOPRU: Yerlesim = {
   acilis: { merkez: [-30, -18], bak: [2, 10], yukseklik: 5, yaricap: 14 },
   girisler: {
     varis: { konum: [-46, -30], bakis: 0.9 },
-    "masa-onu": { konum: [-31, -12], bakis: 2.2 },
+    "masa-onu": { konum: [-31.6, -13], bakis: 2.2 },
     "dogu-ucu": { konum: [28, 34], bakis: 0.6 }
   },
   yerler: {
@@ -25,12 +25,14 @@ export const EGRI_KOPRU: Yerlesim = {
     usta: [27, 30.5],
     "usta-lamba": [25.5, 31.5],
     "oyuncu-lamba": [-22.5, -8.5],
-    yol: [44, 50]
+    yol: [44, 50],
+    seyir: [-34, 4]
   },
   etkilesimler: [
     { ad: "bekci", yer: "bekci", yaricap: 3.2 },
     { ad: "masa", yer: "masa", yaricap: 3 },
-    { ad: "yol", yer: "yol", yaricap: 4.5 }
+    { ad: "yol", yer: "yol", yaricap: 4.5 },
+    { ad: "seyir", yer: "seyir", yaricap: 3.5 }
   ],
   haritaYerleri: [
     { yer: "bekci", etiket: "Köprü bekçisi", renk: "#ff8a3a" },
@@ -59,6 +61,6 @@ export const EGRI_KOPRU: Yerlesim = {
     { ad: "egri-ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.tarla, ORTU.yapi, ORTU.ciplak], siklik: 2.6, boy: [0.35, 0.6], golge: false, yakin: 25, su: [1.5, Infinity] },
     { ad: "egri-cali", modeller: ["cali"], siniflar: [ORTU.cayir, ORTU.cali, ORTU.yapi], siklik: 0.4, boy: [0.6, 1.1], golge: false, yakin: 60, su: [2, Infinity] }
   ],
-  bosYerler: { bekci: 5, masa: 4, usta: 4, yol: 4 },
+  bosYerler: { bekci: 5, masa: 4, usta: 4, yol: 4, seyir: 3 },
   kisiler: [{ ad: "bekci", model: "bekci", konum: [-24.5, -11], aci: 2.6 }, { ad: "usta", model: "usta", konum: [27, 30.5], aci: -2.3 }]
 };

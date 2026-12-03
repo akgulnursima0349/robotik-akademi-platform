@@ -5,8 +5,8 @@ import { boyaGetir, kopya } from "../varlik/varliklar";
 import { Yuz } from "./yuz";
 
 export type Cinsiyet = "kiz" | "erkek";
-export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2";
-const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7 };
+export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "balikci" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2";
+const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, balikci: 1.7, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7 };
 const KEMIKLER = ["Hips", "Torso", "Chest", "Neck", "Head", "UpperArmL", "UpperArmR", "LowerArmL", "LowerArmR", "HandL", "HandR", "UpperLegL", "UpperLegR", "LowerLegL", "LowerLegR", "FootL", "FootR"] as const;
 type Kemik = (typeof KEMIKLER)[number];
 
