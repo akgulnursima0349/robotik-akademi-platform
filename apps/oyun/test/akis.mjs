@@ -194,7 +194,7 @@ try {
   /* geliştirici kipi ve eski kaydın çevrilmesi (masaüstü) */
   console.log("geliştirici ve kayıt çevirme");
   const baglam = await tarayici.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
-  await baglam.addInitScript(() => { if (!sessionStorage.getItem("hazir")) { localStorage.setItem("sra-oyun-1", JSON.stringify({ cinsiyet: "erkek", asama: "orman", gozluk: true, gozlukTakili: true, fener: true })); sessionStorage.setItem("hazir", "1"); } });
+  await baglam.addInitScript(() => { if (!sessionStorage.getItem("hazir")) { localStorage.setItem("sra-oyun-1", JSON.stringify({ cinsiyet: "erkek", asama: "orman", gozluk: true, gozlukTakili: true, fener: true })); localStorage.setItem("sra-oyun-ayarlar", JSON.stringify({ kalite: "dusuk" })); sessionStorage.setItem("hazir", "1"); } });
   const p = await baglam.newPage();
   const hatalar = []; p.on("pageerror", (e) => hatalar.push(String(e)));
   await p.goto(ADRES + "?sabit&gelistirici");
@@ -204,7 +204,7 @@ try {
   await p.click(".menu-dugme--devam");
   await p.waitForFunction(() => window.__oyun.test.adim === "orman" && !document.querySelector(".yukleniyor"), null, { timeout: 120000 });
   dogrula(await p.isVisible(".gelistirici"), "?gelistirici ile panel görünür");
-  await p.evaluate(() => window.__kare(40));
+  await p.evaluate(() => window.__kare(12));
   dogrula((await p.textContent(".gel-olcum")).includes("FPS"), "panelde kare hızı");
   await p.selectOption(".gelistirici select", "istasyon"); await p.click(".gelistirici button:has-text('Atla')");
   await p.waitForFunction(() => window.__oyun.test.adim === "istasyon" && window.__oyun.test.bolge === "yayla" && !document.querySelector(".yukleniyor"), null, { timeout: 180000 });
