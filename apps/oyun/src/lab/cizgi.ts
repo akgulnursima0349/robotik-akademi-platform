@@ -53,14 +53,45 @@ export function gozGorur(p: Pist, q: Nokta): Goz {
 /* ---------- benzetim ---------- */
 export type Durum = { x: number; y: number; a: number; vSol: number; vSag: number; vx: number; vy: number; gozler: [Goz, Goz]; kural: number };
 export type Sonuc = {
-  sonuc: "tamam" | "cikti" | "kural-yok" | "durdu" | "zaman";
+  sonuc: "tamam" | "cikti" | "kural-yok" | "durdu" | "zaman" | "hata";
+  /** program hata verdiyse açıklaması */
+  hata?: string;
   sure: number; ilerleme: number; iz: Durum[];
   /** son çalışan kuralın sırası (-1: hiçbiri) */
   sonKural: number; gozler: [Goz, Goz];
 };
 const TEKERLER: Record<Hareket, [number, number]> = { ileri: [1, 1], geri: [-1, -1], sola: [-1, 1], saga: [1, -1], dur: [0, 0] };
 
-export function calistir(pist: Pist, program: Kural[], enCok = 90, adim = 0.01, kayitAraligi = 0.04): Sonuc {
+/** Robotu süren program: her adımda gözleri görür, tekerlerin hedef hızını (cm/sn) verir.
+    Kural tablosu da, yorumlayıcıda çalışan mBot kodu da bu biçime çevrilir. */
+export interface Kontrolcu {
+  /** t: saniye; dönüş: [sol, sağ] hedef hız ya da null (bu adımda uygulanacak kural yok) */
+  adim(t: number, gozler: [Goz, Goz]): [number, number] | null;
+  /** programın kendisi durduysa (hata) açıklaması */
+  hata?(): string | null;
+  /** son uygulanan kuralın sırası (yalnız kural tablosunda) */
+  kural?: number;
+  /** program 50 Hz'te mi karar verir (kural tablosu); yoksa her adımda (kod) */
+  periyot?: number;
+}
+/** Kural tablosundan kontrolcü: ilk eşleşen kural kazanır, eşleşme yoksa durur */
+export function kuralKontrolcusu(program: Kural[]): Kontrolcu {
+  const k: Kontrolcu = {
+    kural: -1, periyot: 0.02,
+    adim(_t, gozler) {
+      const i = program.findIndex((r) => r.sol === gozler[0] && r.sag === gozler[1]);
+      k.kural = i;
+      if (i < 0) return null;
+      const r = program[i], [a, b] = TEKERLER[r.hareket], v = (Math.max(0, Math.min(100, r.hiz)) / 100) * MBOT.enHiz;
+      return [a * v, b * v];
+    }
+  };
+  return k;
+}
+
+export function calistir(pist: Pist, programYaDaKontrolcu: Kural[] | Kontrolcu, enCok = 90, adim = 0.01, kayitAraligi = 0.04): Sonuc {
+  const kontrol = Array.isArray(programYaDaKontrolcu) ? kuralKontrolcusu(programYaDaKontrolcu) : programYaDaKontrolcu;
+  const kuralli = Array.isArray(programYaDaKontrolcu);
   const uz = pistUzunlugu(pist);
   /* robot çizginin başında, çizgiye bakarak durur; gözler çizginin üstünde */
   const [sx, sy] = pist.yol[0];
@@ -72,20 +103,19 @@ export function calistir(pist: Pist, program: Kural[], enCok = 90, adim = 0.01, 
     const ox = d.x + Math.cos(d.a) * MBOT.gozOnde, oy = d.y + Math.sin(d.a) * MBOT.gozOnde, b = d.a + (yan * Math.PI) / 2;
     return [ox + (Math.cos(b) * MBOT.gozAraligi) / 2, oy + (Math.sin(b) * MBOT.gozAraligi) / 2];
   };
-  let dongu = 0;
-  const bitir = (sonuc: Sonuc["sonuc"]): Sonuc => { iz.push({ ...d }); return { sonuc, sure: t, ilerleme: Math.min(1, enIleri / uz), iz, sonKural, gozler: d.gozler }; };
+  let dongu = 0, hataMesaji: string | undefined;
+  const bitir = (sonuc: Sonuc["sonuc"]): Sonuc => { iz.push({ ...d }); return { sonuc, sure: t, ilerleme: Math.min(1, enIleri / uz), iz, sonKural, gozler: d.gozler, hata: hataMesaji }; };
   while (t < enCok) {
     /* program döngüsü: 50 Hz */
-    if (dongu <= 0) {
-      dongu = 0.02;
+    if (dongu <= 1e-9) {
+      dongu = kontrol.periyot ?? adim;
       d.gozler = [gozGorur(pist, gozYeri(1)), gozGorur(pist, gozYeri(-1))];
-      const i = program.findIndex((k) => k.sol === d.gozler[0] && k.sag === d.gozler[1]);
-      d.kural = i;
-      if (i >= 0) {
-        sonKural = i; kuralYok = 0;
-        const k = program[i], [a, b] = TEKERLER[k.hareket], v = (Math.max(0, Math.min(100, k.hiz)) / 100) * MBOT.enHiz;
-        hedefSol = a * v; hedefSag = b * v;
-      } else { hedefSol = 0; hedefSag = 0; }
+      const h = kontrol.adim(t, d.gozler);
+      const hata = kontrol.hata?.();
+      if (hata) { hataMesaji = hata; return bitir("hata"); }
+      d.kural = kuralli ? kontrol.kural ?? -1 : 0;
+      if (h) { if (kuralli) sonKural = d.kural; kuralYok = 0; [hedefSol, hedefSag] = h; }
+      else { hedefSol = 0; hedefSag = 0; }
     }
     dongu -= adim;
     /* motorlar hedef hıza gecikmeyle ulaşır: hızlıyken virajda savrulma buradan gelir */

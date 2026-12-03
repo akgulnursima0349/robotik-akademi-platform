@@ -25,6 +25,14 @@ jobs:
         run: npm run tip
       - name: Birim testleri
         run: npm test
+      - name: Oyun laboratuvarı kodu gerçek Arduino derleyicisinde (arduino-cli, Uno)
+        run: |
+          mkdir -p "$HOME/bin" && curl -fsSL https://github.com/arduino/arduino-cli/releases/download/v1.2.2/arduino-cli_1.2.2_Linux_64bit.tar.gz | tar xz -C "$HOME/bin" arduino-cli
+          export PATH="$HOME/bin:$PATH"
+          arduino-cli core update-index && arduino-cli core install arduino:avr
+          arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor"
+          mkdir -p ~/Arduino/libraries && git clone -q --depth 1 https://github.com/Makeblock-official/Makeblock-Libraries ~/Arduino/libraries/Makeblock
+          ARDUINO_CLI=arduino-cli npx vitest run apps/oyun/test/gercek-derleyici.test.ts
       - name: Veritabanı senaryosu (kurulum.sql + junior.sql + platform.sql + lab.sql + analitik.sql)
         env: { PGHOST: localhost, PGPORT: "5432" }
         run: sh test/db/calistir.sh | tee /tmp/db.log && grep -q "Bütün veritabanı doğrulamaları geçti" /tmp/db.log && grep -q "Örnek veri doğru" /tmp/db.log && grep -q "Lab veritabanı doğrulamaları geçti" /tmp/db.log && grep -q "Analitik veritabanı doğrulamaları geçti" /tmp/db.log

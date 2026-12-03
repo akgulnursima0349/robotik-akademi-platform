@@ -16,7 +16,8 @@ import { Envanter, bosEnvanter } from "./envanter/envanter";
 import { KayitDefteri, KAYIT_SURUMU, type Kayit } from "./kayit/kayit";
 import { ayarOku, ayarYaz, type Ayarlar } from "./ayar/ayar";
 import { labAc } from "./lab";
-import { ORNEK_COZUM, type Kural } from "./lab/cizgi";
+import { labKaydiOku } from "./lab/donusum";
+import { LABLAR } from "./veri/lablar";
 import { el, sesDuzeyi } from "./arayuz/el";
 import { Hud, type Kisayol } from "./arayuz/hud";
 import { Defter, type DefterSekmesi } from "./arayuz/defter";
@@ -366,14 +367,12 @@ export class Oyun {
       case "lab": {
         const sonuc = await this.kilitliyken(async () => {
           this.hud.gorunur = false;
-          try { return await labAc(e.lab, this.labKap, o.programlar[e.lab]); }
-          catch (h) { this.hud.bildir("Çalışma masası açılamadı: " + (h instanceof Error ? h.message : String(h)), "uyari", 10000); return { basarili: false }; }
+          try { return await labAc(e.lab, this.labKap, labKaydiOku(o.programlar[e.lab])); }
+          catch (h) { this.hud.bildir("Çalışma masası açılamadı: " + (h instanceof Error ? h.message : String(h)), "uyari", 10000); return null; }
           finally { this.hud.gorunur = !!this.o; }
         });
-        if (sonuc.basarili) {
-          if (sonuc.veri !== undefined) o.programlar[e.lab] = sonuc.veri;
-          this.olay({ tur: "lab-bitti", lab: e.lab });
-        }
+        if (sonuc) { o.programlar[e.lab] = sonuc.kayit; this.kaydet(); }
+        if (sonuc?.basarili) this.olay({ tur: "lab-bitti", lab: e.lab });
         return;
       }
       case "bolgeGec": {
@@ -381,14 +380,23 @@ export class Oyun {
         await this.bolgeyeGec(e.bolge, b.girisler[e.giris]);
         return;
       }
-      case "surus": this.surusBaslat(); return;
+      case "surus": await this.surusBaslat(); return;
     }
   }
-  private surusBaslat() {
+  private async surusBaslat() {
     const o = this.o; if (!o || !this.yayla) return;
-    const program = (o.programlar.cizgi as Kural[] | undefined) ?? ORNEK_COZUM;
-    this.surus = new Surus(this.yayla, program, o.oyuncu, o.kopek, this.kontrol);
+    const kod = await this.cizgiKodu();
+    this.surus = new Surus(this.yayla, kod, o.oyuncu, o.kopek, this.kontrol);
     this.kontrol.kilitli = true;
+  }
+  /** istasyonda yazılan mBot programının Arduino kodu (yoksa örnek çözüm) */
+  private async cizgiKodu(): Promise<string> {
+    const k = labKaydiOku(this.o?.programlar.cizgi);
+    if (!k) return LABLAR.cizgi.cozum;
+    if (k.kod.kod) return k.kod.kod;
+    /* eski kayıttan çevrilen programın yalnız blokları var: kod bloklardan üretilir (blok kitaplığı o an indirilir) */
+    if (k.kod.bloklar) { const { jsondanKod } = await import("./lab/blok/uretici"); return jsondanKod(k.kod.bloklar); }
+    return LABLAR.cizgi.cozum;
   }
   private async surusBitti(s: Surus) {
     this.surus = null;
@@ -614,7 +622,7 @@ export class Oyun {
     o.envanter.durum = bosEnvanter();
     for (const d of oduller) o.envanter.ekle(d);
     const a = o.motor.adim!;
-    if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = ORNEK_COZUM;
+    if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = { kod: { kip: "metin", bloklar: null, kod: LABLAR.cizgi.cozum } };
     const s = this.kizilirmak.sandik;
     if (s) { const acik = o.motor.adimDurumu("sandik") === "bitti"; s.kapali.visible = !acik; s.acik.visible = acik; }
     this.kizilirmak.gece = a.ortam?.gece ?? this.kizilirmak.gece;

@@ -1,18 +1,16 @@
 /* Laboratuvarlara tek giriş: oyun hangi masayı açacağını söyler, sonucu bekler.
-   Laboratuvarlar ana pakete gömülür; ayrı parça olarak indirilmeleri gerekmez (çevrimdışı ve gömülü sürüm için). */
-import "./lab.css";
+   Laboratuvar (blok editörü, yorumlayıcı, devre benzetimi) ilk masa açılırken indirilir; oyunun ilk açılışını ağırlaştırmaz. */
 import type { LabAdi } from "../gorev/tipler";
-import type { Kural } from "./cizgi";
-import { cizgiLab } from "./cizgiLab";
-import { devreLab } from "./devreLab";
+import type { LabKaydi } from "./kabuk/lab";
+import { LABLAR } from "../veri/lablar";
 
-export interface LabSonucu { basarili: boolean; veri?: unknown }
+export type { LabKaydi };
+export interface LabSonucu { basarili: boolean; kayit: LabKaydi }
 
-/** Laboratuvarı kabın içinde açar; tamamlanınca ya da kapatılınca kap boşaltılır. */
-export function labAc(ad: LabAdi, kap: HTMLElement, onceki?: unknown): Promise<LabSonucu> {
+/** Laboratuvarı kabın içinde açar; tamamlanınca ya da masadan kalkınca kap boşaltılır. */
+export async function labAc(ad: LabAdi, kap: HTMLElement, onceki?: LabKaydi): Promise<LabSonucu> {
+  const [{ labKabugu }] = await Promise.all([import("./kabuk/lab"), import("./lab.css")]);
   return new Promise((coz) => {
-    const kapat = (s: LabSonucu) => { kap.replaceChildren(); coz(s); };
-    if (ad === "cizgi") cizgiLab(kap, (program) => kapat({ basarili: true, veri: program }), () => kapat({ basarili: false }), onceki as Kural[] | undefined);
-    else devreLab(kap, () => kapat({ basarili: true }), () => kapat({ basarili: false }), ad);
+    labKabugu(kap, LABLAR[ad], onceki, (c) => { kap.replaceChildren(); coz(c); });
   });
 }

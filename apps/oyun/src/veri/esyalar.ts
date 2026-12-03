@@ -52,5 +52,6 @@ export const LISANSLAR: { ad: string; sahibi: string; lisans: string; adres: str
   { ad: "Ultimate RPG Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/ultimaterpg.html" },
   { ad: "Medieval Village Pack", sahibi: "Quaternius", lisans: "CC0 1.0", adres: "https://quaternius.com/packs/medievalvillage.html" },
   { ad: "Baloo 2, Lexend, JetBrains Mono, Caveat", sahibi: "Fontsource", lisans: "SIL Open Font License 1.1", adres: "https://fontsource.org" },
-  { ad: "three.js", sahibi: "three.js yazarları", lisans: "MIT", adres: "https://threejs.org" }
+  { ad: "three.js", sahibi: "three.js yazarları", lisans: "MIT", adres: "https://threejs.org" },
+  { ad: "Blockly", sahibi: "Google ve Raspberry Pi Vakfı", lisans: "Apache 2.0", adres: "https://github.com/RaspberryPiFoundation/blockly" }
 ];

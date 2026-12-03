@@ -13,6 +13,13 @@ const EKRAN = process.env.EKRAN; if (EKRAN) mkdirSync(EKRAN, { recursive: true }
 const sunucu = spawn(process.execPath, [resolve(KOK, "scripts/sun.mjs")], { env: { ...process.env, PORT: String(PORT), DIZIN }, stdio: "ignore" });
 await new Promise((r) => setTimeout(r, 600));
 
+/* laboratuvarlarda kullanılan bloklar ve örnek kod (test/cozumler.ts ile aynı) */
+const FENER_BLOKLAR = {"blocks":{"languageVersion":0,"blocks":[{"type":"ard_baslangic","x":20,"y":20,"next":{"block":{"type":"ard_pin_mod","fields":{"PIN":"13","MOD":"OUTPUT"},"next":{"block":{"type":"kontrol_surekli","inputs":{"GOVDE":{"block":{"type":"ard_dijital_yaz","fields":{"PIN":"13","DEGER":"HIGH"}}}}}}}}}]}};
+const CIZGI_BLOKLAR = {"blocks":{"languageVersion":0,"blocks":[{"type":"mbot_baslangic","x":20,"y":20,"next":{"block":{"type":"kontrol_surekli","inputs":{"GOVDE":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"0"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"1"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"1"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"3"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"2"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"4"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}},"next":{"block":{"type":"controls_if","inputs":{"IF0":{"block":{"type":"mbot_cizgi","fields":{"PORT":"2","DURUM":"3"}}},"DO0":{"block":{"type":"mbot_hareket","fields":{"YON":"1"},"inputs":{"GUC":{"shadow":{"type":"math_number","fields":{"NUM":50}}}}}}}}}}}}}}}}}}}]}};
+const SICAKLIK_KODU = "#include <DHT.h>\n\nDHT dht(2, DHT11);\n\nvoid setup() {\n  Serial.begin(9600);\n  dht.begin();\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  float sicaklik = dht.readTemperature();\n  Serial.println(sicaklik);\n  if (sicaklik < 0) {\n    digitalWrite(13, HIGH);\n  } else {\n    digitalWrite(13, LOW);\n  }\n  delay(1000);\n}\n";
+const delik = (sutun, satir) => ({ tur: "delik", delik: { sutun, satir } });
+const pinU = (pin) => ({ tur: "pin", pin });
+
 const boyutlar = [["masaustu", 1440, 900, false], ["tablet", 1024, 768, true], ["telefon", 390, 844, true]];
 const tarayici = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 let hataVar = false;
@@ -86,15 +93,28 @@ try {
     dogrula((await p.textContent(".etkilesim")).includes("masa"), "çadırda 'masaya otur'");
     await etkiles(); await konusmaGec();
     await p.waitForSelector(".lab-svg");
+    await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
     dogrula(!(await p.isVisible(".hud")), "laboratuvarda oyun ekranı gizli");
-    await p.click(".lab-dugme--yukle"); await p.waitForFunction(() => !document.querySelector(".lab-dugme--yukle").disabled);
-    dogrula((await p.textContent(".lab-konsol")).includes("boşluğu doldur"), "boş kod hatası konsolda");
-    await p.evaluate(() => { const l = window.__lab; l.yerlestir("led", 6, "c"); l.yerlestir("r220", 7, "d");
-      l.kablo({ tur: "pin", pin: "13" }, { tur: "delik", delik: { sutun: 6, satir: "a" } });
-      l.kablo({ tur: "delik", delik: { sutun: 11, satir: "a" } }, { tur: "pin", pin: "GND" }); });
-    await p.fill(".lab-kod", "void setup() {\n  pinMode(13, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n}\n");
-    await p.click(".lab-dugme--yukle");
-    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 10000 });
+    dogrula(await p.isVisible(".blocklyToolboxDiv, .blocklyToolbox"), "blok araç kutusu görünür");
+    /* hatalı kod: satırıyla Türkçe hata */
+    await p.evaluate(() => window.__lab.kod("void setup() {\n  pinMode(13, OUTPUT)\n}\nvoid loop() {}\n"));
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForFunction(() => window.__lab.durum().konsol.includes("; eksik"), null, { timeout: 15000 });
+    dogrula((await p.evaluate(() => window.__lab.durum().kip)) === "metin", "koda elle yazınca metin kipine geçilir");
+    dogrula(await p.evaluate(() => !!document.querySelector(".lab-satirlar .hatali")?.textContent?.includes("2")), "noktalı virgül eksikse 2. satır işaretlenir");
+    /* devre */
+    await p.evaluate(() => { const l = window.__lab; l.parca("led-kirmizi", 5, "c"); l.parca("r220", 6, "d"); });
+    await p.evaluate(([a, b, c, d]) => { const l = window.__lab; l.kablo(a, b); l.kablo(c, d); }, [pinU("13"), delik(5, "a"), delik(10, "a"), pinU("GND")]);
+    /* bloklar */
+    await p.evaluate((j) => window.__lab.bloklar(j), FENER_BLOKLAR);
+    const fenerKodu = await p.evaluate(() => window.__lab.koduOku());
+    dogrula(fenerKodu.includes("pinMode(13, OUTPUT);") && fenerKodu.includes("digitalWrite(13, HIGH);"), "bloklar Arduino kodunu üretir");
+    if (ad === "masaustu") dogrula(await p.isVisible(".kod-kap .lab-kod") && await p.isVisible(".blok-alani"), "masaüstünde bloklar ve kod yan yana");
+    await ekran("lab-fener");
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 30000 });
+    dogrula(await p.evaluate(() => window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "doğru devre ve bloklarla LED yanar");
+    await ekran("lab-fener-basari");
     await p.click(".lab-sonuc button"); await sira();
     dogrula((await p.textContent(".odul")).includes("Arduino Uno"), "fener kartında kazanılan parçalar listelenir");
     await ekran("odul");
@@ -125,18 +145,23 @@ try {
     /* sıcaklık laboratuvarı */
     await kare(2); await etkiles();
     await p.waitForSelector(".lab-kart--seri");
-    await p.evaluate(() => { const l = window.__lab;
-      l.yerlestir("dht11", 3, "c");
-      l.kablo({ tur: "pin", pin: "2" }, { tur: "delik", delik: { sutun: 3, satir: "a" } });
-      l.kablo({ tur: "pin", pin: "5V" }, { tur: "delik", delik: { sutun: 4, satir: "a" } });
-      l.kablo({ tur: "pin", pin: "GND" }, { tur: "delik", delik: { sutun: 5, satir: "a" } });
-      l.yerlestir("led", 10, "c"); l.yerlestir("r220", 11, "d");
-      l.kablo({ tur: "pin", pin: "13" }, { tur: "delik", delik: { sutun: 10, satir: "a" } });
-      l.kablo({ tur: "delik", delik: { sutun: 15, satir: "a" } }, { tur: "pin", pin: "GND" }); });
-    await p.fill(".lab-kod", (await p.inputValue(".lab-kod")).replace("dht(__", "dht(2").replace("sicaklik __ 0", "sicaklik < 0"));
-    await p.click(".lab-dugme--yukle"); await p.waitForTimeout(3000);
-    await p.click(".lab-dugme--pencere"); await p.waitForTimeout(2500);
-    dogrula(await p.isVisible(".lab-sonuc"), "sıcaklık görevi biter");
+    await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
+    await p.evaluate(() => { const l = window.__lab; l.parca("dht11", 2, "c"); l.parca("led-kirmizi", 10, "c"); l.parca("r220", 11, "d"); l.hiz(4); });
+    await p.evaluate((u) => { const l = window.__lab; for (let i = 0; i < u.length; i += 2) l.kablo(u[i], u[i + 1]); },
+      [pinU("2"), delik(2, "a"), pinU("5V"), delik(3, "a"), pinU("GND"), delik(4, "a"), pinU("13"), delik(10, "a"), delik(15, "a"), pinU("GND")]);
+    /* hazır bloklar sıcaklığı seri ekrana yazar */
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForFunction(() => window.__lab.durum().seri.includes("-12.00"), null, { timeout: 20000 });
+    dogrula(true, "hazır programla seri ekranda dışarının sıcaklığı akar");
+    await p.evaluate((k) => window.__lab.kod(k), SICAKLIK_KODU);
+    await p.evaluate(() => window.__lab.yukle());
+    /* LED dışarıda bir süre yanınca görev "pencereyi kapat" adımına geçer */
+    await p.waitForFunction(() => window.__lab.durum().adim === 5, null, { timeout: 20000 });
+    dogrula(await p.evaluate(() => window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "dışarısı donarken uyarı LED'i yanar");
+    await ekran("lab-sicaklik");
+    await p.click(".lab-dugme--pencere");
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 30000 });
+    dogrula(await p.evaluate(() => !window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "pencere kapanınca LED söner, görev biter");
     await p.click(".lab-sonuc button"); await sira();
     await kartKapat(); await konusmaGec();
     const e2 = await t();
@@ -165,9 +190,18 @@ try {
     dogrula((await p.textContent(".etkilesim")).includes("İstasyon"), "istasyon masası düğmesi");
     await etkiles(); await konusmaGec();
     await p.waitForSelector(".cizgi-tuval");
-    await p.evaluate(() => window.__cizgi.program([{ sol: "siyah", sag: "siyah", hareket: "ileri", hiz: 50 }, { sol: "beyaz", sag: "siyah", hareket: "saga", hiz: 50 }, { sol: "siyah", sag: "beyaz", hareket: "sola", hiz: 50 }, { sol: "beyaz", sag: "beyaz", hareket: "ileri", hiz: 50 }]));
-    await p.evaluate(() => window.__cizgi.calistir()); await p.waitForFunction(() => !window.__cizgi.durum().oynuyor, null, { timeout: 30000 });
-    dogrula(await p.isVisible(".lab-sonuc"), "doğru programla masa pisti biter");
+    await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
+    await p.evaluate(() => window.__lab.hiz(4));
+    /* başlangıç blokları yalnız düz yolda gider: neden çıktığı açıklanır */
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForFunction(() => { const d = window.__lab.durum(); return d.pist && !d.calisiyor; }, null, { timeout: 60000 });
+    dogrula(/çizgiden çıktı|durdu/.test(await p.evaluate(() => window.__lab.durum().konsol)), "eksik programda robotun neden çıktığı açıklanır");
+    await p.evaluate((j) => window.__lab.bloklar(j), CIZGI_BLOKLAR);
+    dogrula((await p.evaluate(() => window.__lab.koduOku())).includes("#include <MeMCore.h>"), "mBot blokları MeMCore koduna dönüşür");
+    await p.evaluate(() => window.__lab.yukle());
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 60000 });
+    dogrula(true, "dört durumlu programla mBot masa pistini bitirir");
+    await ekran("lab-cizgi");
     await p.click(".lab-sonuc button"); await sira(); await konusmaGec();
     for (let i = 0; i < 300 && !(await p.$(".odul")); i++) await kare(6);
     dogrula((await p.textContent(".odul")).includes("2. BÖLÜM TAMAM"), "büyük mBot madene varır, 2. bölüm biter");
