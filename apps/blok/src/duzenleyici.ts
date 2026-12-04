@@ -28,7 +28,7 @@ export class Duzenleyici {
     for (const t of paletTurleri) {
       const b = el("button", `bk-blok bk-tur-${t}`, { type: "button", "data-tur": t, "aria-label": `${BLOK_AD[t]} bloğu ekle` });
       b.innerHTML = `<span class="bk-ik">${IKON[t]}</span><span>${BLOK_AD[t]}</span>`;
-      b.addEventListener("click", () => { if (!this.surukleniyor) this.ekle(t); });
+      b.addEventListener("click", () => { if (this.yutulacak === b) { this.yutulacak = null; return; } if (!this.surukleniyor) this.ekle(t); });
       this.surukle(b, () => yeniBlok(t), true);
       this.palet.append(b);
     }
@@ -119,9 +119,12 @@ export class Duzenleyici {
      İptal yolları: pointercancel, yakalamanın kaybı, Esc, pencere odağını kaybetme, sekmenin gizlenmesi.
      Aynı anda tek sürükleme; ikinci parmak yok sayılır. Ekran kenarına yaklaşınca sayfa kendiliğinden kayar. */
   private surukleniyor = false;
+  /** sürüklenen palet bloğu: sürüklemenin ardından gelen "click" (yavaş makinede geç gelebilir) bloğu bir daha eklemesin; sonraki basışta silinir */
+  private yutulacak: HTMLElement | null = null;
   private aktif: { iptal: () => void } | null = null;
   private surukle(tutamak: HTMLElement, blok: () => Blok, yeni: boolean, kaynak: HTMLElement = tutamak) {
     tutamak.addEventListener("pointerdown", (e) => {
+      this.yutulacak = null;
       if (this.kilitli || this.aktif || !e.isPrimary || e.button > 0 || (e.target as HTMLElement).closest(".bk-sil, .bk-arti")) return;
       const x0 = e.clientX, y0 = e.clientY, esik = e.pointerType === "mouse" ? 8 : 6;
       const kutu0 = kaynak.getBoundingClientRect();
@@ -181,6 +184,7 @@ export class Duzenleyici {
         hayalet?.remove(); isaret?.remove(); kaynak.classList.remove("bk-tasiniyor");
         document.documentElement.classList.remove("bk-surukleme");
         /* sürüklemenin ardından gelen "click" bloğu bir daha eklemesin */
+        if (hayalet) this.yutulacak = tutamak;
         setTimeout(() => (this.surukleniyor = false), 0);
       };
       const hareket = (m: PointerEvent) => {
