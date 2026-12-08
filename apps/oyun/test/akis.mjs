@@ -71,12 +71,21 @@ try {
       await kare(2);
       for (let i = 0; i < 40; i++) {
         if (await sahneGec()) { await kare(2); continue; }
-        if (!(await p.$(".diyalog"))) break;
+        if (!(await p.$(".diyalog"))) {
+          /* yavaş makinede iki eylem arasında kısa bir boşluk olabilir: sıradaki iş bitene ya da yeni bir konuşma gelene kadar bekle */
+          await sira().catch(() => {});
+          if (await p.$(".diyalog") || await p.evaluate(() => window.__oyun.test.sahne)) continue;
+          break;
+        }
         await p.keyboard.press("Space"); await kare(1);
       }
     };
     /** etkileşim düğmesine bas (etkileşim bir sonraki karede işlenir) */
-    const etkiles = async () => { await p.click(".etkilesim"); await kare(1); await sira(); };
+    const etkiles = async () => {
+      /* önceki iş (konuşmanın kapanışı gibi) gerçek zamanda bitebilir: düğme açılana kadar kare ilerlet */
+      for (let i = 0; i < 100 && (await p.$(".hud.mesgul")); i++) { await p.waitForTimeout(50); await kare(1); }
+      await p.click(".etkilesim"); await kare(1); await sira();
+    };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await p.click(".odul .ana-dugme"); await kare(2); };
     /** bölgeler arası yolculuk: il haritası görünür, "Geç" ile atlanır, yeni bölge yüklenir, anlatıcı konuşur */
     const yolculuk = async (bolge) => {
