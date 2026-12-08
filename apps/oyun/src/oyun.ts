@@ -40,6 +40,8 @@ import { SAHNELER } from "./veri/sahneler";
 import { YOLCULUKLAR } from "./veri/yolculuklar";
 import { SahneOynatici, type SahneKisisi, type SahneNoktasi, type SahneOrtami } from "./sahne/sahne";
 import { yolculukGoster } from "./arayuz/yolculuk";
+import { GECIT } from "./veri/bolgeler/sivas-gar";
+import { ROTA } from "./veri/bolgeler/sivas-merkez";
 import { Lamba } from "./dunya/lamba";
 import { morsDegerlendir, morsIsiklari, morsOku } from "./gorev/mors";
 import type { DunyaDuzenegi, IsikIzleyici } from "./lab/dunya";
@@ -501,7 +503,14 @@ export class Oyun {
       case "surus": await this.surusBaslat(); return;
       case "sahne": await this.sahneOyna(e.id); return;
       case "yolculuk": await this.yolculuk(e.id, e.bolge, e.giris); return;
-      case "uygulama": if (e.id === "mors") await this.morsCevabi(); else await this.iskeleAksami(); return;
+      case "uygulama":
+        if (e.id === "mors") await this.morsCevabi();
+        else if (e.id === "iskele") await this.iskeleAksami();
+        else if (e.id === "gar") await this.gecitTreni();
+        else if (e.id === "degirmen") await this.degirmenKanali();
+        else if (e.id === "medrese") await this.ciniPanosu();
+        else await this.rehberRobot();
+        return;
       case "sinav": {
         const t = SINAVLAR[e.id]; if (!t) return;
         const sonuc = await this.kilitliyken(() => sinavGoster(this.ekran, t));
@@ -720,9 +729,7 @@ export class Oyun {
   /** görev başka bölgedeyken oraya dönüş yolu (serbest geçişler: Kızılırmak → Hafik ↔ yayla) */
   private donusYolu(hedef: BolgeAdi): { yazi: string; yer: string } | null {
     const b = this.aktif.ad; if (hedef === b) return null;
-    if (b === "yayla") return { yazi: "Divriği kapısından Hafik Gölü'ne dön", yer: "geri" };
-    if (b === "hafik" && hedef === "yayla") return { yazi: "Divriği kapısından yaylaya dön", yer: "kapi" };
-    if (b === "kizilirmak" && (hedef === "hafik" || hedef === "yayla")) return { yazi: "Hafik yolundan göle git", yer: "hafik-yolu" };
+    if (b === "kizilirmak" && hedef === "hafik") return { yazi: "Hafik yolundan göle git", yer: "hafik-yolu" };
     return null;
   }
   /** görev işaretinin dünyadaki yeri */
@@ -749,9 +756,10 @@ export class Oyun {
     const yakinda = (ad: string) => this.aktif.etkilesimler.some((e) => e.ad === ad && Math.hypot(p.x - e.konum.x, p.z - e.konum.z) <= e.yaricap);
     if (a?.etkilesim && a.bolge === this.aktif.ad && yakinda(a.etkilesim.yer)) return { ...a.etkilesim, adim: true };
     /* Divriği kapısı açıldıktan sonra iki bölge arasında serbestçe gidilir */
-    if (o.motor.adimDurumu("kapi") === "bitti" || o.motor.durum.bitti) {
-      if (this.aktif.ad === "hafik" && yakinda("kapi")) return { yer: "kapi", yazi: "Divriği kapısından yaylaya geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
-      if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Hafik Gölü'ne dön", eylemler: [{ tur: "bolgeGec", bolge: "hafik", giris: "kapi" }], adim: false };
+    /* Divriği treninden sonra yayla ile Sivas merkezi arasında gidilir */
+    if (o.motor.adimDurumu("divrigi-tren") === "bitti" || o.motor.durum.bitti) {
+      if (this.aktif.ad === "sivas-merkez" && yakinda("gar-yolu")) return { yer: "gar-yolu", yazi: "Divriği trenine bin", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }], adim: false };
+      if (this.aktif.ad === "yayla" && yakinda("geri")) return { yer: "geri", yazi: "Trenle Sivas'a dön", eylemler: [{ tur: "bolgeGec", bolge: "sivas-merkez", giris: "gar" }], adim: false };
     }
     /* Hafik yolu açıldıktan sonra kulübe ile göl arasında gidilir */
     if (o.motor.adimDurumu("hafik-yol") === "bitti" || o.motor.durum.bitti) {
@@ -957,6 +965,47 @@ export class Oyun {
       m.material = yeni; m.castShadow = false;
     });
     kur("iskele-feneri", "iskele-feneri", "lamba", { cam: "fener_cam", renk: 0xffd070, guc: 3.4, mesafe: 14, hale: 2.2 });
+    /* hemzemin geçidin lambaları: her direkte iki kırmızı lamba */
+    for (const i of [1, 2]) for (const [k, d] of [["a", "lamba1"], ["b", "lamba2"]] as const) kur(`gecit-${i}${k}`, `gecit-lambasi-${i}`, d, { renk: 0xff2a14, guc: 2.2, mesafe: 9, hale: 0.9 });
+    /* çini panosunun eksik çinileri: her biri kendi malzemesiyle (rengi programla değişir) */
+    for (const n of [1, 2, 3]) b.nesneler.get("cini-panosu")?.getObjectByName(`eksik_${n}`)?.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh) m.material = (m.material as THREE.MeshStandardMaterial).clone(); });
+    if (b.ad === "sivas-merkez") this.muzeKatiKur(b);
+  }
+  /** Kongre Binası'nın önündeki meydana müze katının ölçekli planı: ahşap döşemeli koridor, kenarında direkler, giriş ve salon kapısı */
+  private muzeKatiKur(b: VeriBolgesi) {
+    if (b.nesneler.has("muze-kati")) return;
+    void import("./lab/cizgi").then(({ MUZE_PISTI }) => {
+      if (b.nesneler.has("muze-kati")) return;
+      const k = ROTA.olcek, yari = (MUZE_PISTI.koridor ?? 26) * k / 2;
+      const dunya = (x: number, y: number) => new THREE.Vector3(ROTA.bas[0] + x * k, 0, ROTA.bas[1] - y * k);
+      const grup = new THREE.Group(); grup.name = "muze-kati";
+      const zemin = new THREE.MeshStandardMaterial({ color: 0xd9c49c, roughness: 0.9 }), direk = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 0.7 });
+      const yol = MUZE_PISTI.yol.map(([x, y]) => dunya(x, y));
+      /* köşeleri yuvarlamadan, her parça ayrı dikdörtgen */
+      const parcalar: [THREE.Vector3, THREE.Vector3][] = [];
+      let bas = yol[0];
+      for (let i = 1; i < yol.length; i++) {
+        const onceki = new THREE.Vector3().subVectors(yol[i - 1], bas).normalize(), simdi = new THREE.Vector3().subVectors(yol[i], yol[i - 1]).normalize();
+        if (i > 1 && onceki.dot(simdi) < 0.95) { parcalar.push([bas, yol[i - 1]]); bas = yol[i - 1]; }
+      }
+      parcalar.push([bas, yol[yol.length - 1]]);
+      for (const [a, c] of parcalar) {
+        const boy = a.distanceTo(c) + yari * 2, orta = a.clone().add(c).multiplyScalar(0.5), aci = Math.atan2(c.x - a.x, c.z - a.z);
+        const m = new THREE.Mesh(new THREE.BoxGeometry(yari * 2, 0.06, boy), zemin);
+        m.position.set(orta.x, b.yukseklik(orta.x, orta.z) + 0.04, orta.z); m.rotation.y = aci; m.receiveShadow = true; grup.add(m);
+        const yan = new THREE.Vector3(Math.cos(aci), 0, -Math.sin(aci)), ileri = new THREE.Vector3(Math.sin(aci), 0, Math.cos(aci));
+        for (let t = -boy / 2; t <= boy / 2; t += 1.6) for (const s of [-1, 1]) {
+          const p = orta.clone().addScaledVector(ileri, t).addScaledVector(yan, s * (yari + 0.15));
+          const d = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 6), direk);
+          d.position.set(p.x, b.yukseklik(p.x, p.z) + 0.45, p.z); grup.add(d);
+        }
+      }
+      const isaret = (p: THREE.Vector3, renk: number) => { const m = new THREE.Mesh(new THREE.BoxGeometry(yari * 2, 0.08, 0.5), new THREE.MeshStandardMaterial({ color: renk })); m.position.set(p.x, b.yukseklik(p.x, p.z) + 0.06, p.z); return m; };
+      const g = isaret(yol[0], 0x2fbf5b); g.rotation.y = Math.PI / 2; grup.add(g);
+      const son = yol[yol.length - 1], sondan = yol[yol.length - 4];
+      const s2 = isaret(son, 0xb5473a); s2.rotation.y = Math.atan2(son.x - sondan.x, son.z - sondan.z) + Math.PI / 2; grup.add(s2);
+      b.sahne.add(grup); b.nesneler.set("muze-kati", grup);
+    });
   }
   /** kayıttan ya da atlamadan sonra dünyanın görevle uyumlu hâli: sandık, iskele, kulübenin kapısı, Hoca, Karabaş */
   private dunyaDurumu() {
@@ -970,6 +1019,10 @@ export class Oyun {
     this.lambalar.get("ocak")?.yak(bitti("orman") ? 1 : 0);
     if (!bitti("mors-cevap")) { this.lambalar.get("usta-lamba")?.yak(0); this.lambalar.get("oyuncu-lamba")?.yak(0); }
     for (const g of YAN_GOREVLER) g.asamalar.forEach((a, i) => { if (a.gizle) { const n = this.nesne(a.gizle); if (n) n.visible = (o.yanGorevler[g.id] ?? 0) <= i; } });
+    /* Sivas: bariyer kalkık, geçidin lambaları sönük; panonun çinileri, değirmenin kapağı */
+    for (const ad of ["bariyer-1", "bariyer-2"]) for (const k of ["kol", "kol_bant"]) { const n = this.nesne(ad)?.getObjectByName(k); if (n) n.rotation.z = Math.PI / 2; }
+    for (const ad of ["gecit-1a", "gecit-1b", "gecit-2a", "gecit-2b"]) this.lambalar.get(ad)?.yak(0);
+    if (bitti("medrese-pano")) this.ciniBoya([true, true, true]);
     const kuzu = this.nesne("kuzu");
     if (kuzu && this.aktif.ad === "kangal" && (o.yanGorevler.kuzu ?? 0) === 2) this.tasinan.set("kuzu", { nesne: kuzu, kim: o.oyuncu });
     else if (this.tasinan.has("kuzu") && this.aktif.ad !== "kangal") { this.tasinan.delete("kuzu"); o.oyuncu.hareket = null; }
@@ -1373,6 +1426,236 @@ export class Oyun {
 
   /** Mors cevabı: usta ışıkla "K" sorar; oyuncu butona (E ya da düğme) basar, kendi programı LED'i yakar; LED'in yanma süreleri okunur */
   private mors: { asama: "usta" | "oyuncu" | "bitti"; okunan: string } | null = null;
+  /* ---------------- 2. perde: dünyada çalışan düzenekler ---------------- */
+  /** Kayıttaki programla dünyadaki düzeneği kurar; kurulamazsa oyuncuya söyleyip laboratuvarı açar */
+  private async duzenekKur(lab: "gar" | "degirmen" | "medrese", yer: string) {
+    const o = this.o; if (!o) return null;
+    const { DunyaDuzenegi } = await import("./lab/dunya");
+    const kur = () => DunyaDuzenegi.kur(labKaydiOku(o.programlar[lab]));
+    let d = kur();
+    if (!(d instanceof DunyaDuzenegi)) {
+      this.hud.bildir(`Düzeneğin çalışmıyor: ${d.hata} ${yer} düzelt.`, "uyari", 6000);
+      await this.eylem({ tur: "lab", lab });
+      d = kur();
+      if (!(d instanceof DunyaDuzenegi)) return null;
+    }
+    return d;
+  }
+  /** sahne kamerasını bir yere götürür; bitince oyun kamerası oradan devam eder */
+  private async uygulamaKamerasi(konum: THREE.Vector3, bak: THREE.Vector3) { await this.kameraGit(konum, bak, 1000, this.azHareket); }
+  private uygulamaBitti() {
+    const o = this.o; if (!o) return;
+    const kam = this.goruntu.kamera, p = o.oyuncu.kok.position;
+    this.sahneKamerasi = null;
+    this.kontrol.yaw = Math.atan2(kam.position.x - p.x, kam.position.z - p.z);
+  }
+  /** her karede çağrılır; true dönünce biter */
+  private kareKare(f: (dt: number, t: number) => boolean): Promise<void> {
+    let t = 0;
+    return new Promise((coz) => { this.isler.push((dt) => { t += dt * 1000; if (f(dt, t)) { coz(); return false; } return true; }); });
+  }
+
+  /** Sivas Garı: tren geçide yaklaşınca raydaki pedal (buton) basılır; oyuncunun programı bariyeri (servo) ve lambaları (LED) sürer */
+  private gecitCalisiyor = false;
+  private async gecitTreni() {
+    const o = this.o, b = this.aktif; if (!o || !(b instanceof VeriBolgesi) || b.ad !== "sivas-gar" || this.gecitCalisiyor) return;
+    const duzenek = await this.duzenekKur("gar", "Makasçının masasında"); if (!duzenek) return;
+    const tren = this.nesne("tren"); if (!tren) return;
+    const G = new THREE.Vector3(GECIT[0], 0, GECIT[1]), u = new THREE.Vector3(-0.87, 0, 0.492).normalize(), yol = new THREE.Vector3(0.492, 0, 0.87);
+    const kollar = ["bariyer-1", "bariyer-2"].flatMap((ad) => ["kol", "kol_bant"].map((k) => this.nesne(ad)?.getObjectByName(k))).filter((x): x is THREE.Object3D => !!x);
+    const lambalar = [["gecit-1a", "gecit-2a"], ["gecit-1b", "gecit-2b"]].map((l) => l.map((ad) => this.lambalar.get(ad)));
+    const durum = el("p", "mors-durum", {}, "Tren yaklaşıyor…"), panel = el("div", "mors", { role: "status", "aria-live": "polite" }, durum);
+    const L = 33, HIZ = 12;
+    let s = -95, v = HIZ, sonuc: "tamam" | "gec" | "lamba" | "kalkmadi" | null = null, fren = false, gecti = -1;
+    const degisim = [0, 0], son = [false, false]; let ikisi = 0;
+    this.gecitCalisiyor = true;
+    await this.kilitliyken(async () => {
+      this.kok.append(panel);
+      tren.visible = true;
+      try {
+        await this.uygulamaKamerasi(G.clone().addScaledVector(yol, -16).addScaledVector(u, -12).setY(b.yukseklik(G.x, G.z) + 5), G.clone().setY(b.yukseklik(G.x, G.z) + 1.5));
+        await this.kareKare((dt) => {
+          /* tren: fren yapınca geçidin önünde durur */
+          if (fren) v = Math.max(0, v - 9 * dt); 
+          s += v * dt;
+          const p = G.clone().addScaledVector(u, s);
+          tren.position.set(p.x, b.yukseklik(p.x, p.z) + 0.25, p.z); tren.rotation.y = Math.atan2(u.x, u.z);
+          const pedal = s > -32 && s - L < 6;
+          if (pedal && !fren && sonuc === null && gecti < 0) durum.textContent = "Pedal basıldı: bariyer iniyor, lambalar yanıp sönüyor…";
+          duzenek.buton(pedal); duzenek.ilerlet(dt * 1000);
+          const aci = duzenek.servo ?? 90;
+          for (const k of kollar) k.rotation.z = (aci * Math.PI) / 180;
+          const led = duzenek.ledler;
+          for (let i = 0; i < 2; i++) {
+            const y = (led[i] ?? 0) >= 0.4;
+            for (const l of lambalar[i]) l?.yak(led[i] ?? 0);
+            if (pedal && y !== son[i]) degisim[i]++;
+            son[i] = y;
+          }
+          if (pedal && son[0] && son[1]) ikisi += dt;
+          /* tren geçide 12 m kala bariyer inmiş olmalı */
+          if (!fren && sonuc === null && s > -12 && s < -11 && aci > 20) { fren = true; sonuc = "gec"; durum.textContent = "Bariyer inmedi! Makinist frene bastı."; }
+          if (fren && v === 0) return true;
+          if (s - L > 6 && gecti < 0) { gecti = 0; durum.textContent = "Tren geçti."; }
+          if (gecti >= 0) {
+            gecti += dt;
+            if (aci >= 70) { sonuc = sonuc ?? (degisim[0] >= 2 && degisim[1] >= 2 && ikisi < 0.4 ? "tamam" : "lamba"); return true; }
+            if (gecti > 3) { sonuc = sonuc ?? "kalkmadi"; return true; }
+          }
+          if (s > 160) return true;
+          return false;
+        });
+        if (sonuc === "tamam") {
+          durum.textContent = "Bariyer kalktı; yol açık!";
+          /* bekleyen köylüler karşıya geçer */
+          const yolcular = ["koylu-1", "koylu-2"].map((ad) => this.kisiler.get(ad)).filter((k): k is NonNullable<typeof k> => !!k);
+          await this.kareKare((dt, t) => {
+            for (const k of yolcular) { k.kok.position.addScaledVector(yol, dt * 1.3); k.kok.position.y = b.yukseklik(k.kok.position.x, k.kok.position.z); k.kok.rotation.y = Math.atan2(yol.x, yol.z); }
+            return t > 2600;
+          });
+        }
+      } finally {
+        panel.remove(); tren.visible = false; duzenek.buton(false);
+        for (const k of kollar) k.rotation.z = Math.PI / 2;
+        for (const l of lambalar.flat()) l?.yak(0);
+        this.uygulamaBitti();
+      }
+    });
+    this.gecitCalisiyor = false;
+    if (sonuc === "tamam") { this.olay({ tur: "uygulama-bitti", id: "gar" }); return; }
+    await this.eylem({ tur: "diyalog", id: sonuc === "gec" ? "gar-gec" : sonuc === "kalkmadi" ? "gar-kalkmadi" : "gar-lamba" });
+    await this.eylem({ tur: "lab", lab: "gar" });
+  }
+
+  /** Değirmen: oyuncu kanalın başındaki düğmeyi (potansiyometre) çevirir; programı kapağı (servo) açar, çark akan suya göre döner */
+  private async degirmenKanali() {
+    const o = this.o, b = this.aktif; if (!o || !(b instanceof VeriBolgesi) || b.ad !== "degirmen" || this.gecitCalisiyor) return;
+    const duzenek = await this.duzenekKur("degirmen", "Değirmencinin masasında"); if (!duzenek) return;
+    const degirmen = this.nesne("degirmen"); if (!degirmen) return;
+    const kapak = degirmen.getObjectByName("kapak"), cark = degirmen.getObjectByName("cark");
+    const kapakY = kapak?.position.y ?? 0;
+    const durum = el("p", "mors-durum", {}, "Düğmeyi çevir: çark ne yavaş ne hızlı dönsün."), cubuk = el("div", "aksam-cubuk", { "aria-hidden": "true" }, el("span"));
+    const surgu = el("input", "kapak-dugme", { type: "range", min: "0", max: "100", value: "0", "aria-label": "Kapağın düğmesi (potansiyometre)" }) as HTMLInputElement;
+    const vazgec = el("button", "ikinci-dugme", { type: "button" }, "Vazgeç");
+    const panel = el("div", "mors", { role: "status", "aria-live": "polite" }, durum, el("label", "kapak-etiket", {}, "Düğme", surgu), cubuk, vazgec);
+    let cik = false, kivam = 0, hizli = 0, oynadi = 0, enAz = 999, enCok = -1, sonuc: "tamam" | "donmuyor" | null = null;
+    surgu.addEventListener("input", () => { oynadi++; });
+    vazgec.addEventListener("click", () => { cik = true; });
+    duzenek.pot(0);
+    this.gecitCalisiyor = true;
+    await this.kilitliyken(async () => {
+      this.kok.append(panel);
+      try {
+        const m = degirmen.position, yan = new THREE.Vector3(Math.cos(degirmen.rotation.y), 0, -Math.sin(degirmen.rotation.y));
+        const on = new THREE.Vector3(Math.sin(degirmen.rotation.y), 0, Math.cos(degirmen.rotation.y));
+        await this.uygulamaKamerasi(m.clone().addScaledVector(yan, 6).addScaledVector(on, 11).setY(m.y + 4), m.clone().addScaledVector(yan, 4.5).setY(m.y + 2.4));
+        surgu.focus();
+        await this.kareKare((dt, t) => {
+          duzenek.pot(Number(surgu.value) / 100);
+          duzenek.ilerlet(dt * 1000);
+          const aci = duzenek.servo ?? 0;
+          if (kapak) kapak.position.y = kapakY + (aci / 180) * 0.6;
+          if (cark) cark.rotation.x += (aci / 180) * 4 * dt;
+          if (oynadi) { enAz = Math.min(enAz, aci); enCok = Math.max(enCok, aci); }
+          const iyi = aci >= 60 && aci <= 120;
+          kivam = iyi ? kivam + dt : 0;
+          (cubuk.firstElementChild as HTMLElement).style.width = `${Math.min(1, kivam / 2.5) * 100}%`;
+          if (aci > 150) { hizli += dt; if (hizli > 0.8) durum.textContent = "Su çok hızlı; çark zorlanıyor! Kapağı biraz kıs."; } else hizli = 0;
+          if (iyi) durum.textContent = "Tam kıvamında! Taşlar dönüyor…";
+          else if (aci < 30 && oynadi) durum.textContent = "Çark zor dönüyor; kapağı biraz daha aç.";
+          if (kivam >= 2.5 && oynadi) { sonuc = "tamam"; return true; }
+          /* düğme epeyce çevrildiği hâlde kapak kıpırdamıyorsa program düğmeyi izlemiyor */
+          if (oynadi > 6 && t > 6000 && enCok - enAz < 15) { sonuc = "donmuyor"; return true; }
+          return cik;
+        });
+        if (sonuc === "tamam") { durum.textContent = "Un öğütülüyor!"; await this.kareKare((dt, t) => { if (cark) cark.rotation.x += 2 * dt; return t > 1500; }); }
+      } finally { panel.remove(); this.uygulamaBitti(); }
+    });
+    this.gecitCalisiyor = false;
+    if (sonuc === "tamam") { this.olay({ tur: "uygulama-bitti", id: "degirmen" }); return; }
+    if (sonuc === "donmuyor") { await this.eylem({ tur: "diyalog", id: "degirmen-donmuyor" }); await this.eylem({ tur: "lab", lab: "degirmen" }); }
+  }
+
+  /** Gök Medrese: programın karıştırdığı renk panoya vurur; renk eksik çinilerden birine uyunca o çini o renge boyanır */
+  private ciniBoya(dolu: boolean[]) {
+    const renkler = [0x2bb5b0, 0x1f3f7a, 0xefeae0];
+    dolu.forEach((d, i) => this.nesne("cini-panosu")?.getObjectByName(`eksik_${i + 1}`)?.traverse((x) => {
+      const m = x as THREE.Mesh; if (!m.isMesh) return;
+      const mat = m.material as THREE.MeshStandardMaterial; mat.color.set(d ? renkler[i] : 0x3a3430); mat.emissive.set(d ? renkler[i] : 0x000000); mat.emissiveIntensity = d ? 0.25 : 0;
+    }));
+  }
+  private async ciniPanosu() {
+    const o = this.o, b = this.aktif; if (!o || !(b instanceof VeriBolgesi) || b.ad !== "sivas-merkez" || this.gecitCalisiyor) return;
+    const duzenek = await this.duzenekKur("medrese", "Atölyenin masasında"); if (!duzenek) return;
+    const pano = this.nesne("cini-panosu"); if (!pano) return;
+    const HEDEF: [number, number, number][] = [[0.1, 1, 0.92], [0.1, 0.18, 1], [1, 1, 1]];
+    const dolu = [false, false, false], sure = [0, 0, 0];
+    const isik = new THREE.PointLight(0xffffff, 0, 6, 1.6); isik.position.copy(pano.position).add(new THREE.Vector3(Math.sin(pano.rotation.y) * 1.2, 1.6, Math.cos(pano.rotation.y) * 1.2)); b.sahne.add(isik);
+    const durum = el("p", "mors-durum", {}, "Işık panoda…"), panel = el("div", "mors", { role: "status", "aria-live": "polite" }, durum);
+    let sonuc = false;
+    this.gecitCalisiyor = true;
+    this.ciniBoya(dolu);
+    await this.kilitliyken(async () => {
+      this.kok.append(panel);
+      try {
+        const on = new THREE.Vector3(Math.sin(pano.rotation.y), 0, Math.cos(pano.rotation.y));
+        const yan = new THREE.Vector3(Math.cos(pano.rotation.y), 0, -Math.sin(pano.rotation.y));
+        await this.uygulamaKamerasi(pano.position.clone().addScaledVector(on, 3.4).addScaledVector(yan, -2.6).setY(pano.position.y + 2.2), pano.position.clone().setY(pano.position.y + 1.5));
+        await this.kareKare((dt, t) => {
+          duzenek.ilerlet(dt * 1000);
+          const r = duzenek.rgb ?? [0, 0, 0], en = Math.max(...r);
+          isik.color.setRGB(en ? r[0] / en : 0, en ? r[1] / en : 0, en ? r[2] / en : 0); isik.intensity = 3 * en;
+          const oran = r.map((x) => (en > 0 ? x / en : 0));
+          HEDEF.forEach((h, i) => {
+            const uyar = en >= 0.35 && Math.hypot(oran[0] - h[0], oran[1] - h[1], oran[2] - h[2]) <= 0.28;
+            sure[i] = uyar ? sure[i] + dt : 0;
+            if (!dolu[i] && sure[i] > 0.5) { dolu[i] = true; this.ciniBoya(dolu); durum.textContent = `${["Firuze", "Lacivert", "Beyaz"][i]} tuttu!`; }
+          });
+          if (dolu.every(Boolean)) { sonuc = true; return t > 600; }
+          return t > 15000;
+        });
+      } finally { panel.remove(); b.sahne.remove(isik); this.uygulamaBitti(); }
+    });
+    this.gecitCalisiyor = false;
+    if (sonuc) { this.olay({ tur: "uygulama-bitti", id: "medrese" }); return; }
+    this.ciniBoya([false, false, false]);
+    await this.eylem({ tur: "diyalog", id: "medrese-eksik" });
+    await this.eylem({ tur: "lab", lab: "medrese" });
+  }
+
+  /** Kongre Binası: oyuncunun mBot programı meydandaki müze katı planında rehber robotu sürer */
+  private rehberMbot: THREE.Object3D | null = null;
+  private async rehberRobot() {
+    const o = this.o, b = this.aktif; if (!o || !(b instanceof VeriBolgesi) || b.ad !== "sivas-merkez" || this.gecitCalisiyor) return;
+    const [{ calistir, MUZE_PISTI }, { kodKontrolcusu }, { mbot }] = await Promise.all([import("./lab/cizgi"), import("./lab/mbot/mbot"), import("@sra/sahne/mbot")]);
+    const kod = labKaydiOku(o.programlar.kongre)?.kod?.kod ?? "";
+    let iz;
+    try { iz = calistir(MUZE_PISTI, kodKontrolcusu(kod), 30); }
+    catch (h) { this.hud.bildir("Rehber robotun programı çalışmıyor: " + (h instanceof Error ? h.message : String(h)), "uyari", 6000); await this.eylem({ tur: "lab", lab: "kongre" }); return; }
+    if (!this.rehberMbot) { const m = mbot(); m.kok.scale.setScalar(0.001 * (17 * ROTA.olcek / 0.17)); this.rehberMbot = m.kok; }
+    const robot = this.rehberMbot; b.sahne.add(robot);
+    const k = ROTA.olcek, koy = (d: { x: number; y: number; a: number }) => { const x = ROTA.bas[0] + d.x * k, z = ROTA.bas[1] - d.y * k; robot.position.set(x, b.yukseklik(x, z) + 0.08, z); robot.rotation.y = d.a; };
+    const durum = el("p", "mors-durum", {}, "Rehber robot yola çıktı…"), panel = el("div", "mors", { role: "status", "aria-live": "polite" }, durum);
+    this.gecitCalisiyor = true;
+    koy(iz.iz[0]);
+    await this.kilitliyken(async () => {
+      this.kok.append(panel);
+      try {
+        const orta = new THREE.Vector3(ROTA.bas[0] + 70 * k, 0, ROTA.bas[1] - 30 * k);
+        await this.uygulamaKamerasi(orta.clone().add(new THREE.Vector3(-6, 0, 12)).setY(b.yukseklik(orta.x, orta.z) + 9), orta.clone().setY(b.yukseklik(orta.x, orta.z)));
+        const toplam = iz.iz.length;
+        await this.kareKare((_dt, t) => { const i = Math.min(toplam - 1, Math.floor(t / 40)); koy(iz.iz[i]); return i >= toplam - 1 && t > toplam * 40 + 600; });
+        durum.textContent = iz.sonuc === "tamam" ? "Robot kongre salonunun kapısına vardı!" : iz.sonuc === "cikti" ? "Robot duvara değdi." : "Robot kapıya varamadı.";
+        await this.kareKare((_dt, t) => t > 1200);
+      } finally { panel.remove(); this.uygulamaBitti(); }
+    });
+    this.gecitCalisiyor = false;
+    if (iz.sonuc === "tamam") { this.olay({ tur: "uygulama-bitti", id: "kongre" }); return; }
+    b.sahne.remove(robot);
+    await this.eylem({ tur: "diyalog", id: "kongre-cikti" });
+    await this.eylem({ tur: "lab", lab: "kongre" });
+  }
+
   private async morsCevabi() {
     const o = this.o; if (!o || this.mors) return;
     const { DunyaDuzenegi } = await import("./lab/dunya");
@@ -1495,8 +1778,9 @@ export class Oyun {
     const a = o.motor.adim!;
     if (!o.programlar.cizgi && o.motor.adimDurumu("istasyon") === "bitti") o.programlar.cizgi = { kod: { kip: "metin", bloklar: null, kod: LABLAR.cizgi.cozum } };
     /* geliştirici atlaması: geçilen laboratuvarların örnek çözümü dünyadaki düzeneklerde çalışsın */
-    for (const [lab, adimId] of [["fener", "cadir"], ["mors", "mors-lab"], ["iskele", "iskele-lab"]] as const)
+    for (const [lab, adimId] of [["fener", "cadir"], ["mors", "mors-lab"], ["iskele", "iskele-lab"], ["gar", "gar-lab"], ["degirmen", "degirmen-lab"], ["medrese", "medrese-lab"]] as const)
       if (!o.programlar[lab] && o.motor.adimDurumu(adimId) === "bitti") o.programlar[lab] = { kod: { kip: "metin", bloklar: null, kod: LABLAR[lab].cozum }, devre: structuredClone(LABLAR[lab].ornekDevre) };
+    if (!o.programlar.kongre && o.motor.adimDurumu("kongre-lab") === "bitti") o.programlar.kongre = { kod: { kip: "metin", bloklar: null, kod: LABLAR.kongre.cozum } };
     if (this.aktif instanceof VeriBolgesi) this.aktif.gece = a.ortam?.gece ?? this.aktif.gece;
     this.gorunumuGuncelle();
     o.kopek.sahnede = false;

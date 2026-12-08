@@ -3,8 +3,8 @@ import type { Gorev } from "../../gorev/tipler";
 export const KAR_YOLU: Gorev = {
   id: "kar-yolu",
   etiket: "2. Bölüm",
-  ad: "Kar yolu",
-  ozet: "Havanın sıcaklığını ölç, Hafik Gölü'nde kendiliğinden yanan bir fener kur, Divriği kapısından yaylaya çık ve büyük mBot'a çizgi izlemeyi öğret.",
+  ad: "Kulübe ve göl",
+  ozet: "Havanın sıcaklığını ölç ve Hafik Gölü'nde kendiliğinden yanan bir fener kur.",
   adimlar: [
     {
       id: "kulube", bolge: "kizilirmak",
@@ -66,18 +66,21 @@ export const KAR_YOLU: Gorev = {
       odulKarti: { baslik: "Fener kendiliğinden yandı!", metin: "Programın gölün gerçek akşamında çalıştı: hava kararınca LED yandı." },
       ortam: { gece: 0.3 },
       atlama: { bolge: "hafik", giris: "masa-onu" }
-    },
-    {
-      id: "kapi", bolge: "hafik",
-      hedef: "Divriği kapısından yaylaya geç",
-      aciklama: "Kapı gölün güneybatısındaki tepede; Divriği Ulu Camii'nin taş kapısına benziyor.",
-      isaret: { yer: "kapi", yukseklik: 9 },
-      etkilesim: { yer: "kapi", yazi: "Divriği kapısından geç", eylemler: [{ tur: "bolgeGec", bolge: "yayla", giris: "kapi" }, { tur: "sahne", id: "yayla-varis" }] },
-      bitis: { tur: "bolge", bolge: "yayla" },
-      oduller: [{ tur: "kart", id: "divrigi-ulu-camii" }],
-      ortam: { gece: 0.85 },
-      atlama: { bolge: "hafik", giris: "kapi" }
-    },
+    }
+  ],
+  bitisKarti: {
+    baslik: "Göl feneri yanıyor!",
+    metin: "Kulübede havanın sıcaklığını ölçtün, Hafik Gölü'nde kendiliğinden yanan bir fener kurdun.",
+    siradaki: "Dolmuşla Sivas'a git; şehirde ustalar yardım bekliyor."
+  }
+};
+
+export const YAYLA: Gorev = {
+  id: "yayla",
+  etiket: "4. Bölüm",
+  ad: "Kar yolu",
+  ozet: "Maden istasyonunda büyük mBot'a çizgi izlemeyi öğret, karla kapanmış eski izden madene git.",
+  adimlar: [
     {
       id: "istasyon", bolge: "yayla",
       hedef: "İstasyondaki masada mBot'a çizgi izlemeyi öğret",

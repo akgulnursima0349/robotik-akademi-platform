@@ -29,8 +29,14 @@ export function kosulSaglandi(k: Kosul, o: OyunOlayi): boolean {
   }
 }
 
+/** hikâyeden çıkarılan adımlar: eski kayıt bu adımdaysa yerine geçen adımdan devam eder */
+export const TASINAN_ADIMLAR: Record<string, string> = { kapi: "sivas-yol" };
+
 export class GorevMotoru {
   constructor(readonly gorevler: Gorev[], public durum: GorevDurumu) {
+    /* eski kayıt: adım başka bir göreve taşındıysa (bölümler bölündü) adımın yeni görevi kullanılır */
+    if (!durum.bitti && TASINAN_ADIMLAR[durum.adim] && !this.bul(durum.gorev, durum.adim)) durum.adim = TASINAN_ADIMLAR[durum.adim];
+    if (!durum.bitti && !this.bul(durum.gorev, durum.adim)) { const g = gorevler.find((x) => x.adimlar.some((a) => a.id === durum.adim)); if (g) durum.gorev = g.id; }
     if (!this.bul(durum.gorev, durum.adim) && !durum.bitti) throw new Error(`Bilinmeyen görev adımı: ${durum.gorev}/${durum.adim}`);
   }
   static baslangic(gorevler: Gorev[]): GorevDurumu {

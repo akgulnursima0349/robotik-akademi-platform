@@ -334,6 +334,78 @@ export const SAHNELER: Record<string, Sahne> = {
     ]
   },
 
+  /* 2. perde: Hafik'te dolmuşa biniş; Sivas merkezden Divriği trenine */
+  "hafik-dolmus": {
+    id: "hafik-dolmus",
+    yedek: "Sivas dolmuşu durağa yanaştı; Karabaş'la birlikte bindin.",
+    adimlar: [
+      { t: "gorunur", ad: "minibus", acik: true },
+      { t: "kamera", konum: yer(60, 112, 2.4), bak: yer(80, 128, 1.2), sure: 0 },
+      { t: "sur", nesne: "minibus", yol: [yer(88, 132.5), yer(78.5, 126), yer(68.5, 120)], hiz: 9, yavasla: true },
+      { t: "birlikte", adimlar: [kapiAc(), { t: "kamera", konum: minibus("kam_yan"), bak: minibus("kapi_onu", [0, 1.1, 0]), sure: 1000 },
+        { t: "yuru", kim: "oyuncu", hedef: minibus("kapi_onu", [0.5, 0, 0.6]), hiz: 2.4 }, { t: "yuru", kim: "karabas", hedef: minibus("kapi_onu", [1.1, 0, 1.2]), hiz: 3.2 }] },
+      { t: "birlikte", adimlar: [{ t: "yuru", kim: "karabas", hedef: minibus("ic"), hiz: 3.6 }, { t: "yuru", kim: "oyuncu", hedef: minibus("ic"), hiz: 2.6 }] },
+      { t: "gorunur", ad: "oyuncu", acik: false },
+      { t: "gorunur", ad: "karabas", acik: false },
+      kapiKapa(),
+      { t: "kamera", konum: yer(76, 130, 3), bak: yer(50, 104, 1.5), sure: 700 },
+      { t: "birlikte", adimlar: [{ t: "sur", nesne: "minibus", yol: [yer(68.5, 120), yer(60, 111), yer(42, 97)], hiz: 8 }, { t: "karart", acik: false, sure: 2600 }] }
+    ]
+  },
+  "divrigi-binis": {
+    id: "divrigi-binis",
+    yedek: "Divriği treni Sivas Garı'ndan kalkar; Kangal'ın yakınından geçip Divriği'ye gider.",
+    adimlar: [
+      { t: "kamera", konum: yer(-27, -50, 3.5), bak: yer(-24, -44, 1.5), sure: 0 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(-25, -46, 30), bak: yer(-160, 60, 0), sure: 4800 },
+        { t: "altyazi", metin: "Divriği treni Sivas Garı'ndan kalkar. Kangal'ın yakınından geçip Divriği'ye kadar gider.", sure: 5000 }
+      ] },
+      { t: "karart", acik: false, sure: 1000 }
+    ]
+  },
+
+  /* 2. perde: Sivas'a varışlar (bilgi alt yazısıyla kısa bir bakış) */
+  "gar-varis": {
+    id: "gar-varis",
+    yedek: "Sivas Garı 1930'da açıldı; taş binası 1934'te tamamlandı.",
+    adimlar: [
+      { t: "kamera", konum: yer(-6, -44, 16), bak: yer(28, 6, 5), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(8, -24, 4.5), bak: yer(28, 6, 5), sure: 4600 },
+        { t: "altyazi", metin: "Sivas Garı 1930'da açıldı; taş binası 1934'te tamamlandı. Ankara'dan Kars'a giden demiryolu buradan geçer.", sure: 5000 }
+      ] },
+      { t: "kamera", konum: yer(10, -24, 3), bak: yer(16, -14, 1.4), sure: 1400 }
+    ]
+  },
+  "degirmen-varis": {
+    id: "degirmen-varis",
+    yedek: "Mısmılırmak çayı az ileride Kızılırmak'a dökülür; kıyısında eski bir su değirmeni var.",
+    adimlar: [
+      { t: "kamera", konum: yer(-12, 40, 9), bak: yer(-38, 9, 3), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(-24, 26, 4), bak: yer(-36, 8, 2.5), sure: 4200 },
+        { t: "altyazi", metin: "Mısmılırmak çayı az ileride Kızılırmak'a dökülür. Kıyısında eski bir su değirmeni var.", sure: 4600 }
+      ] },
+      { t: "kamera", konum: yer(-8, 58, 3), bak: yer(-12, 48, 1.4), sure: 1400 }
+    ]
+  },
+  "medrese-varis": {
+    id: "medrese-varis",
+    yedek: "Gök Medrese 1271'de yapıldı; ikiz minareleri ve firuze çinileriyle Sivas'ın simgelerinden biridir.",
+    adimlar: [
+      { t: "kamera", konum: yer(14, 140, 5), bak: yer(48, 118, 24), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(20, 130, 3.5), bak: yer(48, 118, 9), sure: 4400 },
+        { t: "altyazi", metin: "Gök Medrese 1271'de yapıldı. İkiz minareleri ve firuze çinileriyle Sivas'ın simgelerinden biri.", sure: 4800 }
+      ] },
+      { t: "kamera", konum: yer(24, 134, 3), bak: yer(30, 126, 1.4), sure: 1400 }
+    ]
+  },
+
   /* 16. mBot'a biniş: kahraman mBot'un yanına yürür, Karabaş arkasına zıplar */
   "mbot-binis": {
     id: "mbot-binis",

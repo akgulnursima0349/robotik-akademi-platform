@@ -20,7 +20,7 @@ export const GAR: LabTanimi = {
         {
           type: "controls_if",
           inputs: {
-            IF0: { block: { type: "logic_compare", fields: { OP: "EQ" }, inputs: { A: { block: { type: "ard_dijital_oku", fields: { PIN: "2" } } }, B: { block: { type: "ard_seviye", fields: { SEVIYE: "LOW" } } } } } },
+            IF0: { block: { type: "logic_compare", fields: { OP: "EQ" }, inputs: { A: { block: { type: "ard_dijital_oku", fields: { PIN: "2" } } }, B: { block: { type: "ard_seviye", fields: { DEGER: "LOW" } } } } } },
             DO0: { block: { type: "ard_servo_yaz", fields: { PIN: "9" }, inputs: { ACI: sayi(0) } } }
           }
         }

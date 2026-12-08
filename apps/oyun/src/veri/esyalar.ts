@@ -13,7 +13,11 @@ export const PARCALAR: ParcaTanimi[] = [
   { id: "led-sari", ad: "Sarı LED", tur: "bilesen", aciklama: "Sarı ışık yayan diyot. Uzun bacağı artı, kısa bacağı eksi.", robotaTakilir: false },
   { id: "dht11", ad: "DHT11 sıcaklık ve nem sensörü", tur: "sensor", aciklama: "Sıcaklığı (0–50 °C) ve nemi ölçer. Bacakları DATA, VCC, GND.", robotaTakilir: false },
   { id: "cizgi-sensoru", ad: "Çizgi izleme sensörü", tur: "sensor", aciklama: "İki göz: altındaki zeminin siyah mı beyaz mı olduğunu görür.", robotaTakilir: true },
-  { id: "mbot", ad: "mBot", tur: "robot", aciklama: "İki motorlu eğitim robotu. Sumo turnuvasında senin robotun olacak.", robotaTakilir: true }
+  { id: "mbot", ad: "mBot", tur: "robot", aciklama: "İki motorlu eğitim robotu. Sumo turnuvasında senin robotun olacak.", robotaTakilir: true },
+  { id: "servo", ad: "Servo motor (SG90)", tur: "bilesen", aciklama: "Kolu 0 ile 180 derece arasında istenen açıya döner. Turuncu sinyal, kırmızı 5V, kahverengi GND.", robotaTakilir: true },
+  { id: "potansiyometre", ad: "Potansiyometre (10 kΩ)", tur: "bilesen", aciklama: "Çevrilen düğme. Orta bacağı 0 ile 5 V arası bir gerilim verir; analogRead ile okunur.", robotaTakilir: false },
+  { id: "rgb-led", ad: "RGB LED", tur: "bilesen", aciklama: "Tek kubbede kırmızı, yeşil ve mavi LED. analogWrite ile karıştırılınca binlerce renk verir.", robotaTakilir: true },
+  { id: "tekerlek", ad: "Tekerlek takımı", tur: "robot", aciklama: "mBot için yedek tekerlekler ve lastikler. Sumo robotunda tutunmayı artırır.", robotaTakilir: true }
 ];
 
 export const AKSESUARLAR: AksesuarTanimi[] = [
@@ -50,9 +54,39 @@ export const KARTLAR: KartTanimi[] = [
     kaynak: "https://kureansiklopedi.com/detay/hafik-golu-5d8f6"
   },
   {
-    id: "divrigi-ulu-camii", ad: "Divriği Ulu Camii ve Darüşşifası", bolge: "Divriği kapısı",
+    id: "divrigi-ulu-camii", ad: "Divriği Ulu Camii ve Darüşşifası", bolge: "Divriği",
     metin: "Mengücekli Ahmet Şah ve eşi Turan Melek 1228'de yaptırdı; mimarı Ahlatlı Hürrem Şah'tır. Taş kapılarındaki işçilikle 1985'te UNESCO Dünya Mirası Listesi'ne Türkiye'den giren ilk eser oldu.",
     kaynak: "https://whc.unesco.org/en/list/358"
+  },
+  {
+    id: "sivas-gari", ad: "Sivas Garı", bolge: "Sivas Garı",
+    metin: "1930'da açıldı; taş binası 1934'te tamamlandı. Ankara–Kars demiryolunun üstündedir. Bugün Ankara'ya hızlı tren, Divriği'ye bölgesel tren buradan kalkar.",
+    kaynak: "https://en.wikipedia.org/wiki/Sivas_railway_station"
+  },
+  {
+    id: "degirmen", ad: "Su değirmenleri", bolge: "Mısmılırmak",
+    metin: "Akan su ahşap bir çarkı, çark da iki büyük taşı döndürür; buğday taşların arasında un olur. Sivas'ın köylerinde yüz elli yıllık su değirmenleri hâlâ çalışıyor; Hafik'in Şahin köyündeki gibi.",
+    kaynak: "https://www.iscihaber.net/gundem/150-yillik-degirmende-geleneksel-uretim/11402"
+  },
+  {
+    id: "gok-medrese", ad: "Gök Medrese", bolge: "Sivas merkez",
+    metin: "1271'de Anadolu Selçuklu veziri Sahip Ata Fahreddin Ali yaptırdı; asıl adı Sahibiye Medresesi'dir. \"Gök\" adını firuze renkli çinilerinden alır. Taç kapısının iki yanında yivli tuğla minareler yükselir.",
+    kaynak: "https://islamansiklopedisi.org.tr/gokmedrese--sivas"
+  },
+  {
+    id: "kongre-binasi", ad: "Kongre Binası", bolge: "Sivas merkez",
+    metin: "1892'de lise (idadi) olarak yapıldı. 4–11 Eylül 1919'da Sivas Kongresi bu binada toplandı. 1990'dan beri Atatürk Kongre ve Etnografya Müzesi olarak ziyaret ediliyor.",
+    kaynak: "https://ktb.gov.tr/EN-103987/sivas---congress-hall-ataturk-and-ethnographical-museum.html"
+  },
+  {
+    id: "demiryolu", ad: "Sivas–Erzurum demiryolu", bolge: "Sivas Garı",
+    metin: "Sivas–Erzurum hattının yapımına Cumhuriyet'in onuncu yılında, 29 Ekim 1933'te başlandı; hattın tamamı 16 Ağustos 1937'de işletmeye açıldı. Divriği treni bugün de bu hattan gider.",
+    kaynak: "https://www.sozcu.com.tr/cumhuriyetin-garlari-hala-yolcu-agirliyor-wp7844878"
+  },
+  {
+    id: "cifte-minareli", ad: "Çifte Minareli Medrese", bolge: "Sivas merkez",
+    metin: "Gök Medrese'yle aynı yıl, 1271'de yapıldı; İlhanlı veziri Şemseddin Cüveyni yaptırdı. İkisi aynı yıllarda, birbirine yakın yükseldi; iki devlet adamının yarışı olarak anlatılır.",
+    kaynak: "https://www.archnet.org/sites/2083"
   },
   {
     id: "divrigi-madeni", ad: "Divriği demir madeni", bolge: "Karlı yayla",

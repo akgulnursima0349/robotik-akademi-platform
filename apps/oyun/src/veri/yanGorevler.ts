@@ -26,5 +26,17 @@ export const YAN_GOREVLER: YanGorev[] = [
     asamalar: [{ yer: "durbun", yazi: "Dürbünle höyüğe bak", eylemler: [{ tur: "sahne", id: "durbun" }] }],
     oduller: [{ tur: "kart", id: "hafik-golu" }],
     odulKarti: { baslik: "Pılır Höyük", metin: "Gölün kıyısındaki eski yerleşimi gördün. Hafik Gölü'nün kartı çantanda." }
+  },
+  {
+    id: "tren-saati", bolge: "sivas-gar", ad: "Tren saatleri", aciklama: "Garın önündeki panoda Divriği treninin saatleri yazıyor.", acilis: "makasci",
+    asamalar: [{ yer: "tabela", yazi: "Tren saatleri panosunu oku", eylemler: [{ tur: "sinav", id: "tren-saati" }] }],
+    oduller: [{ tur: "kart", id: "demiryolu" }],
+    odulKarti: { baslik: "Saatleri doğru okudun!", metin: "Makasçı Ahmet Usta sana Sivas–Erzurum demiryolunun kartını verdi." }
+  },
+  {
+    id: "simetri", bolge: "sivas-merkez", ad: "Yıldızın simetrisi", aciklama: "Medresenin önündeki taşta sekiz köşeli bir yıldız oyulmuş.", acilis: "cini-ustasi",
+    asamalar: [{ yer: "simetri", yazi: "Yıldızın simetrisini bul", eylemler: [{ tur: "sinav", id: "simetri" }] }],
+    oduller: [{ tur: "kart", id: "cifte-minareli" }],
+    odulKarti: { baslik: "Simetriyi buldun!", metin: "Zehra Hanım sana Gök Medrese'nin komşusu Çifte Minareli Medrese'nin kartını verdi." }
   }
 ];

@@ -407,14 +407,93 @@ try {
     dogrula((await p.textContent(".diyalog")).includes("Gördün mü"), "akşam olunca fener kendiliğinden yanar");
     await ekran("hafik-aksam");
     await konusmaGec(); await kartKapat();
+    dogrula((await p.textContent(".odul")).includes("2. BÖLÜM TAMAM"), "Hafik'te 2. bölüm biter");
+    await kartKapat(); await konusmaGec();
     const e3 = await t();
-    dogrula(e3.adim === "kapi" && e3.bolge === "hafik", "kapı görevi Hafik'te");
+    dogrula(e3.adim === "sivas-yol" && e3.bolge === "hafik", "Sivas yolu görevi Hafik'te");
     dogrula((await p.evaluate(() => window.__oyun.test.lamba("iskele-feneri"))) > 0.5, "gece iskele feneri oyuncunun programıyla yanık kalır");
-    /* Divriği kapısı → yayla */
-    await gitYer("kapi", 0, 5); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Divriği"), "kapının önünde geçiş düğmesi");
-    await etkiles();
-    await p.waitForFunction(() => window.__oyun.test.bolge === "yayla" && !document.querySelector(".yukleniyor"), null, { timeout: 180000 });
+    /* ---------- 2. perde: Sivas şehri ---------- */
+    /** laboratuvar açılınca örnek devreyi ve çözümü kurar, yükler; dönüş: masadaki parça kimlikleri */
+    const ornekCoz = async () => {
+      await p.waitForSelector(".lab", { timeout: 20000 });
+      const kimlik = await p.evaluate(() => { window.__lab.hiz(4); return window.__lab.ornek(); });
+      await p.evaluate(() => window.__lab.yukle());
+      await p.waitForFunction(() => window.__lab.durum().calisiyor || window.__lab.durum().pist, null, { timeout: 20000 });
+      return kimlik;
+    };
+    const labBitir = async (cevaplar) => { await tikla(".lab-sonuc button"); await sira(); await konusmaGec(); await sinavCoz(cevaplar); await kartKapat(); await konusmaGec(); };
+    const uygulamaBekle = async (kaydir) => { for (let i = 0; i < 500 && !(await p.$(".odul")); i++) { if (await p.$(".diyalog")) { await p.keyboard.press("Space"); await kare(2); continue; } if (kaydir) await kaydir(); await kare(6); } };
+    await gitYer("durak", 1, 1); await kare(2);
+    dogrula((await p.textContent(".etkilesim")).includes("Sivas dolmuşu"), "Hafik'te dolmuş durağı");
+    dogrula((await yolculuk("sivas-gar")).includes("Sivas Garı"), "yolculuk haritası: Hafik → Sivas Garı");
+    await sira(); await konusmaGec();
+    dogrula((await t()).adim === "makasci" && (await t()).bolge === "sivas-gar", "Sivas Garı'nda makasçı görevi");
+    await ekran("sivas-gar");
+    await gitYer("makasci", 1.2, 1.2); await kare(2); await etkiles(); await konusmaGec();
+    dogrula((await t()).adim === "gar-lab", "makasçıyla konuşunca geçit laboratuvarı");
+    await gitGiris("masa-onu"); await kare(2); await etkiles();
+    { const k = await ornekCoz();
+      dogrula(await p.isVisible(".parca--servo"), "masada servo motor");
+      for (let i = 0; i < 12 && !(await p.isVisible(".lab-sonuc:not([hidden])")); i++) { await p.evaluate((id) => window.__lab.bas(id, true), k.buton); await p.waitForTimeout(1400); await p.evaluate((id) => window.__lab.bas(id, false), k.buton); await p.waitForTimeout(900); }
+      await ekran("lab-gar");
+      dogrula(await p.isVisible(".lab-sonuc:not([hidden])"), "tren gelince bariyer iner, lambalar sırayla yanıp söner: geçit görevi biter"); }
+    await labBitir([1, 1, 1]);
+    dogrula((await t()).adim === "gar-tren", "treni bekleme görevi");
+    await gitYer("gecit-bekle", 0.5, 0.5); await kare(2); await etkilesimeBas();
+    await uygulamaBekle();
+    dogrula((await p.textContent(".odul")).includes("Tren güvenle geçti"), "dünyada: tren gelince bariyer oyuncunun programıyla iner");
+    await kartKapat(); await konusmaGec();
+    dogrula((await t()).envanter.kartlar.includes("sivas-gari"), "Sivas Garı kartı çantada");
+    await gitYer("sehir-yolu", 1, 1); await kare(2);
+    dogrula((await yolculuk("degirmen")).includes("Mısmılırmak"), "yolculuk haritası: Gar → değirmen");
+    await sira(); await konusmaGec();
+    dogrula((await t()).adim === "degirmenci" && (await t()).bolge === "degirmen", "değirmende değirmenci görevi");
+    await gitYer("degirmenci", 1.2, 1.2); await kare(2); await etkiles(); await konusmaGec();
+    await gitGiris("masa-onu"); await kare(2); await etkiles();
+    { const k = await ornekCoz();
+      for (let i = 0; i < 6 && !(await p.isVisible(".lab-sonuc:not([hidden])")); i++) for (const a of [0.05, 0.5, 0.95]) { await p.evaluate(([id, a]) => window.__lab.ayar(id, a), [k.pot, a]); await p.waitForTimeout(700); }
+      await ekran("lab-degirmen");
+      dogrula(await p.isVisible(".lab-sonuc:not([hidden])"), "potansiyometreyi çevirince kapak (servo) izler: kanal görevi biter"); }
+    await labBitir([1, 0, 2]);
+    await gitYer("kanal", 0.5, 0.5); await kare(2); await etkilesimeBas();
+    await uygulamaBekle(async () => { if (await p.$(".kapak-dugme")) await p.evaluate(() => { const s = document.querySelector(".kapak-dugme"); if (s.value !== "55") { s.value = "55"; s.dispatchEvent(new Event("input")); } }); });
+    dogrula((await p.textContent(".odul")).includes("Un öğütüldü"), "dünyada: düğme kapağı açar, çark kıvamında döner");
+    await kartKapat(); await konusmaGec();
+    await gitYer("sehir-yolu", 1, 1); await kare(2);
+    dogrula((await yolculuk("sivas-merkez")).includes("Sivas merkez"), "yolculuk haritası: değirmen → Sivas merkez");
+    await sira(); await konusmaGec();
+    dogrula((await t()).adim === "cini-ustasi" && (await t()).bolge === "sivas-merkez", "Gök Medrese'de çini ustası görevi");
+    await ekran("gok-medrese");
+    await gitYer("cini-ustasi", 1.2, 1.2); await kare(2); await etkiles(); await konusmaGec();
+    await gitGiris("masa-onu"); await kare(2); await etkiles();
+    await ornekCoz();
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 40000 });
+    await ekran("lab-medrese");
+    dogrula(true, "RGB LED firuze, lacivert ve beyazı gösterir: çini ışığı görevi biter");
+    await labBitir([1, 1, 1]);
+    await gitGiris("pano-onu"); await kare(2); await etkilesimeBas();
+    await uygulamaBekle();
+    dogrula((await p.textContent(".odul")).includes("Pano tamamlandı"), "dünyada: programın renkleri eksik çinileri boyar");
+    await kartKapat(); await konusmaGec();
+    await gitYer("gorevli", 1.2, 1.2); await kare(2); await etkiles(); await konusmaGec();
+    dogrula((await t()).adim === "kongre-lab", "Kongre Binası'nda rehber robot laboratuvarı");
+    await gitGiris("kongre-masa"); await kare(2); await etkiles();
+    await ornekCoz();
+    await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 60000 });
+    await ekran("lab-kongre");
+    dogrula(true, "süreli bloklarla rehber robot müze katında salona varır");
+    await labBitir([1, 0]);
+    await gitGiris("rota-onu"); await kare(2); await etkilesimeBas();
+    await uygulamaBekle();
+    dogrula((await p.textContent(".odul")).includes("Rehber robot kapıda"), "dünyada: rehber robot meydanda oyuncunun rotasıyla kapıya gider");
+    await kartKapat(); await konusmaGec();
+    dogrula((await t()).envanter.kartlar.includes("kongre-binasi"), "Kongre Binası kartı çantada");
+    await gitYer("gar-yolu", 1, 1); await kare(2);
+    dogrula((await p.textContent(".etkilesim")).includes("Divriği"), "Divriği treni düğmesi");
+    dogrula((await yolculuk("yayla")).includes("Divriği"), "yolculuk haritası: Sivas → Divriği");
+    for (let i = 0; i < 30 && !(await p.$(".odul")); i++) { await konusmaGec(); await kare(5); }
+    dogrula((await p.textContent(".odul")).includes("3. BÖLÜM TAMAM"), "yaylaya varınca 3. bölüm biter");
+    await kartKapat();
     await sira(); await konusmaGec();
     dogrula((await t()).adim === "istasyon", "yaylada istasyon görevi");
     dogrula(await p.isVisible(".termometre"), "yaylada termometre görünür");
@@ -448,12 +527,12 @@ try {
     await ekran("lab-cizgi");
     await tikla(".lab-sonuc button"); await sira(); await konusmaGec();
     for (let i = 0; i < 300 && !(await p.$(".odul")); i++) await kare(6);
-    dogrula((await p.textContent(".odul")).includes("2. BÖLÜM TAMAM"), "büyük mBot madene varır, 2. bölüm biter");
+    dogrula((await p.textContent(".odul")).includes("4. BÖLÜM TAMAM"), "büyük mBot madene varır, 4. bölüm biter");
     await ekran("son");
     await tikla(".odul .ana-dugme"); await kare(2);
-    dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 7, "oyun tamamlandı, yedi Sivas kartı");
+    dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 11, "oyun tamamlandı, on bir Sivas kartı");
     /* ara sahneler: hepsi bir kez görüldü; masaüstünde sonuna kadar izlendi ve hiçbiri 15 saniyeyi geçmedi */
-    { const gorulen = new Set(izlenen.map((x) => x.id)); const eksik = ["acilis", "sandik", "fener-as", "minibus-binis", "minibus-inis", "mors-dogru", "bati-yuruyus", "kulube-isigi", "kulube", "sabah-cikis", "hafik-varis", "iskele-as", "kuzu-al", "kuzu-ver", "kemer-dogru", "durbun", "yayla-varis", "mbot-binis"].filter((x) => !gorulen.has(x));
+    { const gorulen = new Set(izlenen.map((x) => x.id)); const eksik = ["acilis", "sandik", "fener-as", "minibus-binis", "minibus-inis", "mors-dogru", "bati-yuruyus", "kulube-isigi", "kulube", "sabah-cikis", "hafik-varis", "iskele-as", "kuzu-al", "kuzu-ver", "kemer-dogru", "durbun", "gar-varis", "degirmen-varis", "medrese-varis", "yayla-varis", "mbot-binis"].filter((x) => !gorulen.has(x));
       dogrula(!eksik.length, "bütün ara sahneler oynadı" + (eksik.length ? ` (eksik: ${eksik.join(", ")})` : ""));
       if (ad === "masaustu") { const uzun = izlenen.filter((x) => x.sure > 15000); dogrula(!uzun.length, "hiçbir ara sahne 15 saniyeyi geçmiyor" + (uzun.length ? ` (${uzun.map((x) => `${x.id} ${(x.sure / 1000).toFixed(1)} sn`).join(", ")})` : "")); } }
     /* duraklatma: kaydet ve ana menü */

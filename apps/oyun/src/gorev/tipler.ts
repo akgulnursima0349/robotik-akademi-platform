@@ -13,7 +13,7 @@ export type Kosul =
   /** dünyadaki uygulama (ör. Mors cevabı) doğru bitti */
   | { tur: "uygulama"; id: UygulamaAdi };
 
-export type UygulamaAdi = "mors" | "iskele";
+export type UygulamaAdi = "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre";
 
 /** Oyunun yapacağı iş: konuşma, laboratuvar, bölge değişimi… */
 export type Eylem =

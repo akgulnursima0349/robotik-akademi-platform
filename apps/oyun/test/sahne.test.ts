@@ -128,7 +128,7 @@ describe("ara sahne verisi", () => {
       ...GOREVLER.flatMap((g) => g.adimlar.flatMap((a) => [...(a.baslarken ?? []), ...(a.sonra ?? []), ...(a.etkilesim?.eylemler ?? [])])),
       ...YAN_GOREVLER.flatMap((g) => g.asamalar.flatMap((a) => a.eylemler))
     ].filter((e) => e.tur === "sahne").map((e) => (e as { id: string }).id);
-    for (const y of Object.values(YOLCULUKLAR)) anilan.push(y.once, y.sonra);
+    for (const y of Object.values(YOLCULUKLAR)) anilan.push(...[y.once, y.sonra].filter(Boolean));
     for (const id of anilan) expect(SAHNELER[id], id).toBeTruthy();
     /* tanımlı her sahne bir yerde kullanılıyor */
     for (const id of Object.keys(SAHNELER)) expect(anilan, id).toContain(id);
@@ -288,7 +288,7 @@ describe("küçük sınav", () => {
 
 describe("yan görevler", () => {
   it("her yeni bölgede bir yan görev; açılış adımı, yerleri, konuşmaları ve kartı tanımlı", () => {
-    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["egri-kopru", "hafik", "kangal"]);
+    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["egri-kopru", "hafik", "kangal", "sivas-gar", "sivas-merkez"]);
     const adimlar = GOREVLER.flatMap((g) => g.adimlar.map((a) => a.id));
     for (const g of YAN_GOREVLER) {
       expect(adimlar).toContain(g.acilis);
@@ -306,7 +306,7 @@ describe("yan görevler", () => {
   });
   it("dört bölgenin kartları: Kangal, Eğri Köprü, Hafik yan görevden; ana hikâyede de kart var", () => {
     const yan = YAN_GOREVLER.flatMap((g) => g.oduller).filter((d) => d.tur === "kart").map((d) => d.id);
-    expect(yan.sort()).toEqual(["egri-kopru", "hafik-golu", "koy-evleri"]);
+    expect(yan.sort()).toEqual(["cifte-minareli", "demiryolu", "egri-kopru", "hafik-golu", "koy-evleri"]);
   });
 });
 
@@ -319,7 +319,7 @@ describe("hikâye verisi ve eski kayıtlar", () => {
         if (e.tur === "diyalog") expect(KONUSMALAR[e.id], `${a.id}: ${e.id}`).toBeTruthy();
         if (e.tur === "lab") expect(LABLAR[e.lab]).toBeTruthy();
         if (e.tur === "sahne") expect(SAHNELER[e.id]).toBeTruthy();
-        if (e.tur === "yolculuk") { expect(YOLCULUKLAR[e.id]).toBeTruthy(); expect(VERI_BOLGELERI[e.bolge]?.yerlesim.girisler[e.giris], `${e.bolge}/${e.giris}`).toBeTruthy(); }
+        if (e.tur === "yolculuk") { expect(YOLCULUKLAR[e.id]).toBeTruthy(); if (e.bolge !== "yayla") expect(VERI_BOLGELERI[e.bolge]?.yerlesim.girisler[e.giris], `${e.bolge}/${e.giris}`).toBeTruthy(); }
       }
       for (const d of a.oduller ?? []) {
         if (d.tur === "kart") expect(KARTLAR.find((x) => x.id === d.id), d.id).toBeTruthy();
@@ -338,9 +338,9 @@ describe("hikâye verisi ve eski kayıtlar", () => {
       if (a.atlama.giris === `${e.yer}-onu`) expect(Math.hypot(g[0] - y[0], g[1] - y[1]), `${a.id}: ${a.atlama.giris}`).toBeLessThan(e.yaricap - 0.2);
     }
   });
-  it("1. perde sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → (Divriği kapısından) yayla", () => {
+  it("hikâyenin sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → Sivas Garı → değirmen → Sivas merkez → (Divriği treniyle) yayla", () => {
     const bolgeler = adimlar.map((a) => a.bolge).filter((b, i, l) => b !== l[i - 1]);
-    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "yayla"]);
+    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla"]);
   });
   it("eski kayıt (ormanda kalmış): araya eklenen adımlar bitmiş sayılır, ödülleri verilir; oyuncu kaldığı adımda kalır", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kizilirmak", adim: "orman", biten: ["karabas", "sandik", "cadir"], bitti: false });
@@ -352,11 +352,17 @@ describe("hikâye verisi ve eski kayıtlar", () => {
     expect(oduller.some((d) => d.tur === "aksesuar")).toBe(false);
   });
   it("eski kayıt (2. bölümde): 1. bölümün eksik adımları da tamamlanır; yeni kayıtta değişiklik yok", () => {
+    /* eski kayıt Divriği kapısında (çıkarılan adım): 2. perdenin başından, Hafik'teki duraktan devam eder */
     const m = new GorevMotoru(GOREVLER, { gorev: "kar-yolu", adim: "kapi", biten: ["karabas", "sandik", "cadir", "orman", "kulube"], bitti: false });
     const od = m.eksikleriTamamla();
     expect(m.durum.biten).toEqual(expect.arrayContaining(["durak", "bekci", "mors-lab", "mors-cevap", "kopru", "hafik-yol", "balikci", "iskele-lab", "iskele-gece"]));
     expect(od).toContainEqual({ tur: "parca", id: "ldr" });
-    expect(m.durum.adim).toBe("kapi");
+    expect(m.durum.adim).toBe("sivas-yol");
+    expect(m.durum.gorev).toBe("sivas");
+    /* yaylada kalmış eski kayıt: adım yeni göreve taşındı; 2. perde bitmiş sayılır, parçaları verilir */
+    const y = new GorevMotoru(GOREVLER, { gorev: "kar-yolu", adim: "istasyon", biten: ["karabas", "kulube"], bitti: false });
+    expect(y.durum.gorev).toBe("yayla");
+    expect(y.eksikleriTamamla()).toContainEqual({ tur: "parca", id: "servo" });
     const yeni = new GorevMotoru(GOREVLER, GorevMotoru.baslangic(GOREVLER));
     expect(yeni.eksikleriTamamla()).toEqual([]);
     expect(yeni.durum.biten).toEqual([]);

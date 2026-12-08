@@ -59,12 +59,12 @@ describe("görev motoru", () => {
     expect(m.gorev.id).toBe("kar-yolu");
     expect(m.adimDurumu("orman")).toBe("bitti");
     expect(m.adimDurumu("kulube")).toBe("simdi");
-    expect(m.adimDurumu("kapi")).toBe("gelecek");
+    expect(m.adimDurumu("sivas-yol")).toBe("gelecek");
   });
   it("son adım bitince oyun biter", () => {
     const m = yeni(); m.adimaAtla("surus");
     const s = m.olay({ tur: "surus-bitti" })!;
-    expect(s.bitenGorev?.id).toBe("kar-yolu");
+    expect(s.bitenGorev?.id).toBe("yayla");
     expect(s.yeni).toBeNull();
     expect(m.durum.bitti).toBe(true);
     expect(m.adim).toBeNull();
@@ -74,7 +74,9 @@ describe("görev motoru", () => {
     const m = yeni();
     const o = m.adimaAtla("istasyon");
     expect(o.filter((x) => x.tur === "aksesuar").map((x) => x.id)).toEqual(["gozluk", "el-feneri", "bere", "atki"]);
-    expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru", "orman", "kulube", "hafik-yol", "balikci", "iskele-lab", "iskele-gece", "kapi"]);
+    expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru", "orman", "kulube", "hafik-yol", "balikci", "iskele-lab", "iskele-gece",
+      "sivas-yol", "makasci", "gar-lab", "gar-tren", "degirmen-yol", "degirmenci", "degirmen-lab", "degirmen-un", "medrese-yol", "cini-ustasi", "medrese-lab", "medrese-pano", "gorevli", "kongre-lab", "kongre-tur", "divrigi-tren"]);
+    expect(o.filter((x) => x.tur === "parca").map((x) => x.id)).toEqual(expect.arrayContaining(["servo", "potansiyometre", "rgb-led", "tekerlek"]));
   });
   it("sürüş başarısızsa istasyona döner", () => {
     const m = yeni(); m.adimaAtla("istasyon");
@@ -83,7 +85,7 @@ describe("görev motoru", () => {
     m.adimaDon("istasyon");
     expect(m.adim?.id).toBe("istasyon");
     expect(m.durum.biten).not.toContain("istasyon");
-    expect(m.durum.biten).toContain("kapi");
+    expect(m.durum.biten).toContain("divrigi-tren");
   });
   it("bilinmeyen kayıt adımı hata verir", () => {
     expect(() => new GorevMotoru(GOREVLER, { gorev: "yok", adim: "yok", biten: [], bitti: false })).toThrow();

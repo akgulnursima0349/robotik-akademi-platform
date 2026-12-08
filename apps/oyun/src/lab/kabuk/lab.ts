@@ -267,6 +267,14 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     yukle: () => yukle(),
     ortam: (sira: number) => { ortamSirasi = sira; ortamCiz(); },
     hiz: (x: number) => { hizSec.value = String(x); },
+    /** görevin örnek devresini kurar ve örnek çözümü kod paneline yazar; dönüş: örnek devredeki kimlik → masadaki kimlik */
+    ornek: () => {
+      const kimlik: Record<string, string> = {};
+      for (const x of t.ornekDevre?.parcalar ?? []) { const id = masa!.parcaEkle(x.tur, x.konum.sutun, x.konum.satir, x.yon); if (id) { kimlik[x.id] = id; if (x.ayar !== undefined) masa!.ayarla(id, x.ayar); } }
+      for (const k of t.ornekDevre?.kablolar ?? []) masa!.kabloEkle(k.a, k.b);
+      kod.koduYaz(t.cozum);
+      return kimlik;
+    },
     durum: () => ({
       calisiyor, basarili, adim: simdikiAdim, seri: kart?.seri ?? "", konsol: konsol.textContent ?? "", kip: kod.kip,
       ledler: kart && calisiyor ? [...kart.durum.ledler.values()].map((l) => ({ parlaklik: l.parlaklik, yandi: l.yandi })) : [],

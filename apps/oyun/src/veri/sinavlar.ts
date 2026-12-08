@@ -2,6 +2,48 @@
 import type { SinavTanimi } from "../gorev/sinav";
 
 export const SINAVLAR: Record<string, SinavTanimi> = {
+  gar: {
+    id: "gar", baslik: "Hemzemin geçit: küçük sınav",
+    sorular: [
+      { id: "gar-1", metin: "Servonun kolunu 90 dereceye hangi satır getirir?", kod: "Servo bariyer;\n// setup içinde: bariyer.attach(9);", secenekler: ["bariyer.attach(90);", "bariyer.write(90);", "digitalWrite(9, 90);"], dogru: 1,
+        aciklama: "attach servonun hangi pine bağlı olduğunu söyler; write kolu istenen açıya (0–180) döndürür." },
+      { id: "gar-2", metin: "Kart açıldıktan 3 saniye sonra millis() kaç döndürür?", secenekler: ["3", "3000", "300"], dogru: 1,
+        aciklama: "millis() kart açıldığından beri geçen süreyi milisaniye olarak verir: 3 saniye = 3000 ms." },
+      { id: "gar-3", metin: "delay(500) çalışırken ne olur?", secenekler: ["Kart beklerken butonu da okur", "Kart yarım saniye boyunca başka hiçbir şey yapmaz; butonu okuyamaz", "Servo kendiliğinden durur"], dogru: 1,
+        aciklama: "delay beklerken program ilerlemez. millis ile beklemeden zamanı ölçersek kart bu sırada butonu okumayı sürdürür." }
+    ]
+  },
+  degirmen: {
+    id: "degirmen", baslik: "Kanal kapağı: küçük sınav",
+    sorular: [
+      { id: "degirmen-1", metin: "analogRead(A0) hangi aralıkta bir sayı verir?", secenekler: ["0–255", "0–1023", "0–180"], dogru: 1,
+        aciklama: "Arduino Uno analog girişi 0 V'u 0, 5 V'u 1023 olarak okur." },
+      { id: "degirmen-2", metin: "map(512, 0, 1023, 0, 180) yaklaşık kaç verir?", secenekler: ["90", "512", "180"], dogru: 0,
+        aciklama: "512, 0–1023 aralığının yarısıdır; 0–180 aralığında da yarıya, yaklaşık 90'a karşılık gelir." },
+      { id: "degirmen-3", metin: "Potansiyometrenin orta bacağı nereye bağlanır?", secenekler: ["5V'a", "GND'ye", "A0'a"], dogru: 2,
+        aciklama: "Kenar bacaklar 5V ile GND'ye; orta bacak, düğmeye göre değişen gerilimi verir ve analog girişe bağlanır." }
+    ]
+  },
+  medrese: {
+    id: "medrese", baslik: "Çini ışığı: küçük sınav",
+    sorular: [
+      { id: "medrese-1", metin: "analogWrite(9, 0) ne yapar?", secenekler: ["9. pindeki rengi tam yakar", "9. pindeki rengi söndürür", "9. pini giriş yapar"], dogru: 1,
+        aciklama: "0, pinin hiç açık kalmadığı demektir: o renk söner. 255 tam parlaklıktır." },
+      { id: "medrese-2", metin: "Kırmızı ve yeşil tam, mavi kapalıyken RGB LED hangi renkte görünür?", secenekler: ["Mor", "Sarı", "Turkuaz"], dogru: 1,
+        aciklama: "Işıkta kırmızı ile yeşil karışınca sarı görünür. Kırmızı ile mavi mor, yeşil ile mavi turkuaz verir." },
+      { id: "medrese-3", metin: "analogWrite hangi pinlerde ara değer (örneğin 128) verir?", secenekler: ["Bütün pinlerde", "Yalnız ~ işaretli PWM pinlerinde (3, 5, 6, 9, 10, 11)", "Yalnız A0–A5'te"], dogru: 1,
+        aciklama: "PWM pinleri çok hızlı açılıp kapanarak ara değer verir. Öbür pinlerde analogWrite yalnız açar ya da kapatır." }
+    ]
+  },
+  kongre: {
+    id: "kongre", baslik: "Rehber robot: küçük sınav",
+    sorular: [
+      { id: "kongre-1", metin: "Robot saniyede 25 cm gidiyorsa 75 cm için kaç saniye gitmeli?", secenekler: ["2", "3", "4"], dogru: 1,
+        aciklama: "75 ÷ 25 = 3 saniye. Süreyle hareket ederken yol = hız × süre." },
+      { id: "kongre-2", metin: "Robot dönemeçte duvara değiyorsa önce ne denenir?", secenekler: ["Dönme süresini biraz değiştirmek", "Gücü 100 yapmak", "Robotu kapatıp açmak"], dogru: 0,
+        aciklama: "Çeyrek tur, dönme süresine bağlıdır. Az dönüyorsa süreyi artır, fazla dönüyorsa azalt; sonra yeniden dene." }
+    ]
+  },
   fener: {
     id: "fener", baslik: "Fener: küçük sınav",
     sorular: [
@@ -47,6 +89,20 @@ export const SINAVLAR: Record<string, SinavTanimi> = {
     ]
   },
   /* yan görev: Eğri Köprü'nün kemerleri */
+  "tren-saati": {
+    id: "tren-saati", baslik: "Tren saatleri",
+    sorular: [
+      { id: "tren-saati-1", metin: "Panoya göre Divriği treni Sivas'tan 05:06'da kalkıyor, Divriği'ye 08:20'de varıyor. Yolculuk ne kadar sürer?", secenekler: ["2 saat 14 dakika", "3 saat 14 dakika", "3 saat 26 dakika"], dogru: 1,
+        aciklama: "05:06'dan 08:06'ya 3 saat, 08:06'dan 08:20'ye 14 dakika: toplam 3 saat 14 dakika." }
+    ]
+  },
+  simetri: {
+    id: "simetri", baslik: "Yıldızın simetrisi",
+    sorular: [
+      { id: "simetri-1", metin: "Sekiz köşeli düzgün bir yıldızın kaç simetri ekseni vardır?", secenekler: ["4", "8", "16"], dogru: 1,
+        aciklama: "Her köşeden ve iki köşe arasındaki her girintiden geçen eksenler: toplam 8. Selçuklu çini ve taş desenlerinde bu yıldız çok kullanılır." }
+    ]
+  },
   kemerler: {
     id: "kemerler", baslik: "Kemerleri say",
     sorular: [

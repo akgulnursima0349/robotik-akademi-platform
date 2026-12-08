@@ -51,6 +51,27 @@ export class DunyaDuzenegi {
     return Math.min(1, en);
   }
   get yanik(): boolean { return this.isik >= 0.5; }
+  /** tek renkli LED'lerin parlaklığı (0–1), devredeki sırayla; yanmış LED 0 */
+  get ledler(): number[] {
+    const d = this.kart.durum;
+    return this.devre.parcalar.filter((p) => p.tur.startsWith("led-")).map((p) => { const l = d.ledler.get(p.id); return l && !l.yandi ? Math.min(1, l.parlaklik) : 0; });
+  }
+  /** ilk servonun kol açısı (derece); servo yoksa null */
+  get servo(): number | null {
+    const m = this.kart.servolar(), p = this.devre.parcalar.find((x) => x.tur === "servo");
+    return p ? m.get(p.id) ?? null : null;
+  }
+  /** potansiyometrenin düğmesi (0–1): dünyadaki düğmeyi oyuncu çevirir */
+  pot(ayar: number) {
+    const p = this.devre.parcalar.find((x) => x.tur === "pot");
+    if (p && p.ayar !== ayar) { p.ayar = ayar; this.kart.bozul(); }
+  }
+  /** RGB LED'in kanalları (0–1); RGB LED yoksa null */
+  get rgb(): [number, number, number] | null {
+    const p = this.devre.parcalar.find((x) => x.tur === "rgb"); if (!p) return null;
+    const d = this.kart.durum;
+    return (["r", "g", "b"] as const).map((k) => { const l = d.ledler.get(`${p.id}#${k}`); return l && !l.yandi ? Math.min(1, l.parlaklik) : 0; }) as [number, number, number];
+  }
 }
 
 /** Işığın son birkaç saniyedeki davranışı: sürekli yanıyor mu, yanıp sönüyor mu? (kamp feneri için) */

@@ -56,6 +56,8 @@ export class VeriBolgesi implements Bolge {
   /** adlı kişiler (oyun konuşmada yüzlerine bakar) */
   readonly kisiler = new Map<string, Canli>();
   gece = 0.3;
+  /** OpenStreetMap bina izleri (şehir dokusu için) */
+  private yapiIzleri: { noktalar: [number, number][] }[] = [];
 
   constructor(readonly yerlesim: Yerlesim, kaynak: BolgeKaynagi, private readonly yogunluk = 1) {
     const Y = yerlesim;
@@ -68,6 +70,7 @@ export class VeriBolgesi implements Bolge {
 
     /* 1. arazi düzenlemeleri: nehir yatağı, yollar, düzlükler (sıra önemli) */
     const a = this.arazi;
+    this.yapiIzleri = kaynak.dosya.cizgiler.yapi ?? [];
     const orta = kaynak.dosya.cizgiler.nehir?.map((c) => c.noktalar) ?? [];
     if (kaynak.dosya.suAlanlari.length && orta.length) {
       this.su = suSeviyesi(a, orta);
@@ -149,6 +152,8 @@ export class VeriBolgesi implements Bolge {
       if (n.ad) this.nesneler.set(n.ad, o);
       this.sahne.add(o);
     }
+    for (const e of Y.engeller ?? []) this.engeller.push({ x: e.konum[0], z: e.konum[1], r: e.r });
+    if (Y.binalar) this.sehirKur(Y.binalar, this.yapiIzleri);
     const bos: BosAlan[] = Object.entries(Y.bosYerler).map(([ad, r]) => { const p = Y.yerler[ad]; return { x: p[0], z: p[1], r }; });
     for (const k of Y.kisiler ?? []) bos.push({ x: k.konum[0], z: k.konum[1], r: 3 });
     for (const s of Y.surular ?? []) bos.push({ x: s.merkez[0], z: s.merkez[1], r: s.yaricap * 0.8 });
@@ -167,6 +172,71 @@ export class VeriBolgesi implements Bolge {
       /* çarpışma yalnız dolaşılan alanın çevresindeki ağaçlar için */
       if (k.engel) for (const y of yerler) if (y.x > S.x0 - 6 && y.x < S.x1 + 6 && y.z > S.z0 - 6 && y.z < S.z1 + 6) this.engeller.push({ x: y.x, z: y.z, r: k.engel * (y.boy / k.boy[1]) + 0.15 });
     }
+  }
+
+  /** OSM bina izlerinden şehir: her iz tabanında bir kutu, düz dam ve korkuluk; hepsi tek ağda (az çizim çağrısı) */
+  private sehirKur(B: NonNullable<Yerlesim["binalar"]>, izler: { noktalar: [number, number][] }[]) {
+    const a = this.arazi, S = this.yerlesim.sinir, kenar = 60;
+    const konumlar: number[] = [], renkler: number[] = [], indis: number[] = [];
+    const renk = new THREE.Color();
+    let tohum = 11;
+    const rastgele = () => { tohum = (tohum * 16807) % 2147483647; return tohum / 2147483647; };
+    for (const iz of izler) {
+      const p = iz.noktalar.slice(0, iz.noktalar[0][0] === iz.noktalar[iz.noktalar.length - 1][0] && iz.noktalar[0][1] === iz.noktalar[iz.noktalar.length - 1][1] ? -1 : undefined);
+      if (p.length < 3 || p.length > 40) continue;
+      const cx = p.reduce((t, q) => t + q[0], 0) / p.length, cz = p.reduce((t, q) => t + q[1], 0) / p.length;
+      if (cx < S.x0 - kenar || cx > S.x1 + kenar || cz < S.z0 - kenar || cz > S.z1 + kenar) continue;
+      if (B.bosluk.some((b) => Math.hypot(cx - b.konum[0], cz - b.konum[1]) < b.r)) continue;
+      if (this.yolaUzaklik(cx, cz) < 2 || a.suUzakligi(cx, cz) < 3) continue;
+      let alan = 0; for (let i = 0; i < p.length; i++) { const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length]; alan += x1 * z2 - x2 * z1; }
+      if (Math.abs(alan) / 2 < 6) continue;
+      const kat = B.kat[0] + Math.floor(rastgele() * (B.kat[1] - B.kat[0] + 1)), h = kat * B.katYuksekligi;
+      const taban = Math.min(...p.map(([x, z]) => a.yukseklik(x, z))) - 0.5, tavan = Math.max(...p.map(([x, z]) => a.yukseklik(x, z))) + h;
+      renk.set(B.renkler[Math.floor(rastgele() * B.renkler.length)]).convertSRGBToLinear();
+      const r = renk.r, g = renk.g, b = renk.b;
+      const ekle = (x: number, y: number, z: number, k: number) => { konumlar.push(x, y, z); renkler.push(r * k, g * k, b * k); return konumlar.length / 3 - 1; };
+      /* duvarlar: kenar başına bir dörtgen; pencere sıraları için koyu bant */
+      const ccw = alan > 0;
+      for (let i = 0; i < p.length; i++) {
+        const [x1, z1] = p[i], [x2, z2] = p[(i + 1) % p.length];
+        const golge = 0.78 + 0.22 * Math.abs(Math.cos(Math.atan2(z2 - z1, x2 - x1) + 0.6));
+        const i0 = ekle(x1, taban, z1, golge), i1 = ekle(x2, taban, z2, golge), i2 = ekle(x2, tavan, z2, golge), i3 = ekle(x1, tavan, z1, golge);
+        if (ccw) indis.push(i0, i2, i1, i0, i3, i2); else indis.push(i0, i1, i2, i0, i2, i3);
+        /* pencereler: her katta duvar boyunca aralıklı koyu dikdörtgenler */
+        const L = Math.hypot(x2 - x1, z2 - z1), adet = Math.floor(L / 2.6);
+        if (adet > 0) {
+          const ux = (x2 - x1) / L, uz = (z2 - z1) / L, nx = uz * (ccw ? 0.04 : -0.04), nz = -ux * (ccw ? 0.04 : -0.04);
+          for (let k = 0; k < kat; k++) {
+            const y0 = tavan - h + k * B.katYuksekligi + B.katYuksekligi * 0.35, y1 = y0 + B.katYuksekligi * 0.42;
+            for (let w = 0; w < adet; w++) {
+              const m0 = (L / adet) * (w + 0.5) - 0.45, m1 = m0 + 0.9;
+              const ax = x1 + ux * m0 + nx, az = z1 + uz * m0 + nz, bx = x1 + ux * m1 + nx, bz = z1 + uz * m1 + nz;
+              const j0 = ekle(ax, y0, az, 0.42), j1 = ekle(bx, y0, bz, 0.42), j2 = ekle(bx, y1, bz, 0.42), j3 = ekle(ax, y1, az, 0.42);
+              if (ccw) indis.push(j0, j2, j1, j0, j3, j2); else indis.push(j0, j1, j2, j0, j2, j3);
+            }
+          }
+        }
+      }
+      /* dam: yelpaze üçgenleme (izler çoğunlukla dışbükey) */
+      /* dam: düz beton ya da kiremit rengi */
+      const dr = r, dg = g, db = b;
+      const damRengi = rastgele() < 0.45 ? [0.36, 0.17, 0.11] : [0.42, 0.4, 0.37];
+      const damEkle = (x: number, y: number, z: number) => { konumlar.push(x, y, z); renkler.push(damRengi[0], damRengi[1], damRengi[2]); return konumlar.length / 3 - 1; };
+      void dr; void dg; void db;
+      const merkez = damEkle(cx, tavan, cz);
+      const ilk = konumlar.length / 3;
+      for (const [x, z] of p) damEkle(x, tavan, z);
+      for (let i = 0; i < p.length; i++) { const u = ilk + i, v = ilk + ((i + 1) % p.length); if (ccw) indis.push(merkez, v, u); else indis.push(merkez, u, v); }
+      this.engeller.push({ x: cx, z: cz, r: Math.sqrt(Math.abs(alan) / 2 / Math.PI) * 0.9 });
+    }
+    if (!indis.length) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(konumlar, 3));
+    geo.setAttribute("color", new THREE.Float32BufferAttribute(renkler, 3));
+    geo.setIndex(indis); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }));
+    m.castShadow = false; m.receiveShadow = true;
+    this.sahne.add(m);
   }
 
   /* ---------------- Bolge arayüzü ---------------- */
