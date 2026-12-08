@@ -1,7 +1,7 @@
 /* Görev verisinin biçimi. Görevler ve konuşmalar veri/ klasöründe; bu dosya yalnız türleri tanımlar. */
 import type { BolgeAdi } from "../bolge/bolge";
 
-export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele";
+export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre";
 
 /** Bir adımın tamamlanması için olması gereken olay */
 export type Kosul =

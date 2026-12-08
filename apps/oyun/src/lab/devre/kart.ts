@@ -56,7 +56,7 @@ export class SanalKart implements Kart {
   /** program yeniden başlarken: pinler girişe döner, yanık LED'ler kalır */
   sifirla() {
     this.surus.clear(); this.seri = ""; this.programBaud = 0; this.uyarilar.length = 0; this.ses = null;
-    this.havaUyarisi.clear(); this.kisaUyarisi = false; this.bozul();
+    this.havaUyarisi.clear(); this.kisaUyarisi = false; this.servoHedef.clear(); this.bozul();
   }
 
   /* ---------- Kart arayüzü ---------- */
@@ -88,8 +88,10 @@ export class SanalKart implements Kart {
   analogWrite(pin: number, deger: number) {
     const ad = pinAdi(pin);
     const pwm = [3, 5, 6, 9, 10, 11].includes(pin);
-    const v = pwm ? (deger / 255) * 5 : deger >= 128 ? 5 : 0;
-    this.surus.set(ad, { mod: "cikis", v });
+    const d = Math.max(0, Math.min(255, deger));
+    /* PWM pininde 0 ile 255 arası görev oranı; PWM olmayan pinde analogWrite yalnız açar ya da kapatır */
+    if (pwm && d > 0 && d < 255) this.surus.set(ad, { mod: "cikis", v: (d / 255) * 5, pwm: d / 255 });
+    else this.surus.set(ad, { mod: "cikis", v: (pwm ? d >= 255 : d >= 128) ? 5 : 0 });
     this.bozul();
   }
   analogRead(pin: number): number {
@@ -113,7 +115,62 @@ export class SanalKart implements Kart {
     const var_ = this.devre.parcalar.some((p) => p.tur === "buzzer" && b.bacaklar.get(p.id)?.[0] === pin && b.bacaklar.get(p.id)?.[1] === "pin:GND");
     return var_ ? { frekans: this.ses.frekans } : null;
   }
+  /* ---------- servo ---------- */
+  /** Servo kitaplığının sürdüğü pinler: istenen açı (write) */
+  readonly servoHedef = new Map<number, number>();
+  /** masadaki servoların kolunun gerçek açısı: istenen açıya saniyede ~600° döner (SG90: 0,1 sn/60°) */
+  private servoKol = new Map<string, { aci: number; t: number }>();
+  /** servonun sinyal bacağı hangi Servo pinine bağlı, 5V ve GND bağlı mı; bağlı değilse null */
+  private servoPini(id: string): number | null {
+    const d = this.durum, b = d.baglantilar, n = b.bacaklar.get(id);
+    if (!n || n.some((x) => x === null)) return null;
+    if (n[2] !== "pin:GND" || (d.cozum.v.get(n[1]!) ?? 0) < 4) return null;
+    for (const pin of this.servoHedef.keys()) if (b.dugum(`pin:${pinAdi(pin)}`) === n[0]) return pin;
+    return null;
+  }
+  /** masadaki her servonun kol açısı (derece, 0–180) */
+  servolar(): Map<string, number> {
+    const m = new Map<string, number>(), simdi = this.zaman();
+    for (const p of this.devre.parcalar) {
+      if (p.tur !== "servo") continue;
+      const k = this.servoKol.get(p.id) ?? { aci: 90, t: simdi };
+      const pin = this.servoPini(p.id);
+      if (pin !== null) {
+        const hedef = this.servoHedef.get(pin)!, adim = Math.max(0, simdi - k.t) * 0.0006;
+        k.aci = Math.abs(hedef - k.aci) <= adim ? hedef : k.aci + Math.sign(hedef - k.aci) * adim;
+      }
+      k.t = simdi;
+      this.servoKol.set(p.id, k);
+      m.set(p.id, k.aci);
+    }
+    return m;
+  }
+
   nesne(sinif: string, argumanlar: number[], satir: number): KitaplikNesnesi {
+    if (sinif === "Servo") {
+      let pin: number | null = null, son = 90;
+      const sinirli = (a: number) => {
+        if (a < 0 || a > 180) this.uyariBirKez(`servo-aci`, `Servo 0 ile 180 derece arasında döner; ${Math.round(a)} yazınca ${a < 0 ? 0 : 180} dereceye gider.`);
+        return Math.max(0, Math.min(180, a));
+      };
+      return {
+        sinif,
+        metot: (ad: string, a: Deger[]): Deger | void => {
+          const sayi = (i: number) => Number((a[i] as { v: unknown } | undefined)?.v ?? 0);
+          if (ad === "attach") { pin = sayi(0); this.surus.set(pinAdi(pin), { mod: "cikis", v: 0.4 }); this.servoHedef.set(pin, son); this.bozul(); return { t: "int", v: 1 }; }
+          if (ad === "detach") { if (pin !== null) this.servoHedef.delete(pin); pin = null; return; }
+          if (ad === "attached") return { t: "bool", v: pin !== null ? 1 : 0 } as Deger;
+          if (ad === "read") return { t: "int", v: son };
+          if (ad === "write" || ad === "writeMicroseconds") {
+            const v = ad === "write" ? sayi(0) : ((sayi(0) - 544) / (2400 - 544)) * 180;
+            son = Math.round(sinirli(v));
+            if (pin === null) { this.uyariBirKez("servo-attach", "Servo bağlanmadan write yazıldı: setup() içinde önce kapak.attach(9); gibi servonun pinini söyle."); return; }
+            this.servoHedef.set(pin, son);
+            return;
+          }
+        }
+      };
+    }
     if (sinif === "DHT") {
       const pin = argumanlar[0];
       return {
@@ -140,7 +197,7 @@ export class SanalKart implements Kart {
     });
   }
   uyari(mesaj: string, satir: number) { this.uyarilar.push({ mesaj, satir, t: this.zaman() }); }
-  private uyariBirKez(anahtar: string, mesaj: string) { if (!this.uyarilar.some((u) => u.mesaj === mesaj)) this.uyari(mesaj, 0); void anahtar; }
+  uyariBirKez(anahtar: string, mesaj: string) { if (!this.uyarilar.some((u) => u.mesaj === mesaj)) this.uyari(mesaj, 0); void anahtar; }
 }
 
 /** baud hızı uyuşmayınca seri ekranda görülen bozuk karakterler */

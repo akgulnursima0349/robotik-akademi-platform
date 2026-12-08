@@ -1,7 +1,7 @@
 /* Parça kitaplığı: her parçanın bacakları ve elektrik modeli. Çizimleri laboratuvar arayüzündedir. */
 import { satirKaydir, type Delik } from "./tahta";
 
-export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer";
+export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer" | "rgb" | "servo";
 
 /** parça örneği: tahtadaki yeri ve oyuncunun değiştirebildiği durumu */
 export interface ParcaOrnegi {
@@ -67,8 +67,19 @@ export const PARCA_TANIMLARI: Record<ParcaTuru, ParcaTanimi> = {
   /* DHT11 modülü: DATA, VCC, GND; okumayı kitaplık yapar, devreye yük bindirmez */
   dht11: { ad: "DHT11 sensörü", bacakAdlari: ["DATA", "VCC", "GND"], bacaklar: [[0, 0], [1, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[1], b: n[2], r: 20000, parca: p.id }] },
   /* pasif buzzer: bobin direnci */
-  buzzer: { ad: "Pasif buzzer", bacakAdlari: ["+", "−"], bacaklar: [[0, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[0], b: n[1], r: 42, parca: p.id }] }
+  buzzer: { ad: "Pasif buzzer", bacakAdlari: ["+", "−"], bacaklar: [[0, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[0], b: n[1], r: 42, parca: p.id }] },
+  /* ortak katotlu RGB LED: dört bacak R, ortak − (en uzun), G, B; içinde katotları birleşik üç LED var */
+  rgb: {
+    ad: "RGB LED (ortak katot)", bacakAdlari: ["R (kırmızı)", "− ortak (en uzun)", "G (yeşil)", "B (mavi)"], bacaklar: [[0, 0], [1, 0], [2, 0], [3, 0]],
+    elektrik: (n, p) => RGB_KANALLARI.map(([k, bacak, vf]) => ({ t: "LED" as const, anot: n[bacak], katot: n[1], vf, rs: 25, parca: `${p.id}#${k}` }))
+  },
+  /* SG90 servo: turuncu sinyal, kırmızı +5V, kahverengi GND; motor 5V'tan akım çeker, açıyı sinyaldeki darbe söyler (kitaplık) */
+  servo: { ad: "Servo motor (SG90)", bacakAdlari: ["sinyal (turuncu)", "+5V (kırmızı)", "GND (kahverengi)"], bacaklar: [[0, 0], [1, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[1], b: n[2], r: 800, parca: p.id }] }
 };
+
+/** RGB LED'in kanalları: ad, anot bacağı, eşik gerilimi (kırmızı düşük, yeşil ve mavi yüksek), 220 Ω ile tam parlaklıktaki akım (A).
+    Kanalların parlaklığı kendi tam akımına göre ölçülür: üçü de 255 olunca göze beyaz görünür. */
+export const RGB_KANALLARI: [string, number, number, number][] = [["r", 0, 1.9, 0.0114], ["g", 2, 2.9, 0.0078], ["b", 3, 2.9, 0.0078]];
 
 /** parçanın bacaklarının delikleri (tahtanın dışına taşarsa null) */
 export function bacakDelikleri(p: ParcaOrnegi): (Delik | null)[] {
@@ -78,3 +89,5 @@ export function bacakDelikleri(p: ParcaOrnegi): (Delik | null)[] {
   });
 }
 export const ledMi = (t: ParcaTuru) => t.startsWith("led-");
+/** ışık veren parçalar: tek renkli LED ve RGB LED (kanalları ayrı LED sayılır: "<id>#r" …) */
+export const isikliMi = (t: ParcaTuru) => ledMi(t) || t === "rgb";

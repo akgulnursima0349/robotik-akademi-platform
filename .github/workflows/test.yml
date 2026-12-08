@@ -30,7 +30,7 @@ jobs:
           mkdir -p "$HOME/bin" && curl -fsSL https://github.com/arduino/arduino-cli/releases/download/v1.2.2/arduino-cli_1.2.2_Linux_64bit.tar.gz | tar xz -C "$HOME/bin" arduino-cli
           export PATH="$HOME/bin:$PATH"
           arduino-cli core update-index && arduino-cli core install arduino:avr
-          arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor"
+          arduino-cli lib install "DHT sensor library" "Adafruit Unified Sensor" "Servo"
           mkdir -p ~/Arduino/libraries && git clone -q --depth 1 https://github.com/Makeblock-official/Makeblock-Libraries ~/Arduino/libraries/Makeblock
           # MegaPi kartına özgü dosyalar Uno'da derlenmez (A8–A15 yok); mBot için gerekmez
           rm -f ~/Arduino/libraries/Makeblock/src/MeMegaPi*.cpp

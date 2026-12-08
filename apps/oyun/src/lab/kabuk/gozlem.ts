@@ -2,7 +2,7 @@
    "LED 2 saniye yandı", "dışarısı donarken LED yanıyor, içerisi sıcakken sönük", "mBot pistin sonuna vardı". */
 import type { Devre, DevreSonucu } from "../devre/devre";
 import { baglantilar } from "../devre/devre";
-import { ledMi, type ParcaTuru } from "../devre/parcalar";
+import { isikliMi, type ParcaTuru } from "../devre/parcalar";
 import type { PinAdi } from "../devre/tahta";
 
 /** bir parça bacağı ya da kart pini */
@@ -32,7 +32,15 @@ export type Olcut =
   /** mBot pistin sonuna vardı */
   | { t: "pist" }
   /** mBot pistin en az bu kadarını (0–1) gitti */
-  | { t: "pist-ilerleme"; enAz: number };
+  | { t: "pist-ilerleme"; enAz: number }
+  /** buton bu durumdayken servonun kolu bu açı aralığında (derece) kesintisiz bu kadar kaldı */
+  | { t: "servo-butonla"; buton: "basili" | "birakik"; aci: [number, number]; sure: number }
+  /** buton bu durumdayken en az iki LED sırayla yanıp sönüyor (ikisi birden yanmıyor) */
+  | { t: "sirali-kirpma"; buton?: "basili"; sure: number }
+  /** servonun kolu potansiyometreyi izliyor: düğme kısıkken, ortadayken ve sonuna kadar açıkken kol karşılık gelen açıda (map) */
+  | { t: "pot-servo"; sure: number }
+  /** RGB LED bu rengi (0–1 oranları) gösteriyor */
+  | { t: "renk"; hedef: [number, number, number]; sure: number; ad?: string };
 
 /** gözlemcinin her karede gördükleri */
 export interface Anlik {
@@ -45,19 +53,34 @@ export interface Anlik {
   seri: string;
   pistBitti: boolean;
   pistIlerleme: number;
+  /** servoların kol açısı (derece) */
+  servolar?: Map<string, number>;
 }
+
+/** RGB LED'in kanallarının oranları (en parlak kanal 1) ve parlaklığı; RGB LED yoksa null */
+export function rgbRengi(a: Anlik): { oran: [number, number, number]; parlaklik: number } | null {
+  const p = a.devre.parcalar.find((x) => x.tur === "rgb");
+  if (!p || !a.durum) return null;
+  const k = ["r", "g", "b"].map((c) => { const l = a.durum!.ledler.get(`${p.id}#${c}`); return l && !l.yandi ? Math.min(1, l.parlaklik) : 0; }) as [number, number, number];
+  const en = Math.max(...k);
+  return { oran: k.map((x) => (en > 0 ? x / en : 0)) as [number, number, number], parlaklik: en };
+}
+/** iki rengin oranlarına göre benzer olup olmadığı */
+export const renkBenzer = (a: [number, number, number], b: [number, number, number], tolerans = 0.28) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= tolerans;
 
 /** süreye bağlı ölçütler bir kez sağlanınca devre ya da program değişene kadar sağlanmış sayılır */
 export class Gozlemci {
   private sure = new Map<number, number>();
   private tutuldu = new Set<number>();
+  /** geçmişe bakan ölçütlerin durumu (yanıp sönme sayımı, potansiyometre konumları) */
+  private gecmis = new Map<number, { t: number; son: Map<string, boolean>; degisim: Map<string, number[]>; ikisi: number; kovalar: Map<string, number> }>();
   constructor(readonly olcutler: Olcut[]) {}
-  sifirla() { this.sure.clear(); this.tutuldu.clear(); }
+  sifirla() { this.sure.clear(); this.tutuldu.clear(); this.gecmis.clear(); }
   /** dt: milisaniye; dönüş: her ölçütün sağlanıp sağlanmadığı */
   guncelle(a: Anlik, dt: number): boolean[] {
     return this.olcutler.map((o, i) => {
       if (this.tutuldu.has(i)) return true;
-      const anlik = anlikBak(o, a);
+      const anlik = o.t === "sirali-kirpma" || o.t === "pot-servo" ? this.gecmiseBak(i, o, a, dt) : anlikBak(o, a);
       if (anlik === "anlik-evet") return true;
       if (anlik === "anlik-hayir") return false;
       const sure = anlik ? (this.sure.get(i) ?? 0) + dt : 0;
@@ -66,6 +89,39 @@ export class Gozlemci {
       if (sure >= gereken) { this.tutuldu.add(i); return true; }
       return false;
     });
+  }
+
+  /** yanıp sönme ve potansiyometre izleme: son birkaç saniyeye bakar */
+  private gecmiseBak(i: number, o: Olcut, a: Anlik, dt: number): boolean | "anlik-evet" {
+    let g = this.gecmis.get(i);
+    if (!g) { g = { t: 0, son: new Map(), degisim: new Map(), ikisi: 0, kovalar: new Map() }; this.gecmis.set(i, g); }
+    g.t += dt;
+    if (!a.calisiyor || !a.durum) { g.degisim.clear(); g.kovalar.clear(); return false; }
+    if (o.t === "sirali-kirpma") {
+      if (o.buton && !a.devre.parcalar.some((p) => p.tur === "buton" && p.basili)) { g.degisim.clear(); g.ikisi = 0; return false; }
+      const yaniklar: string[] = [];
+      for (const [id, l] of a.durum.ledler) {
+        const yanik = !l.yandi && l.parlaklik >= 0.4;
+        if (yanik) yaniklar.push(id);
+        if (g.son.has(id) && g.son.get(id) !== yanik) g.degisim.set(id, [...(g.degisim.get(id) ?? []), g.t]);
+        g.son.set(id, yanik);
+      }
+      for (const [id, l] of g.degisim) g.degisim.set(id, l.filter((x) => x >= g!.t - 2500));
+      g.ikisi = yaniklar.length >= 2 ? g.ikisi + dt : Math.max(0, g.ikisi - dt);
+      const kirpan = [...g.degisim.values()].filter((l) => l.length >= 2).length;
+      return kirpan >= 2 && g.ikisi < 250;
+    }
+    if (o.t === "pot-servo") {
+      const pot = a.devre.parcalar.find((p) => p.tur === "pot"), servo = a.devre.parcalar.find((p) => p.tur === "servo");
+      const aci = servo ? a.servolar?.get(servo.id) : undefined;
+      if (!pot || aci === undefined) return false;
+      const ayar = pot.ayar ?? 0.5, kova = ayar < 0.2 ? "kisik" : ayar > 0.8 ? "acik" : ayar > 0.35 && ayar < 0.65 ? "orta" : null;
+      /* kol, düğmenin konumuna karşılık gelen açıda mı (iki yön de kabul: map(..., 0, 180) ya da map(..., 180, 0)) */
+      const uyar = Math.abs(aci - ayar * 180) <= 18 || Math.abs(aci - (1 - ayar) * 180) <= 18;
+      if (kova && uyar) g.kovalar.set(kova, (g.kovalar.get(kova) ?? 0) + dt);
+      return ["kisik", "orta", "acik"].every((k) => (g!.kovalar.get(k) ?? 0) >= o.sure) ? "anlik-evet" : false;
+    }
+    return false;
   }
 }
 
@@ -84,7 +140,7 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
     }
     case "seri": {
       const b = baglantilar(a.devre);
-      const ledDugumleri = new Set(a.devre.parcalar.filter((p) => ledMi(p.tur)).flatMap((p) => b.bacaklar.get(p.id) ?? []).filter(Boolean));
+      const ledDugumleri = new Set(a.devre.parcalar.filter((p) => isikliMi(p.tur)).flatMap((p) => b.bacaklar.get(p.id) ?? []).filter(Boolean));
       return evet(a.devre.parcalar.some((p) => turler(o.parca).includes(p.tur) && (b.bacaklar.get(p.id) ?? []).some((d) => d && ledDugumleri.has(d))));
     }
     case "kablo": {
@@ -116,5 +172,17 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
     }
     case "pist": return evet(a.pistBitti);
     case "pist-ilerleme": return evet(a.pistIlerleme >= o.enAz);
+    case "servo-butonla": {
+      const servo = a.devre.parcalar.find((p) => p.tur === "servo"), butonlar = a.devre.parcalar.filter((p) => p.tur === "buton");
+      const aci = servo ? a.servolar?.get(servo.id) : undefined;
+      if (!a.calisiyor || aci === undefined || !butonlar.length) return false;
+      if (butonlar.some((p) => !!p.basili) !== (o.buton === "basili")) return false;
+      return aci >= o.aci[0] && aci <= o.aci[1];
+    }
+    case "renk": {
+      const r = a.calisiyor ? rgbRengi(a) : null;
+      return !!r && r.parlaklik >= 0.35 && renkBenzer(r.oran, o.hedef);
+    }
+    case "sirali-kirpma": case "pot-servo": return false;
   }
 }

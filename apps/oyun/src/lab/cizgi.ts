@@ -5,7 +5,11 @@ export type Goz = "siyah" | "beyaz";
 export type Hareket = "ileri" | "geri" | "sola" | "saga" | "dur";
 export type Kural = { sol: Goz; sag: Goz; hareket: Hareket; hiz: number };
 export type Nokta = [number, number];
-export type Pist = { yol: Nokta[]; genislik: number; /** çizgisiz aralıklar: başlangıçtan uzaklık (cm) */ kesikler: [number, number][]; baslangicAci: number };
+export type Pist = {
+  yol: Nokta[]; genislik: number; /** çizgisiz aralıklar: başlangıçtan uzaklık (cm) */ kesikler: [number, number][]; baslangicAci: number;
+  /** koridor genişliği (cm): verilirse yerde çizgi yok, robot duvarlar arasında süreyle gider (müze kat planı) */
+  koridor?: number;
+};
 
 /** mBot ölçüleri (cm) */
 /** ivme: tekerin hız değiştirebildiği en büyük ivme (cm/sn²); fren mesafesi hızın karesiyle uzadığı için hızlı virajda robot çizgiyi kaçırır */
@@ -130,10 +134,18 @@ export function calistir(pist: Pist, programYaDaKontrolcu: Kural[] | Kontrolcu, 
     const ön: Nokta = [d.x + Math.cos(d.a) * MBOT.gozOnde, d.y + Math.sin(d.a) * MBOT.gozOnde];
     const yakin = enYakin(pist, ön);
     if (yakin.uzaklik < 4) enIleri = Math.max(enIleri, yakin.boyunca);
-    if (enIleri > uz - 1.5 && yakin.uzaklik < 3) return bitir("tamam");
-    if (yakin.uzaklik > 9) return bitir("cikti");
+    const yari = pist.koridor ? pist.koridor / 2 : 0;
+    if (pist.koridor) {
+      /* koridorda: duvara değmeden varış odasına girmek yeter */
+      if (yakin.uzaklik < yari) enIleri = Math.max(enIleri, yakin.boyunca);
+      if (enIleri > uz - 5 && yakin.uzaklik < yari) return bitir("tamam");
+      if (yakin.uzaklik > yari + 1) return bitir("cikti");
+    } else {
+      if (enIleri > uz - 1.5 && yakin.uzaklik < 3) return bitir("tamam");
+      if (yakin.uzaklik > 9) return bitir("cikti");
+    }
     if (d.kural < 0) { kuralYok += adim; if (kuralYok > 0.6) return bitir("kural-yok"); }
-    if (Math.hypot(d.vx, d.vy) < 0.3 && Math.abs(w) < 0.05 && d.kural >= 0) { durgun += adim; if (durgun > 1) return bitir("durdu"); } else durgun = 0;
+    if (Math.hypot(d.vx, d.vy) < 0.3 && Math.abs(w) < 0.05 && d.kural >= 0) { durgun += adim; if (durgun > (pist.koridor ? 3 : 1)) return bitir("durdu"); } else durgun = 0;
   }
   return bitir("zaman");
 }
@@ -149,6 +161,9 @@ export const YAYLA_PISTI = pistCiz([0, 0], Math.PI / 2, [
   { duz: 40 }, { donus: -60, yaricap: 30 }, { duz: 40 }, { donus: 75, yaricap: 26 }, { duz: 30 }, { kesik: 4 }, { duz: 30 },
   { donus: 60, yaricap: 24 }, { donus: -75, yaricap: 22 }, { duz: 40 }, { kesik: 3.5 }, { duz: 30 }, { donus: -40, yaricap: 30 }, { duz: 50 }
 ]);
+
+/** Kongre Binası'nın müze katı (rehber robot): giriş → sola dön → koridor → sağa dön → kongre salonunun kapısı. Yerde çizgi yok. */
+export const MUZE_PISTI: Pist = { ...pistCiz([0, 0], 0, [{ duz: 60 }, { donus: 90, yaricap: 1 }, { duz: 45 }, { donus: -90, yaricap: 1 }, { duz: 55 }], 2.2), koridor: 26 };
 
 export const ORNEK_COZUM: Kural[] = [
   { sol: "siyah", sag: "siyah", hareket: "ileri", hiz: 50 },

@@ -36,26 +36,29 @@ const oyunXZ = (lon, lat) => [yuvarla((lon - lon0) * kmLon * 1000 * olcek), yuva
 
 /* ---------- yükseklik ---------- */
 async function demOrnekle(alan, N) {
-  const parcalar = new Set();
-  for (const lo of [alan.bati, alan.dogu]) for (const la of [alan.guney, alan.kuzey]) parcalar.add(`${Math.floor(la)},${Math.floor(lo)}`);
-  if (parcalar.size !== 1) throw new Error("Alan iki DEM paftasına taşıyor; bu araç şimdilik tek paftayla çalışır.");
-  const [la, lo] = [...parcalar][0].split(",").map(Number);
-  const isim = `Copernicus_DSM_COG_10_N${String(la).padStart(2, "0")}_00_E${String(lo).padStart(3, "0")}_00_DEM`;
-  const img = await (await fromUrl(`https://copernicus-dem-30m.s3.amazonaws.com/${isim}/${isim}.tif`)).getImage();
-  const W = img.getWidth(), H = img.getHeight();
-  /* pafta pikselleri: sol üst köşe (lo, la+1); piksel merkezlerine göre çift doğrusal örnekleme */
-  const px = (l) => (l - lo) * W - 0.5, py = (b) => (la + 1 - b) * H - 0.5;
-  const x0 = Math.floor(px(alan.bati)) - 1, x1 = Math.ceil(px(alan.dogu)) + 2, y0 = Math.floor(py(alan.kuzey)) - 1, y1 = Math.ceil(py(alan.guney)) + 2;
-  const [ham] = await img.readRasters({ window: [x0, y0, x1, y1] });
-  const ww = x1 - x0;
-  const al = (x, y) => ham[y * ww + x];
+  /* alanın değdiği her pafta ayrı okunur; her örnek kendi paftasından alınır (alan boylam ya da enlem çizgisine taşabilir) */
+  const paftalar = new Map();
+  for (let la = Math.floor(alan.guney); la <= Math.floor(alan.kuzey); la++) for (let lo = Math.floor(alan.bati); lo <= Math.floor(alan.dogu); lo++) {
+    const isim = `Copernicus_DSM_COG_10_N${String(la).padStart(2, "0")}_00_E${String(lo).padStart(3, "0")}_00_DEM`;
+    const img = await (await fromUrl(`https://copernicus-dem-30m.s3.amazonaws.com/${isim}/${isim}.tif`)).getImage();
+    const W = img.getWidth(), H = img.getHeight();
+    /* pafta pikselleri: sol üst köşe (lo, la+1); piksel merkezlerine göre çift doğrusal örnekleme */
+    const px = (l) => (l - lo) * W - 0.5, py = (b) => (la + 1 - b) * H - 0.5;
+    const kes = (v, n) => Math.max(0, Math.min(n, v));
+    const x0 = kes(Math.floor(px(Math.max(alan.bati, lo))) - 1, W - 1), x1 = kes(Math.ceil(px(Math.min(alan.dogu, lo + 1))) + 2, W);
+    const y0 = kes(Math.floor(py(Math.min(alan.kuzey, la + 1))) - 1, H - 1), y1 = kes(Math.ceil(py(Math.max(alan.guney, la))) + 2, H);
+    const [ham] = await img.readRasters({ window: [x0, y0, x1, y1] });
+    paftalar.set(`${la},${lo}`, { isim, px, py, x0, y0, ww: x1 - x0, hh: y1 - y0, ham });
+  }
   const h = new Float64Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const lon = alan.bati + (i / (N - 1)) * (alan.dogu - alan.bati), lat = alan.kuzey - (j / (N - 1)) * (alan.kuzey - alan.guney);
-    const fx = px(lon) - x0, fy = py(lat) - y0, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
+    const P = paftalar.get(`${Math.floor(lat)},${Math.floor(lon)}`);
+    const al = (x, y) => P.ham[Math.max(0, Math.min(P.hh - 1, y)) * P.ww + Math.max(0, Math.min(P.ww - 1, x))];
+    const fx = P.px(lon) - P.x0, fy = P.py(lat) - P.y0, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
     h[j * N + i] = (al(ix, iy) * (1 - tx) + al(ix + 1, iy) * tx) * (1 - ty) + (al(ix, iy + 1) * (1 - tx) + al(ix + 1, iy + 1) * tx) * ty;
   }
-  return { h, isim };
+  return { h, isim: [...paftalar.values()].map((p) => p.isim).join(" + ") };
 }
 /** RGB PNG: R·256 + G yükseklik; B isteğe bağlı kanal */
 function yukseklikPng(h, N, hMin, hMax, mavi) {
@@ -199,6 +202,17 @@ function halkalariBirlestir(parcalar) {
 }
 
 const c = await osm();
+/* haritada alanı çizilmemiş dar çaylar: çizgisi verilen genişlikte bir su alanına dönüştürülür (oyun metresi) */
+if (T.akarsuGenislik) for (const n of c.cizgiler.nehir ?? []) {
+  const p = n.noktalar, w = T.akarsuGenislik / 2, sol = [], sag = [];
+  for (let i = 0; i < p.length; i++) {
+    const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+    const nx = -dz / L, nz = dx / L;
+    sol.push([yuvarla(p[i][0] + nx * w), yuvarla(p[i][1] + nz * w)]); sag.push([yuvarla(p[i][0] - nx * w), yuvarla(p[i][1] - nz * w)]);
+  }
+  const halka = [...sol, ...sag.reverse()]; halka.push(halka[0]);
+  c.suAlanlari.push(halka);
+}
 const y = await yukseklik(c.suAlanlari);
 const u = await ufuk();
 const o = await ortu();

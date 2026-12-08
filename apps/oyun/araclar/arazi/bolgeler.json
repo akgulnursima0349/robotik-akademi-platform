@@ -103,5 +103,83 @@
         "historic=archaeological_site"
       ]
     }
+  },
+  "sivas-gar": {
+    "ad": "Sivas Garı ve hemzemin geçit",
+    "merkez": [
+      37.00583,
+      39.73972
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "demiryolu": [
+        "railway=rail"
+      ],
+      "yol": [
+        "highway=primary",
+        "highway=secondary",
+        "highway=tertiary",
+        "highway=residential"
+      ],
+      "yapi": [
+        "building=yes",
+        "building=train_station"
+      ]
+    }
+  },
+  "degirmen": {
+    "ad": "Mısmılırmak çayı ve su değirmeni (Sivas)",
+    "merkez": [
+      37.031,
+      39.7345
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.3,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream",
+        "waterway=canal",
+        "waterway=ditch"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path"
+      ]
+    },
+    "akarsuGenislik": 5
+  },
+  "sivas-merkez": {
+    "ad": "Sivas merkez: Gök Medrese ve Kongre Binası",
+    "merkez": [
+      37.0152,
+      39.7469
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "yol": [
+        "highway=primary",
+        "highway=secondary",
+        "highway=tertiary",
+        "highway=residential",
+        "highway=pedestrian"
+      ],
+      "yapi": [
+        "building=yes",
+        "historic=building",
+        "amenity=place_of_worship"
+      ]
+    }
   }
 }

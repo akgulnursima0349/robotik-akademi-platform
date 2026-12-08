@@ -35,6 +35,7 @@ export const BLOK_TANIMLARI = [
   /* ---------- sensörler ---------- */
   { type: "ard_dht_oku", message0: "DHT11 (pin %1) %2", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }, { type: "field_dropdown", name: "NE", options: [["sıcaklığı (°C)", "readTemperature"], ["nemi (%)", "readHumidity"]] }], output: "Number", colour: RENK.sensor, tooltip: "DHT11 sıcaklık ve nem sensörünü okur (Adafruit DHT kitaplığı)." },
   /* ---------- ses ---------- */
+  { type: "ard_servo_yaz", message0: "servo pin %1 açısını %2 derece yap", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }, sayiGirdisi("ACI")], inputsInline: true, previousStatement: null, nextStatement: null, colour: RENK.hareket, tooltip: "Servo kitaplığı: kolu 0 ile 180 derece arasında istenen açıya döndürür." },
   { type: "ard_ton", message0: "pin %1 buzzer'da %2 Hz %3 ms çal", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }, sayiGirdisi("FREKANS"), sayiGirdisi("SURE")], inputsInline: true, previousStatement: null, nextStatement: null, colour: RENK.ses },
   { type: "ard_ton_dur", message0: "pin %1 buzzer'ı sustur", args0: [{ type: "field_dropdown", name: "PIN", options: DIJITAL }], previousStatement: null, nextStatement: null, colour: RENK.ses },
   /* ---------- işlemler ---------- */
@@ -62,7 +63,7 @@ export function bloklariTanimla() {
 export const KATEGORILER: { ad: string; renk: string; bloklar: string[] }[] = [
   { ad: "Olaylar", renk: RENK.olay, bloklar: ["ard_baslangic", "mbot_baslangic"] },
   { ad: "Kontrol", renk: RENK.kontrol, bloklar: ["kontrol_surekli", "controls_repeat_ext", "controls_if", "controls_whileUntil", "kontrol_bekle_kadar"] },
-  { ad: "Hareket", renk: RENK.hareket, bloklar: ["mbot_hareket", "mbot_hareket_sure", "mbot_dur", "mbot_bekle"] },
+  { ad: "Hareket", renk: RENK.hareket, bloklar: ["ard_servo_yaz", "mbot_hareket", "mbot_hareket_sure", "mbot_dur", "mbot_bekle"] },
   { ad: "Pinler", renk: RENK.pin, bloklar: ["ard_pin_mod", "ard_dijital_yaz", "ard_dijital_oku", "ard_seviye", "ard_analog_oku", "ard_pwm_yaz"] },
   { ad: "Zaman", renk: RENK.zaman, bloklar: ["ard_bekle", "ard_millis"] },
   { ad: "Seri ekran", renk: RENK.seri, bloklar: ["ard_seri_baslat", "ard_seri_yaz"] },
@@ -75,7 +76,7 @@ export const KATEGORILER: { ad: string; renk: string; bloklar: string[] }[] = [
 /** sayı girdisine gölge sayı bloğu (öğrenci üstüne yazar) */
 const golge = (n: number) => ({ shadow: { type: "math_number", fields: { NUM: n } } });
 const VARSAYILAN_GIRDILER: Record<string, Record<string, unknown>> = {
-  ard_pwm_yaz: { DEGER: golge(128) }, ard_bekle: { SURE: golge(1000) }, ard_ton: { FREKANS: golge(440), SURE: golge(500) },
+  ard_pwm_yaz: { DEGER: golge(128) }, ard_servo_yaz: { ACI: golge(90) }, ard_bekle: { SURE: golge(1000) }, ard_ton: { FREKANS: golge(440), SURE: golge(500) },
   ard_seri_yaz: { DEGER: { shadow: { type: "text", fields: { TEXT: "merhaba" } } } },
   ard_map: { DEGER: golge(512), G1: golge(0), G2: golge(1023), C1: golge(0), C2: golge(255) },
   mbot_hareket: { GUC: golge(50) }, mbot_hareket_sure: { GUC: golge(50), SURE: golge(1) }, mbot_bekle: { SURE: golge(1) },

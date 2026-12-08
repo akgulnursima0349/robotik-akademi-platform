@@ -1,14 +1,14 @@
 /* Devre: tahtadaki parçalar ve kablolar → düğümler → çözüm. Sonuç oyuncuya görünen şeylerdir:
    LED parlaklığı, yanan LED, kısa devre, havada kalan giriş, analog gerilim. */
 import { coz, type Cozum, type Kaynak } from "./cozucu";
-import { bacakDelikleri, ledMi, PARCA_TANIMLARI, type Eleman, type Ortam, type ParcaOrnegi } from "./parcalar";
+import { bacakDelikleri, ledMi, PARCA_TANIMLARI, RGB_KANALLARI, type Eleman, type Ortam, type ParcaOrnegi } from "./parcalar";
 import { ucAnahtari, type PinAdi, type Uc } from "./tahta";
 
 export interface Kablo { id: string; a: Uc; b: Uc; renk?: string }
 export interface Devre { parcalar: ParcaOrnegi[]; kablolar: Kablo[] }
 
 /** pinin kartın sürdüğü durumu: çıkış (0/5 V ya da PWM ortalaması), giriş, iç pull-up */
-export type PinSurusu = { mod: "giris" } | { mod: "pullup" } | { mod: "cikis"; v: number };
+export type PinSurusu = { mod: "giris" } | { mod: "pullup" } | { mod: "cikis"; v: number; /** analogWrite: PWM görev oranı (0–1); pin bu oranda 5 V ile 0 V arasında gidip gelir */ pwm?: number };
 
 /** Arduino çıkış pininin iç direnci ve sınırları */
 export const PIN_DIRENCI = 25;
@@ -64,7 +64,7 @@ export function devreCoz(d: Devre, surus: Map<PinAdi, PinSurusu>, ortam: Ortam, 
     const n = b.bacaklar.get(p.id)!;
     if (n.some((x) => x === null)) continue;
     if (ledMi(p.tur) && yananLedler.has(p.id)) continue;
-    elemanlar.push(...PARCA_TANIMLARI[p.tur].elektrik(n as string[], p, ortam));
+    elemanlar.push(...PARCA_TANIMLARI[p.tur].elektrik(n as string[], p, ortam).filter((e) => !(e.t === "LED" && p.tur === "rgb" && yananLedler.has(e.parca))));
   }
   const kaynaklar: Kaynak[] = [
     { dugum: b.dugum("pin:5V"), v: 5, r: 0.2, ad: "5V" },
@@ -72,20 +72,41 @@ export function devreCoz(d: Devre, surus: Map<PinAdi, PinSurusu>, ortam: Ortam, 
   ];
   for (const [pin, s] of surus) {
     const dugum = b.dugum(`pin:${pin}`);
-    if (s.mod === "cikis") kaynaklar.push({ dugum, v: s.v, r: PIN_DIRENCI, ad: pin });
+    /* PWM pini açıkken 5 V verir; LED'in ortalama parlaklığı aşağıda görev oranıyla ölçeklenir */
+    if (s.mod === "cikis") kaynaklar.push({ dugum, v: s.pwm !== undefined ? (s.pwm > 0 ? 5 : 0) : s.v, r: PIN_DIRENCI, ad: pin });
     else if (s.mod === "pullup") kaynaklar.push({ dugum, v: 5, r: PULLUP_DIRENCI, ad: pin });
   }
   /* GND'ye doğrudan bağlı bir kaynak çözücüye girmez; akımı iç direncinden hesaplanır ve kısa devre sayılır */
   const cozum = coz(b.dugumler, elemanlar, kaynaklar);
+  /* PWM: LED'i doğrudan ya da bir dirençle süren pinin görev oranı, LED'in ortalama parlaklığıdır */
+  const gorev = new Map<string, number>();
+  for (const [pin, s] of surus) if (s.mod === "cikis" && s.pwm !== undefined) gorev.set(b.dugum(`pin:${pin}`), s.pwm);
+  const oran = (anot: string | null): number => {
+    if (!anot || !gorev.size) return 1;
+    if (gorev.has(anot)) return gorev.get(anot)!;
+    for (const e of elemanlar) if (e.t === "R" && (e.a === anot || e.b === anot)) { const ote = e.a === anot ? e.b : e.a; if (gorev.has(ote)) return gorev.get(ote)!; }
+    return 1;
+  };
   const ledler = new Map<string, LedDurumu>();
   for (const p of d.parcalar) {
+    if (p.tur === "rgb") {
+      const n = b.bacaklar.get(p.id)!;
+      for (const [k, bacak, , tam] of RGB_KANALLARI) {
+        const id = `${p.id}#${k}`;
+        if (yananLedler.has(id)) { ledler.set(id, { akim: 0, parlaklik: 0, yandi: true, ters: false }); continue; }
+        const akim = cozum.ledAkimi.get(id) ?? 0, anot = n[bacak], katot = n[1];
+        const ters = !!anot && !!katot && akim === 0 && (cozum.v.get(katot) ?? 0) - (cozum.v.get(anot) ?? 0) > 1.5;
+        ledler.set(id, { akim, parlaklik: Math.min(1.5, (akim / tam) * oran(anot)), yandi: akim > LED_SINIRI, ters });
+      }
+      continue;
+    }
     if (!ledMi(p.tur)) continue;
     if (yananLedler.has(p.id)) { ledler.set(p.id, { akim: 0, parlaklik: 0, yandi: true, ters: false }); continue; }
     const akim = cozum.ledAkimi.get(p.id) ?? 0;
     const n = b.bacaklar.get(p.id)!;
     const [anot, katot] = p.yon === 1 ? [n[0], n[1]] : [n[1], n[0]];
     const ters = !!anot && !!katot && akim === 0 && (cozum.v.get(katot) ?? 0) - (cozum.v.get(anot) ?? 0) > 1.5;
-    ledler.set(p.id, { akim, parlaklik: Math.min(1.5, akim / 0.012), yandi: akim > LED_SINIRI, ters });
+    ledler.set(p.id, { akim, parlaklik: Math.min(1.5, (akim / 0.012) * oran(anot)), yandi: akim > LED_SINIRI, ters });
   }
   const kisaDevre: PinAdi[] = [];
   for (const k of kaynaklar) {

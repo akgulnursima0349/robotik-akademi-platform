@@ -108,6 +108,14 @@ const KURALLAR: Record<string, Kural> = {
   },
   ard_ton: (b, g) => `tone(${alan(b, "PIN")}, ${g.sayi(b, "FREKANS", O.YOK, "440")}, ${g.sayi(b, "SURE", O.YOK, "500")});\n`,
   ard_ton_dur: (b) => `noTone(${alan(b, "PIN")});\n`,
+  /* mBlock'taki gibi: "servo pin 9 açısını 90 yap" — kitaplık, nesne ve attach kendiliğinden eklenir */
+  ard_servo_yaz: (b, g) => {
+    const pin = alan(b, "PIN"), ad = `servo_${pin}`;
+    g.ekler.add("Servo.h");
+    g.tanimlar.set(ad, `Servo ${ad};`);
+    g.kurulum.set(ad, `${ad}.attach(${pin});`);
+    return `${ad}.write(${g.sayi(b, "ACI", O.YOK, "90")});\n`;
+  },
   ard_map: (b, g) => [`map(${["DEGER", "G1", "G2", "C1", "C2"].map((x) => g.sayi(b, x, O.YOK)).join(", ")})`, O.SONEK],
   mbot_hareket: (b, g) => { mbotMotorlari(g); return `hareket(${alan(b, "YON")}, ${guc(b, g)});\n`; },
   mbot_hareket_sure: (b, g) => { mbotMotorlari(g); return `hareket(${alan(b, "YON")}, ${guc(b, g)});\ndelay(${g.sayi(b, "SURE", O.CARPMA, "1")} * 1000);\nhareket(1, 0);\n`; },

@@ -40,7 +40,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
 
   /* masa */
   let masa: Masa | null = null, pist: PistMasasi | null = null;
-  if (mbot) pist = new PistMasasi(MASA_PISTI);
+  if (mbot) pist = new PistMasasi(t.pist ?? MASA_PISTI);
   else {
     masa = new Masa({ tepsi: t.tepsi ?? [], not: t.not ?? [] });
     if (onceki?.devre) { for (const p of onceki.devre.parcalar) masa.yerlestir(p, p.konum); for (const k of onceki.devre.kablolar) masa.kabloEkle(k.a, k.b); masa.ciz(); }
@@ -82,7 +82,8 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   const basariGozlem = new Gozlemci(t.basari);
   const anlik = (): Anlik => ({
     devre: masa?.devre ?? { parcalar: [], kablolar: [] }, durum: kart && calisiyor ? kart.durum : null, calisiyor,
-    ortam: t.ortamDugmesi ? t.ortamDugmesi[ortamSirasi].id : null, sicaklik: ortam.sicaklik, seri: kart?.seri ?? "", pistBitti, pistIlerleme
+    ortam: t.ortamDugmesi ? t.ortamDugmesi[ortamSirasi].id : null, sicaklik: ortam.sicaklik, seri: kart?.seri ?? "", pistBitti, pistIlerleme,
+    servolar: kart && calisiyor ? kart.servolar() : undefined
   });
   let simdikiAdim = 0;
   const adimlariGuncelle = (dt: number) => {
@@ -160,7 +161,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       yorum.calistir(yorum.zaman + dt * 1000 * hiz, 150000);
       if (yorum.durum === "hata" && yorum.hata) { yaz(`${yorum.hata.satir}. satırda çalışma hatası: ${yorum.hata.message}`, "kirmizi"); kod.hataGoster(yorum.hata.satir); durdur(); }
       const d = kart.durum;
-      masa!.durumGoster(d, kart.buzzerCaliyor());
+      masa!.durumGoster(d, kart.buzzerCaliyor(), kart.servolar());
       sesGuncelle(kart.buzzerCaliyor());
       for (; oncekiUyari < kart.uyarilar.length; oncekiUyari++) { const u = kart.uyarilar[oncekiUyari]; yaz(u.satir ? `${u.satir}. satır: ${u.mesaj}` : u.mesaj, "sari"); }
       if (seri.textContent !== kart.seri) { seri.textContent = kart.seri.split("\n").slice(-40).join("\n"); seri.scrollTop = seri.scrollHeight; }
@@ -193,7 +194,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     let k;
     try { k = kodKontrolcusu(kod.kod); }
     catch (h_) { yaz(h_ instanceof Error ? h_.message : String(h_), "kirmizi"); return; }
-    const s = calistir(MASA_PISTI, k, 90);
+    const s = calistir(t.pist ?? MASA_PISTI, k, 90);
     pistSonuc = s; pistBitti = false; pistIlerleme = 0;
     pist!.iz = []; pist!.robot = s.iz[0];
     calisiyor = true; durdurD.disabled = false;

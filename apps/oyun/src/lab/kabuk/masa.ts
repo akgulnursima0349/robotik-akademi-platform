@@ -113,7 +113,9 @@ export class Masa {
   yanikLedleriKaldir(ids: Iterable<string>) { const s_ = new Set(ids); this.devre.parcalar = this.devre.parcalar.filter((p) => !s_.has(p.id)); this.ciz(); this.degisti(); }
 
   /** elektrik durumunu gösterir */
-  durumGoster(d: DevreSonucu | null, buzzer: { frekans: number } | null) { this.sonDurum = d; this.buzzer = buzzer; this.isiklariCiz(); }
+  durumGoster(d: DevreSonucu | null, buzzer: { frekans: number } | null, servolar?: Map<string, number>) { this.sonDurum = d; this.buzzer = buzzer; if (servolar) this.servolar = servolar; this.isiklariCiz(); }
+  /** servoların kol açısı (derece); program durunca kol olduğu yerde kalır */
+  private servolar = new Map<string, number>();
   private buzzer: { frekans: number } | null = null;
   yukleniyor(acik: boolean) { this.txrx.forEach((t) => t.classList.toggle("yanip", acik)); }
 
@@ -170,6 +172,21 @@ export class Masa {
           const yer = this.parcaKonumu(p), renk = LED_RENK[p.tur]![2];
           isik.append(s("circle", { cx: yer.x + 11, cy: yer.y - 42, r: 14 + 56 * Math.sqrt(parlak), fill: renk, opacity: 0.2 + 0.35 * parlak, class: "parilti", filter: "url(#bulanik)" }));
         }
+      }
+      if (p.tur === "rgb") {
+        const kanal = (k: string) => { const l = d?.ledler.get(`${p.id}#${k}`); return l && !l.yandi ? Math.min(1, l.parlaklik) : 0; };
+        const [r, gr, bl] = ["r", "g", "b"].map(kanal);
+        const en = Math.max(r, gr, bl);
+        const renk = `rgb(${Math.round(255 * r / (en || 1))}, ${Math.round(255 * gr / (en || 1))}, ${Math.round(255 * bl / (en || 1))})`;
+        g.style.setProperty("--parlaklik", String(en));
+        g.classList.toggle("isikli", en > 0.02);
+        g.querySelector<SVGPathElement>(".led-kubbe")?.style.setProperty("fill", en > 0.02 ? renk : "#eef2f4");
+        if (en > 0.02) { const yer = this.parcaKonumu(p); isik.append(s("circle", { cx: yer.x + 1.5 * ARALIK, cy: yer.y - 44, r: 14 + 56 * Math.sqrt(en), fill: renk, opacity: 0.2 + 0.35 * en, class: "parilti", filter: "url(#bulanik)" })); }
+      }
+      if (p.tur === "servo") {
+        const aci = this.servolar.get(p.id) ?? 90;
+        g.querySelector(".servo-kol")?.setAttribute("transform", `translate(${ARALIK} -50) rotate(${aci - 90})`);
+        g.querySelector(".servo-aci")!.textContent = `${Math.round(aci)}°`;
       }
       if (p.tur === "buzzer" && this.buzzer) {
         const yer = this.parcaKonumu(p);
@@ -370,6 +387,30 @@ function parcaCiz(p: ParcaOrnegi): SVGGElement {
       s("circle", { cx: w / 2, cy: -34, r: 16, fill: "#f2e8c8", stroke: "#b39a68", "stroke-width": 2 }),
       s("path", { d: `M${w / 2 - 10} -40 h6 v6 h-6 v6 h14 v-6 h-6 v-6 h6`, fill: "none", stroke: "#b8562b", "stroke-width": 2.2 }),
       s("rect", { x: -10, y: -54, width: w + 20, height: 60, class: "tutamak" })
+    );
+  } else if (p.tur === "rgb") {
+    /* saydam kubbe, dört bacak: R, ortak − (en uzun), G, B */
+    g.append(
+      ...[0, 1, 2, 3].map((i) => s("path", { d: `M${i * ARALIK} 0 V-${i === 1 ? 22 : 30}`, class: "bacak" })),
+      s("path", { d: `M-4 -31 h${3 * ARALIK + 8} v-4 h-${3 * ARALIK + 8} z`, fill: "#dfe6ea", opacity: 0.9 }),
+      s("path", { d: `M${-2} -35 V-48 A${1.5 * ARALIK + 2} ${1.5 * ARALIK + 2} 0 0 1 ${3 * ARALIK + 2} -48 V-35 Z`, class: "led-kubbe", style: "fill:#eef2f4" }),
+      s("path", { d: "M6 -47 A8 8 0 0 1 12 -54", class: "led-parlak" }),
+      ...["R", "−", "G", "B"].map((a, i) => s("text", { x: i * ARALIK, y: 8, class: "dht-bacak-yazi", "text-anchor": "middle" }, a)),
+      s("rect", { x: -10, y: -70, width: 3 * ARALIK + 20, height: 82, class: "tutamak" })
+    );
+  } else if (p.tur === "servo") {
+    /* mavi gövde, üstte beyaz kol; üç kablo: turuncu sinyal, kırmızı +, kahverengi − */
+    g.append(
+      ...[["#f08a24", 0], ["#d63a3a", 1], ["#6b3f22", 2]].map(([r, i]) => s("path", { d: `M${Number(i) * ARALIK} 0 V-14`, stroke: String(r), "stroke-width": 3.5, fill: "none" })),
+      s("rect", { x: -6, y: -20, width: 2 * ARALIK + 12, height: 8, rx: 2, fill: "#222" }),
+      s("rect", { x: ARALIK - 26, y: -46, width: 52, height: 26, rx: 3, fill: "#2b6fd6", stroke: "#1a4e9e" }),
+      s("text", { x: ARALIK, y: -29, class: "dht-yazi", "text-anchor": "middle" }, "SG90"),
+      s("circle", { cx: ARALIK, cy: -50, r: 7, fill: "#e9edf0", stroke: "#9aa3ab" }),
+      s("g", { class: "servo-kol", transform: `translate(${ARALIK} -50)` },
+        s("path", { d: "M-4 0 L-2.5 -26 Q0 -30 2.5 -26 L4 0 Z", fill: "#f4f6f8", stroke: "#9aa3ab", "stroke-width": 1.2 }),
+        s("circle", { r: 4, fill: "#c9ced4" })),
+      s("text", { x: ARALIK + 34, y: -40, class: "pot-yazi servo-aci", "text-anchor": "start" }, "90°"),
+      s("rect", { x: -12, y: -84, width: 2 * ARALIK + 24, height: 92, class: "tutamak" })
     );
   } else if (p.tur === "buzzer") {
     g.append(

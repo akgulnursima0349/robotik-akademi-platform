@@ -3,8 +3,8 @@ import { h } from "./dom";
 import { calistir, MBOT, type Durum, type Pist } from "../cizgi";
 
 function sinirlar(p: Pist) {
-  const xs = p.yol.map((q) => q[0]), ys = p.yol.map((q) => q[1]);
-  return { x0: Math.min(...xs) - 14, x1: Math.max(...xs) + 14, y0: Math.min(...ys) - 14, y1: Math.max(...ys) + 14 };
+  const xs = p.yol.map((q) => q[0]), ys = p.yol.map((q) => q[1]), k = p.koridor ? p.koridor / 2 + 8 : 14;
+  return { x0: Math.min(...xs) - k, x1: Math.max(...xs) + k, y0: Math.min(...ys) - k, y1: Math.max(...ys) + k };
 }
 function yuvarlakDikdortgen(c: CanvasRenderingContext2D, x: number, y: number, w: number, hh: number, r: number) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hh, r); c.arcTo(x + w, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
@@ -45,9 +45,22 @@ export class PistMasasi {
     c.fillStyle = "#f7f5ef"; c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 14 * (olcek / 4); c.fillRect(mx0, my0, mx1 - mx0, my1 - my0); c.shadowBlur = 0;
     c.strokeStyle = "rgba(0,0,0,.05)"; c.lineWidth = 1;
     for (let x = Math.ceil(S.x0 / 10) * 10; x < S.x1; x += 10) { const [a, b] = px(x, S.y0 + 2), [, d] = px(x, S.y1 - 2); c.beginPath(); c.moveTo(a, b); c.lineTo(a, d); c.stroke(); }
+    if (P.koridor) {
+      /* müze kat planı: taş duvarlar, ahşap döşemeli koridor, sergi vitrinleri; yerde çizgi yok */
+      c.fillStyle = "#8d8172"; c.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
+      c.strokeStyle = "#d9c49c"; c.lineWidth = P.koridor * olcek; c.lineCap = "square"; c.lineJoin = "miter";
+      c.beginPath(); P.yol.forEach((q, i) => { const [x, y] = px(q[0], q[1]); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
+      c.strokeStyle = "rgba(120,90,50,.25)"; c.lineWidth = 1;
+      for (let i = 2; i < P.yol.length; i += 3) { const [x, y] = px(P.yol[i][0], P.yol[i][1]); c.beginPath(); c.arc(x, y, olcek * 0.6, 0, Math.PI * 2); c.stroke(); }
+      const [bx, by] = px(...P.yol[0]); c.fillStyle = "#2fbf5b"; c.fillRect(bx - 2 * olcek, by - P.koridor * olcek / 2, 1.2 * olcek, P.koridor * olcek);
+      const [fx, fy] = px(...P.yol[P.yol.length - 1]);
+      c.fillStyle = "#b5473a"; c.fillRect(fx - 3 * olcek, fy - P.koridor * olcek / 2, 3 * olcek, P.koridor * olcek);
+      c.fillStyle = "#fff"; c.font = `600 ${Math.max(10, olcek * 3)}px sans-serif`; c.textAlign = "right"; c.fillText("Kongre Salonu", fx - 4 * olcek, fy - P.koridor * olcek / 2 - olcek);
+      c.textAlign = "left"; c.fillText("Giriş", bx, by + P.koridor * olcek / 2 + olcek * 4);
+    }
     c.strokeStyle = "#141414"; c.lineWidth = P.genislik * olcek; c.lineCap = "butt"; c.lineJoin = "round";
     let top = 0, ciziyor = false; c.beginPath();
-    for (let i = 0; i < P.yol.length; i++) {
+    for (let i = 0; i < P.yol.length && !P.koridor; i++) {
       const q = P.yol[i];
       if (i) top += Math.hypot(q[0] - P.yol[i - 1][0], q[1] - P.yol[i - 1][1]);
       const bosta = P.kesikler.some(([a, b]) => top > a && top < b);
@@ -56,10 +69,12 @@ export class PistMasasi {
       if (!ciziyor) { c.moveTo(x, y); ciziyor = true; } else c.lineTo(x, y);
     }
     c.stroke();
+    if (!P.koridor) {
     const [bx, by] = px(...P.yol[0]); c.fillStyle = "#2fbf5b"; c.fillRect(bx - 2 * olcek, by - 4 * olcek, 1.2 * olcek, 8 * olcek);
     const [fx, fy] = px(...P.yol[P.yol.length - 1]);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? "#141414" : "#fff"; c.fillRect(fx - 4 * olcek + i * 2 * olcek, fy - 2 * olcek + j * 2 * olcek, 2 * olcek, 2 * olcek); }
     c.strokeStyle = "#141414"; c.lineWidth = 1; c.strokeRect(fx - 4 * olcek, fy - 2 * olcek, 8 * olcek, 4 * olcek);
+    }
     if (this.iz.length > 1) { c.strokeStyle = "rgba(47,128,237,.55)"; c.lineWidth = Math.max(1.5, olcek * 0.5); c.setLineDash([olcek * 1.5, olcek]); c.beginPath(); this.iz.forEach((d, i) => { const [x, y] = px(d.x, d.y); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); }
     const r = this.robot ?? this.baslangic();
     const [rx, ry] = px(r.x, r.y);

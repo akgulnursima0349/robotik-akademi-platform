@@ -928,13 +928,275 @@ def gol_evi():
     disari("gol-evi")
 
 
+# ---------------------------------------------------------------- 2. perde: Sivas şehri
+def gar_binasi():
+    """Sivas Garı (1934): dikdörtgen planlı, bodrum + zemin + üst kat; kesme taş cephe, kemerli zemin kat pencereleri,
+    ortada saatli giriş bölümü, kırma çatı. Ön yüz −Y (peron tarafı +Y). Gerçekte ~25×19 m."""
+    temizle()
+    _malzemeler.clear()
+    tas, acik, cati, cam, ahsap, koyu = malzeme("tas", "#c9b896"), malzeme("tas_acik", "#e3d6b8"), malzeme("cati", "#8e3b2c"), malzeme("cam", "#33434f", 0.3), malzeme("ahsap", "#5b3f2a"), malzeme("koyu", "#2b2622")
+    G, D, K = 24.0, 12.0, 3.6   # genişlik, derinlik, kat yüksekliği
+    P = [Parca("bodrum", "x", acik).kutu((G + 0.4, D + 0.4, 1.0), (0, 0, 0.5)),
+         Parca("govde", "x", tas).kutu((G, D, 2 * K), (0, 0, 1.0 + K)),
+         Parca("kat_silme", "x", acik).kutu((G + 0.3, D + 0.3, 0.3), (0, 0, 1.0 + K)),
+         Parca("sacak", "x", acik).kutu((G + 0.8, D + 0.8, 0.35), (0, 0, 1.0 + 2 * K + 0.17)),
+         Parca("cati", "x", cati).kutu((G + 0.6, D + 0.6, 0.5), (0, 0, 1.0 + 2 * K + 0.6)),
+         Parca("cati_ust", "x", cati).kutu((G - 3.0, D - 3.0, 1.2), (0, 0, 1.0 + 2 * K + 1.3)),
+         # orta giriş bölümü: öne çıkıntılı, bir kat yüksek, saatli
+         Parca("orta", "x", acik).kutu((7.0, 1.2, 2 * K + 2.4), (0, -D / 2 - 0.5, 1.0 + K + 1.2)),
+         Parca("orta_cati", "x", cati).kutu((7.6, 2.0, 0.5), (0, -D / 2 - 0.3, 1.0 + 2 * K + 2.6)),
+         Parca("saat", "x", malzeme("saat", "#f4efe2")).silindir(0.9, 0.9, 0.12, (0, -D / 2 - 1.16, 1.0 + 2 * K + 1.1), eksen="y", kenar=18),
+         Parca("akrep", "x", koyu).kutu((0.08, 0.04, 0.6), (0, -D / 2 - 1.24, 1.0 + 2 * K + 1.3)),
+         Parca("yelkovan", "x", koyu).kutu((0.6, 0.04, 0.07), (0.25, -D / 2 - 1.24, 1.0 + 2 * K + 1.1)),
+         Parca("tabela", "x", malzeme("tabela", "#1e3a5f")).kutu((4.6, 0.1, 0.7), (0, -D / 2 - 1.15, 1.0 + K + 0.55)),
+         Parca("giris", "x", ahsap).kutu((2.4, 0.15, 3.0), (0, -D / 2 - 1.12, 1.0 + 1.5)),
+         Parca("merdiven", "x", acik).kutu((5.0, 1.6, 0.5), (0, -D / 2 - 1.8, 0.25)),
+         # peron saçağı (+Y)
+         Parca("peron_sacak", "x", malzeme("sacak", "#6f7a80", 0.5, 0.3)).kutu((G + 6, 4.0, 0.2), (0, D / 2 + 2.0, 1.0 + K - 0.2))]
+    for x in (-G / 2 + 2, G / 2 - 2):
+        P.append(Parca(f"direk{x}", "x", koyu).silindir(0.1, 0.1, K - 0.2, (x, D / 2 + 3.6, 1.0 + (K - 0.2) / 2), kenar=8))
+    for yuz in (-1, 1):
+        y = yuz * (D / 2 + 0.02)
+        for i in range(8):
+            x = -G / 2 + 1.6 + i * (G - 3.2) / 7
+            if yuz < 0 and abs(x) < 4.2:
+                continue
+            # zemin kat: kemerli (üstü yarım daire) pencere
+            P.append(Parca(f"pz{yuz}{i}", "x", cam).kutu((1.1, 0.12, 1.8), (x, y, 1.0 + 1.6)))
+            P.append(Parca(f"pk{yuz}{i}", "x", cam).silindir(0.55, 0.55, 0.12, (x, y, 1.0 + 2.5), eksen="y", kenar=10))
+            P.append(Parca(f"pu{yuz}{i}", "x", cam).kutu((1.0, 0.12, 1.6), (x, y, 1.0 + K + 1.6)))
+            P.append(Parca(f"ps{yuz}{i}", "x", acik).kutu((1.4, 0.2, 0.15), (x, y, 1.0 + K + 0.72)))
+    for i in range(2):
+        for x in (-2.2, 2.2):
+            P.append(Parca(f"op{i}{x}", "x", cam).kutu((0.9, 0.12, 1.5), (x, -D / 2 - 1.12, 1.0 + K + 1.4 + i * 0.0)))
+    yapi("gar-binasi", P, noktalar=[("giris_onu", (0, -D / 2 - 3.5, 0)), ("peron", (0, D / 2 + 3, 0))])
+    disari("gar-binasi")
+
+
+def bariyer():
+    """hemzemin geçit bariyeri: beton ayak, menteşede dönen kırmızı-beyaz kol ('kol' düğümü, x ekseninde; 0 = yatay kapalı, kol +X'e uzanır)"""
+    temizle()
+    _malzemeler.clear()
+    beton, kirmizi, beyaz, koyu = malzeme("beton", "#a9a59c"), malzeme("kirmizi", "#c62828"), malzeme("beyaz", "#f4f4f0"), malzeme("koyu", "#2b2b30")
+    P = [Parca("ayak", "x", beton).kutu((0.6, 0.6, 1.0), (0, 0, 0.5)),
+         Parca("kutu", "x", malzeme("sari", "#e0b020")).kutu((0.45, 0.45, 0.5), (0, 0, 1.25)),
+         Parca("karsi", "x", koyu).kutu((0.3, 0.2, 0.3), (-0.45, 0, 1.25))]
+    L = 7.0
+    kol = Parca("kol", "x", beyaz).kutu((L, 0.12, 0.14), (L / 2 + 0.1, 0, 1.25))
+    for i in range(7):
+        kol.kutu((0.5, 0.13, 0.15), (0.6 + i * 1.0, 0, 1.25))
+    # kırmızı bantlar ayrı parça: kola bağlı kalsın diye aynı ayrı düğüme eklenir
+    bant = Parca("kol_bant", "x", kirmizi)
+    for i in range(7):
+        bant.kutu((0.5, 0.14, 0.16), (0.6 + i * 1.0, 0, 1.25))
+    yapi("bariyer", P, ayri=[("kol", kol, (0.1, 0, 1.25)), ("kol_bant", bant, (0.1, 0, 1.25))])
+    disari("bariyer")
+
+
+def gecit_lambasi():
+    """hemzemin geçit işareti: direk, çapraz (X) levha, iki kırmızı lamba ('lamba1', 'lamba2' noktaları); ön yüz −Y"""
+    temizle()
+    _malzemeler.clear()
+    koyu, beyaz, kirmizi, siyah = malzeme("koyu", "#2b2b30", 0.5, 0.4), malzeme("beyaz", "#f4f4f0"), malzeme("lamba_cam", "#7a1a14", 0.25), malzeme("siyah", "#141416")
+    P = [Parca("direk", "x", koyu).silindir(0.07, 0.08, 3.4, (0, 0, 1.7), kenar=8),
+         Parca("x1", "x", beyaz).kutu((1.6, 0.05, 0.22), (0, -0.1, 3.1), don=(0, 0.6, 0)),
+         Parca("x2", "x", beyaz).kutu((1.6, 0.05, 0.22), (0, -0.1, 3.1), don=(0, -0.6, 0)),
+         Parca("kol", "x", koyu).kutu((1.3, 0.08, 0.08), (0, -0.05, 2.2)),
+         Parca("siyah_levha", "x", siyah).kutu((1.5, 0.04, 0.5), (0, -0.08, 2.2))]
+    for i, x in enumerate((-0.45, 0.45)):
+        P.append(Parca(f"cam{i}", "x", kirmizi).silindir(0.16, 0.16, 0.08, (x, -0.13, 2.2), eksen="y", kenar=14))
+        P.append(Parca(f"siper{i}", "x", siyah).silindir(0.2, 0.2, 0.18, (x, -0.2, 2.32), eksen="y", kenar=14))
+    yapi("gecit-lambasi", P, noktalar=[("lamba1", (-0.45, -0.25, 2.2)), ("lamba2", (0.45, -0.25, 2.2))])
+    disari("gecit-lambasi")
+
+
+def tren():
+    """yolcu treni: dizel lokomotif ve iki vagon; ön yüz −Y, +Y'ye doğru dizilir. Toplam ~40 m."""
+    temizle()
+    _malzemeler.clear()
+    kirmizi, beyaz, gri, cam, koyu, teker = malzeme("kirmizi", "#b5302a"), malzeme("beyaz", "#ece8de"), malzeme("gri", "#7c8287", 0.5, 0.3), malzeme("cam", "#2a3a48", 0.3), malzeme("koyu", "#26262b"), malzeme("teker", "#2e2e33", 0.5, 0.5)
+    P = []
+    # lokomotif: 16 m
+    L0 = 16.0
+    P += [Parca("lok", "x", kirmizi).kutu((3.0, L0, 3.0), (0, L0 / 2, 1.2 + 1.5)),
+          Parca("lok_serit", "x", beyaz).kutu((3.02, L0, 0.35), (0, L0 / 2, 2.0)),
+          Parca("lok_kabin", "x", kirmizi).kutu((3.0, 2.4, 0.9), (0, 1.4, 4.65)),
+          Parca("lok_cam", "x", cam).kutu((2.6, 0.08, 0.9), (0, -0.02, 3.4)),
+          Parca("lok_tavan", "x", gri).kutu((2.4, L0 - 3, 0.3), (0, L0 / 2 + 1, 4.35)),
+          Parca("lok_far", "x", malzeme("far", "#fff3c8")).silindir(0.18, 0.18, 0.05, (0, -0.02, 2.4), eksen="y", kenar=12)]
+    for y in (3.0, L0 - 3.0):
+        P.append(Parca(f"bogi{y}", "x", koyu).kutu((2.6, 3.4, 0.9), (0, y, 0.75)))
+    y0 = L0 + 0.8
+    for v in range(2):
+        L = 12.0
+        c = y0 + L / 2
+        P += [Parca(f"vagon{v}", "x", beyaz).kutu((2.9, L, 2.8), (0, c, 1.2 + 1.4)),
+              Parca(f"vserit{v}", "x", kirmizi).kutu((2.92, L, 0.35), (0, c, 1.6)),
+              Parca(f"vtavan{v}", "x", gri).kutu((2.7, L, 0.25), (0, c, 4.1))]
+        for i in range(6):
+            for x in (-1.46, 1.46):
+                P.append(Parca(f"vc{v}{i}{x}", "x", cam).kutu((0.05, 1.3, 0.8), (x, y0 + 1.2 + i * 1.9, 3.0)))
+        for y in (y0 + 2.2, y0 + L - 2.2):
+            P.append(Parca(f"vbogi{v}{y}", "x", koyu).kutu((2.5, 2.6, 0.8), (0, y, 0.7)))
+        y0 += L + 0.8
+    for i in range(int(y0 // 2)):
+        for x in (-0.75, 0.75):
+            P.append(Parca(f"tk{i}{x}", "x", teker).silindir(0.42, 0.42, 0.12, (x, 1.0 + i * 2.0, 0.42), eksen="x", kenar=10))
+    yapi("tren", P, noktalar=[("on", (0, 0, 2)), ("arka", (0, y0, 2))])
+    disari("tren")
+
+
+def degirmen():
+    """su değirmeni: taş değirmen evi, yanında dönen ahşap çark ('cark' düğümü, x ekseninde döner), çarka su getiren
+    ahşap ark ve ark üstünde sürgülü kanal kapağı ('kapak' düğümü, z'de yukarı kalkar). Ön yüz −Y; ark +X'ten gelir."""
+    temizle()
+    _malzemeler.clear()
+    tas, dam, ahsap, koyu, su_m = malzeme("tas", "#a8987e"), malzeme("dam", "#7d4a32"), malzeme("ahsap", "#6e4f33"), malzeme("koyu", "#2b2420"), malzeme("su", "#5c8fa6", 0.15)
+    G, D, Y = 6.0, 5.0, 3.2
+    P = [Parca("duvar", "x", tas).kutu((G, D, Y), (0, 0, Y / 2)),
+         Parca("dam", "x", dam).kutu((G + 0.8, D + 0.8, 0.35), (0, 0, Y + 0.17)),
+         Parca("dam_ust", "x", dam).kutu((G - 0.6, D - 0.8, 0.8), (0, 0, Y + 0.7)),
+         Parca("kapi", "x", ahsap).kutu((1.1, 0.12, 2.0), (-1.2, -D / 2 - 0.03, 1.0)),
+         Parca("pencere", "x", malzeme("pencere", "#3d4d58", 0.3)).kutu((0.7, 0.12, 0.6), (1.2, -D / 2 - 0.03, 2.0)),
+         Parca("baca", "x", tas).kutu((0.5, 0.5, 0.9), (-1.8, 1.2, Y + 1.1)),
+         # ark: +X'ten çarkın üstüne gelen ahşap oluk, ayaklar üstünde
+         Parca("ark", "x", ahsap).kutu((7.0, 0.9, 0.45), (G / 2 + 4.2, -0.2, 3.6)),
+         Parca("ark_su", "x", su_m).kutu((7.0, 0.6, 0.05), (G / 2 + 4.2, -0.2, 3.8)),
+         Parca("kapak_cerceve", "x", ahsap).kutu((0.15, 1.2, 1.6), (G / 2 + 2.6, -0.2, 4.3))]
+    for x in (G / 2 + 2.0, G / 2 + 4.5, G / 2 + 7.0):
+        P.append(Parca(f"ark_ayak{x}", "x", ahsap).kutu((0.2, 0.2, 3.6), (x, -0.2, 1.8)))
+    # un çuvalları kapının önünde
+    for i, (x, y) in enumerate(((-2.4, -3.0), (-1.9, -3.4), (-2.6, -3.6))):
+        P.append(Parca(f"cuval{i}", "x", malzeme("cuval", "#e8dcc0")).kure(0.4, (x, y, 0.35), (1.0, 0.8, 1.0), u=8, v=6))
+    cark = Parca("cark", "x", ahsap).halka(1.7, 0.12, (G / 2 + 0.6, -0.2, 2.0), don=(0, 0, math.pi / 2))
+    cark.silindir(0.25, 0.25, 0.9, (G / 2 + 0.6, -0.2, 2.0), eksen="x", kenar=10)
+    for i in range(10):
+        a = i * math.pi / 5
+        cark.kutu((0.5, 0.08, 3.4), (G / 2 + 0.6, -0.2, 2.0), don=(a, 0, 0))
+        cark.kutu((0.6, 0.5, 0.08), (G / 2 + 0.6, -0.2 + math.sin(a) * 1.75, 2.0 + math.cos(a) * 1.75), don=(a, 0, 0))
+    kapak = Parca("kapak", "x", malzeme("kapak", "#8a6a44")).kutu((0.12, 0.85, 0.7), (G / 2 + 2.6, -0.2, 3.95))
+    yapi("degirmen", P, ayri=[("cark", cark, (G / 2 + 0.6, -0.2, 2.0)), ("kapak", kapak, (G / 2 + 2.6, -0.2, 3.95))],
+         noktalar=[("kapi_onu", (-1.2, -D / 2 - 1.2, 0)), ("ark_bas", (G / 2 + 7.7, -0.2, 3.8)), ("cark_alti", (G / 2 + 0.6, -0.2, 0.3))])
+    disari("degirmen")
+
+
+def gok_medrese():
+    """Gök Medrese (1271): batıya bakan cephe; ortada yüksek taç kapı (mukarnaslı niş), iki yanında yivli tuğla minareler
+    (firuze sırlı bantlar), cephe boyunca kesme taş duvar ve köşe kuleleri. Ön yüz −Y. Gerçekte cephe ~31 m, minareler ~25 m."""
+    temizle()
+    _malzemeler.clear()
+    tas, acik, tugla, firuze, lacivert, koyu = malzeme("tas", "#cbb894"), malzeme("tas_acik", "#e2d4b4"), malzeme("tugla", "#a9573a"), malzeme("firuze", "#2bb5b0", 0.35), malzeme("lacivert", "#1f3f7a", 0.35), malzeme("koyu", "#2a2420")
+    G, D, Y = 31.0, 26.0, 9.0
+    P = [Parca("duvar", "x", tas).kutu((G, D, Y), (0, D / 2, Y / 2)),
+         Parca("sacak", "x", acik).kutu((G + 0.4, D + 0.4, 0.4), (0, D / 2, Y + 0.2)),
+         Parca("kubbe", "x", malzeme("kursun", "#8a9196", 0.4, 0.4)).kure(3.0, (G / 2 - 5, D - 6, Y + 0.3), (1, 1, 0.6), u=12, v=6)]
+    # köşe kuleleri
+    for x in (-G / 2, G / 2):
+        P.append(Parca(f"kule{x}", "x", tas).silindir(1.4, 1.4, Y + 0.6, (x, 0.2, (Y + 0.6) / 2), kenar=10))
+    # taç kapı: cepheden öne ve yukarı taşan çerçeve, ortada sivri kemerli niş
+    TK, TY = 9.0, 14.0
+    P += [Parca("tac", "x", acik).kutu((TK, 1.6, TY), (0, -0.6, TY / 2)),
+          Parca("tac_bordur", "x", tas).kutu((TK - 1.0, 1.65, TY - 1.0), (0, -0.62, (TY - 1.0) / 2)),
+          Parca("nis", "x", koyu).kutu((4.0, 0.6, 7.5), (0, -1.15, 3.75)),
+          Parca("nis_kemer", "x", koyu).silindir(2.0, 2.0, 0.6, (0, -1.15, 7.5), eksen="y", kenar=14),
+          Parca("kapi", "x", malzeme("ahsap", "#5b3f2a")).kutu((2.6, 0.2, 4.0), (0, -1.5, 2.0))]
+    # mukarnas: nişin tepesinde kademeli küçük bloklar
+    for k in range(4):
+        for i in range(5 - k):
+            P.append(Parca(f"muk{k}{i}", "x", acik).kutu((0.7, 0.5, 0.45), (-1.4 + k * 0.35 + i * 0.7, -1.3 + k * 0.08, 8.2 + k * 0.45)))
+    # firuze ve lacivert çini kuşak taç kapının üstünde
+    P.append(Parca("cini_kusak", "x", firuze).kutu((TK - 1.2, 1.7, 0.5), (0, -0.62, TY - 1.4)))
+    P.append(Parca("cini_kusak2", "x", lacivert).kutu((TK - 1.2, 1.7, 0.25), (0, -0.62, TY - 1.9)))
+    # ikiz minareler: taç kapının iki yanında, yivli tuğla gövde, firuze sırlı bantlar, şerefe ve külah
+    for x in (-TK / 2 + 0.9, TK / 2 - 0.9):
+        P.append(Parca(f"kaide{x}", "x", acik).kutu((2.0, 2.0, 1.0), (x, -0.6, TY + 0.5)))
+        P.append(Parca(f"minare{x}", "x", tugla).silindir(0.85, 0.75, 10.0, (x, -0.6, TY + 6.0), kenar=12))
+        for k in range(12):
+            a = k * math.pi / 6
+            P.append(Parca(f"yiv{x}{k}", "x", firuze).kutu((0.09, 0.09, 9.6), (x + math.cos(a) * 0.8, -0.6 + math.sin(a) * 0.8, TY + 6.0)))
+        for z in (TY + 3.0, TY + 6.5, TY + 9.5):
+            P.append(Parca(f"bant{x}{z}", "x", firuze).silindir(0.9, 0.9, 0.35, (x, -0.6, z), kenar=12))
+        P.append(Parca(f"serefe{x}", "x", acik).silindir(1.1, 1.0, 0.4, (x, -0.6, TY + 11.1), kenar=12))
+        P.append(Parca(f"kulah{x}", "x", malzeme("kursun", "#8a9196", 0.4, 0.4)).silindir(0.02, 0.8, 1.8, (x, -0.6, TY + 12.2), kenar=12))
+    # cephedeki pencereler ve çini lunetler
+    for x in (-11, -7, 7, 11):
+        P.append(Parca(f"pen{x}", "x", koyu).kutu((1.4, 0.15, 2.0), (x, -0.02, 3.0)))
+        P.append(Parca(f"lunet{x}", "x", firuze).kutu((1.4, 0.15, 0.5), (x, -0.03, 4.3)))
+    yapi("gok-medrese", P, noktalar=[("kapi_onu", (0, -4.0, 0)), ("minare_ust", (TK / 2 - 0.9, -0.6, TY + 12.0)), ("avlu", (0, 10, 0))])
+    disari("gok-medrese")
+
+
+def cini_panosu():
+    """çini atölyesindeki pano: ahşap çerçevede sekiz köşeli yıldız desenli çiniler; üç eksik çini ayrı düğüm ('eksik_1..3'),
+    rengi oyuncunun karıştırdığı ışıkla değişir. Ön yüz −Y."""
+    temizle()
+    _malzemeler.clear()
+    ahsap, firuze, lacivert, beyaz, koyu = malzeme("ahsap", "#6e4f33"), malzeme("firuze", "#2bb5b0", 0.35), malzeme("lacivert", "#1f3f7a", 0.35), malzeme("beyaz", "#efeae0", 0.4), malzeme("koyu", "#2b2622")
+    P = [Parca("cerceve", "x", ahsap).kutu((2.6, 0.15, 2.0), (0, 0.05, 1.6)),
+         Parca("ayak1", "x", ahsap).kutu((0.12, 0.6, 0.7), (-1.1, 0.2, 0.35)),
+         Parca("ayak2", "x", ahsap).kutu((0.12, 0.6, 0.7), (1.1, 0.2, 0.35))]
+    renkler = [firuze, lacivert, beyaz]
+    eksik = {(1, 1): 1, (3, 2): 2, (4, 0): 3}
+    ayri = []
+    for i in range(5):
+        for j in range(4):
+            x, z = -1.0 + i * 0.5, 0.85 + j * 0.42
+            if (i, j) in eksik:
+                n = eksik[(i, j)]
+                ayri.append((f"eksik_{n}", Parca(f"eksik_{n}", "x", malzeme(f"eksik_{n}", "#3a3430", 0.4)).kutu((0.44, 0.06, 0.38), (x, -0.06, z)), (x, -0.06, z)))
+                continue
+            P.append(Parca(f"c{i}{j}", "x", renkler[(i + j) % 3]).kutu((0.44, 0.06, 0.38), (x, -0.06, z)))
+            P.append(Parca(f"y{i}{j}", "x", koyu).kutu((0.16, 0.07, 0.16), (x, -0.07, z), don=(0, math.pi / 4, 0)))
+    yapi("cini-panosu", P, ayri=ayri)
+    disari("cini-panosu")
+
+
+def kongre_binasi():
+    """Kongre Binası (1892, idadi): iki katlı kesme taş bina; ortada öne çıkıntılı giriş bölümü ve alınlık,
+    simetrik dizili pencereler, kırma çatı, bayrak direği. Ön yüz −Y."""
+    temizle()
+    _malzemeler.clear()
+    tas, acik, cati, cam, ahsap, koyu = malzeme("tas", "#d1c3a4"), malzeme("tas_acik", "#e9dfc8"), malzeme("cati", "#7a3d2e"), malzeme("cam", "#33434f", 0.3), malzeme("ahsap", "#5b3f2a"), malzeme("koyu", "#2b2622")
+    G, D, K = 40.0, 14.0, 4.2
+    P = [Parca("bodrum", "x", acik).kutu((G + 0.4, D + 0.4, 1.0), (0, 0, 0.5)),
+         Parca("govde", "x", tas).kutu((G, D, 2 * K), (0, 0, 1.0 + K)),
+         Parca("silme", "x", acik).kutu((G + 0.3, D + 0.3, 0.35), (0, 0, 1.0 + K)),
+         Parca("sacak", "x", acik).kutu((G + 0.8, D + 0.8, 0.4), (0, 0, 1.0 + 2 * K + 0.2)),
+         Parca("cati", "x", cati).kutu((G + 0.4, D + 0.4, 0.6), (0, 0, 1.0 + 2 * K + 0.7)),
+         Parca("cati_ust", "x", cati).kutu((G - 4.0, D - 4.0, 1.4), (0, 0, 1.0 + 2 * K + 1.6)),
+         Parca("orta", "x", acik).kutu((9.0, 1.4, 2 * K + 0.8), (0, -D / 2 - 0.6, 1.0 + K + 0.4)),
+         Parca("alinlik", "x", acik).kutu((9.6, 1.6, 1.2), (0, -D / 2 - 0.6, 1.0 + 2 * K + 1.0)),
+         Parca("alinlik_ust", "x", acik).kutu((5.0, 1.6, 0.9), (0, -D / 2 - 0.6, 1.0 + 2 * K + 2.0)),
+         Parca("giris", "x", ahsap).kutu((2.6, 0.2, 3.2), (0, -D / 2 - 1.32, 1.0 + 1.6)),
+         Parca("giris_kemer", "x", ahsap).silindir(1.3, 1.3, 0.2, (0, -D / 2 - 1.32, 1.0 + 3.2), eksen="y", kenar=12),
+         Parca("merdiven", "x", acik).kutu((6.0, 2.0, 1.0), (0, -D / 2 - 2.2, 0.5)),
+         Parca("direk", "x", malzeme("maden", "#c9ced4", 0.4, 0.6)).silindir(0.06, 0.06, 4.0, (0, -D / 2 - 0.6, 1.0 + 2 * K + 4.4), kenar=8),
+         Parca("bayrak", "x", malzeme("bayrak", "#d0202a")).kutu((0.04, 1.6, 1.05), (0, -D / 2 - 1.45, 1.0 + 2 * K + 5.8)),
+         Parca("ay", "x", malzeme("bayrak_beyaz", "#f6f6f6")).silindir(0.3, 0.3, 0.05, (0, -D / 2 - 1.1, 1.0 + 2 * K + 5.8), eksen="x", kenar=12)]
+    for k in range(2):
+        z = 1.0 + 1.9 + k * K
+        for i in range(12):
+            x = -G / 2 + 2 + i * (G - 4) / 11
+            if abs(x) < 5.0:
+                continue
+            P.append(Parca(f"p{k}{i}", "x", cam).kutu((1.1, 0.14, 2.0), (x, -D / 2 - 0.02, z)))
+            P.append(Parca(f"pk{k}{i}", "x", cam).silindir(0.55, 0.55, 0.14, (x, -D / 2 - 0.02, z + 1.0), eksen="y", kenar=10))
+            P.append(Parca(f"ps{k}{i}", "x", acik).kutu((1.5, 0.25, 0.15), (x, -D / 2 - 0.05, z - 1.1)))
+        for x in (-2.6, 2.6):
+            P.append(Parca(f"op{k}{x}", "x", cam).kutu((1.2, 0.14, 2.2), (x, -D / 2 - 1.32, z + 0.1)))
+    yapi("kongre-binasi", P, noktalar=[("giris_onu", (0, -D / 2 - 4.0, 0))])
+    disari("kongre-binasi")
+
+
 # ---------------------------------------------------------------- hepsi
 if __name__ == "__main__":
     YAPILAR = {"koy-evi-1": lambda: koy_evi("koy-evi-1", 6.5, 5.2, 2.8, True, 1), "koy-evi-2": lambda: koy_evi("koy-evi-2", 5.2, 4.6, 2.6, False, 2),
                "ahir": ahir, "tandir": tandir, "cesme": cesme, "fener-diregi": fener_diregi, "kulube": kulube,
                "bekci-kulubesi": bekci_kulubesi, "masa": masa, "iskele": iskele, "tabela": tabela,
-               "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun, "minibus": minibus, "gol-evi": gol_evi}
-    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", *KOYLULER, "karabas", "koyun", *YAPILAR]
+               "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun, "minibus": minibus, "gol-evi": gol_evi,
+               "gar-binasi": gar_binasi, "bariyer": bariyer, "gecit-lambasi": gecit_lambasi, "tren": tren, "degirmen": degirmen,
+               "gok-medrese": gok_medrese, "cini-panosu": cini_panosu, "kongre-binasi": kongre_binasi}
+    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", "makasci", "degirmenci", "cini-ustasi", "muze-gorevlisi", *KOYLULER, "karabas", "koyun", *YAPILAR]
     for ad, f in YAPILAR.items():
         if ad in istenen:
             f()
@@ -957,6 +1219,18 @@ if __name__ == "__main__":
     if "balikci" in istenen:
         insan("balikci", 1.7, "#c98f6a", "#d8d4cc", "#3d5a6b", "#3a3a40", "#2a1e16", "kasket", [kasket("#2f5f6f"), sakal("#e0dcd4"), yelek("#6b8a4a")],
               oran={"bas": 0.11, "kalca": 0.63, "omuz": 0.165, "kol": 0.5})
+    if "makasci" in istenen:
+        insan("makasci", 1.74, "#d9a682", "#3a2e26", "#2f3f5a", "#2b3340", "#1d1a18", "kasket", [kasket("#2a3550"), biyik("#3a2e26"), yelek("#e0a020")],
+              oran={"bas": 0.11, "kalca": 0.64, "omuz": 0.16, "kol": 0.5})
+    if "degirmenci" in istenen:
+        insan("degirmenci", 1.7, "#e0b08a", "#e8e4dc", "#e8e2d4", "#6b5a44", "#3b2a20", "kasket", [kasket("#d8d2c4"), biyik("#ece8e0"), onluk("#f2ede2")],
+              oran={"bas": 0.11, "kalca": 0.63, "omuz": 0.165, "kol": 0.5})
+    if "cini-ustasi" in istenen:
+        insan("cini-ustasi", 1.62, "#e3b48e", "#3a2a20", "#2f6f8f", "#3d4a6b", "#2a1e16", "kiz", [onluk("#2bb5b0")],
+              oran={"bas": 0.112, "kalca": 0.62, "omuz": 0.15, "kol": 0.5})
+    if "muze-gorevlisi" in istenen:
+        insan("muze-gorevlisi", 1.66, "#d39b78", "#2a201a", "#5a2e3a", "#2b2b33", "#1d1a18", "kiz", [ceket_yakasi("#46222c")],
+              oran={"bas": 0.112, "kalca": 0.63, "omuz": 0.15, "kol": 0.5})
     for ad, f in KOYLULER.items():
         if ad in istenen:
             f()

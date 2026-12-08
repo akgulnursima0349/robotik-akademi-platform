@@ -15,6 +15,11 @@ export const KITAPLIKLAR: Record<string, KitaplikTanimi> = {
     siniflar: { DHT: { kurucu: [2, 3], metotlar: { begin: [0, 1], readTemperature: [0, 2], readHumidity: [0, 1], computeHeatIndex: [2, 3] } } },
     sabitler: { DHT11: 11, DHT12: 12, DHT21: 21, DHT22: 22, AM2301: 21 }
   },
+  /* Arduino Servo kitaplığı: herhangi bir dijital pinden servo sürer */
+  "Servo.h": {
+    siniflar: { Servo: { kurucu: [0, 0], metotlar: { attach: [1, 3], write: [1, 1], writeMicroseconds: [1, 1], read: [0, 0], attached: [0, 0], detach: [0, 0] } } },
+    sabitler: {}
+  },
   /* mBot (mCore) kitaplığı: mBlock'un Arduino kipinde ürettiği kodun kullandığı kısım */
   "MeMCore.h": {
     siniflar: {
@@ -26,7 +31,7 @@ export const KITAPLIKLAR: Record<string, KitaplikTanimi> = {
   }
 };
 /** başlık dosyalarının eşdeğer yazımları */
-export const BASLIK_ESLERI: Record<string, string> = { "MeMCore.h": "MeMCore.h", "MeOrion.h": "MeMCore.h", "DHT.h": "DHT.h", "Arduino.h": "Arduino.h", "Wire.h": "Wire.h", "SoftwareSerial.h": "SoftwareSerial.h" };
+export const BASLIK_ESLERI: Record<string, string> = { "MeMCore.h": "MeMCore.h", "MeOrion.h": "MeMCore.h", "DHT.h": "DHT.h", "Servo.h": "Servo.h", "Arduino.h": "Arduino.h", "Wire.h": "Wire.h", "SoftwareSerial.h": "SoftwareSerial.h" };
 /** eklenmesi zararsız, ama oyunda işlevi olmayan başlıklar */
 export const ETKISIZ_BASLIKLAR = new Set(["Arduino.h", "Wire.h", "SoftwareSerial.h", "Arduino_FreeRTOS.h"]);
 
