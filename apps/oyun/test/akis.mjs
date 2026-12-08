@@ -62,7 +62,8 @@ try {
       try { await p.click(secici, { timeout: 8000 }); }
       catch {
         const d = await p.$eval(secici, (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} görünürlük=${s.visibility} saydamlık=${s.opacity} dönüşüm=${s.transform} üstte=${document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className}`; });
-        console.log(`    (not: ${secici} tıklanamadı, doğrudan tıklanıyor: ${d})`);
+        const o = await p.evaluate(() => ({ hud: document.querySelector(".hud")?.className, bosta: window.__oyun.test.bosta, sahne: window.__oyun.test.sahne, diyalog: !!document.querySelector(".diyalog"), adim: window.__oyun.test.adim }));
+        console.log(`    (not: ${secici} tıklanamadı, doğrudan tıklanıyor: ${d} · ${JSON.stringify(o)})`);
         await p.$eval(secici, (e) => e.click());
       }
     };
@@ -93,7 +94,7 @@ try {
     const etkiles = async () => {
       /* önceki iş (konuşmanın kapanışı gibi) gerçek zamanda bitebilir: düğme açılana kadar kare ilerlet */
       for (let i = 0; i < 100 && (await p.$(".hud.mesgul")); i++) { await p.waitForTimeout(50); await kare(1); }
-      await p.click(".etkilesim"); await kare(1); await sira();
+      await tikla(".etkilesim"); await kare(1); await sira();
     };
     /** konuşma kamerası: çekim kurulduktan sonra kamera yerinde durur, bakış kare kare sıçramaz (titreme yok) */
     const kameraSabit = async (ne) => {
