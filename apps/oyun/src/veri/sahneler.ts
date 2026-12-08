@@ -260,12 +260,17 @@ export const SAHNELER: Record<string, Sahne> = {
   "kuzu-ver": {
     id: "kuzu-ver",
     adimlar: [
-      { t: "kamera", konum: yer(-57, -47.5, 2), bak: yer(-61, -51, 1), sure: 900 },
+      /* kahraman Halil Dayı'nın yanına gelir, kuzuyu yere bırakır; kuzu sürüye doğru seke seke koşar */
+      { t: "birlikte", adimlar: [
+        { t: "yuru", kim: "oyuncu", hedef: yer(-59.4, -50.6), hiz: 2, bak: yer(-56, -54) },
+        { t: "yuru", kim: "karabas", hedef: yer(-60.6, -48.6), hiz: 2.4 },
+        { t: "kamera", konum: yer(-63.5, -46.5, 2.1), bak: yer(-58.5, -52, 0.7), sure: 1000 }
+      ] },
       { t: "hareket", kim: "oyuncu", ad: "egil" },
       { t: "bekle", sure: 700 },
       { t: "tasi", nesne: "kuzu", kim: null },
       { t: "hareket", kim: "oyuncu", ad: null },
-      { t: "sur", nesne: "kuzu", yol: [{ nesne: "kuzu", dugum: "kok" }, yer(-50, -62), yer(-42, -76)], hiz: 4 },
+      { t: "sur", nesne: "kuzu", yol: [{ nesne: "kuzu", dugum: "kok" }, yer(-53, -57), yer(-47, -64)], hiz: 3.6 },
       { t: "gorunur", ad: "kuzu", acik: false }
     ]
   },
