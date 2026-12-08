@@ -124,7 +124,7 @@ export class Oyun {
   private kisiler = new Map<string, Karakter>();
   private hoca: Karakter | null = null;
   /** konuşmada şu an konuşan: kamera yüzüne yaklaşır */
-  private konusan: { kisi: string; satir: number; yan: number; konum: THREE.Vector3 | null; dayanak: THREE.Vector3 | null; dayanakBakis?: boolean; aci: number; gecis: { p0: THREE.Vector3; b0: THREE.Vector3; t: number } | null } | null = null;
+  private konusan: { kisi: string; satir: number; yan: number; konum: THREE.Vector3 | null; dayanak: THREE.Vector3 | null; dayanakBakis?: boolean; bakOfset?: THREE.Vector3; aci: number; gecis: { p0: THREE.Vector3; b0: THREE.Vector3; t: number } | null } | null = null;
   /** konuşmada karakterlerin yavaşça döndüğü yönler (anlık dönüş göze titreme gibi görünür) */
   private donusler = new Map<THREE.Object3D, number>();
   /** konuşma kamerasının baktığı nokta (yumuşatılır: animasyonla oynayan baş kamerayı sarsmasın) */
@@ -661,7 +661,9 @@ export class Oyun {
     const goz = kim.goz.getWorldPosition(new THREE.Vector3());
     const ileri = new THREE.Vector3(Math.sin(k.aci), 0, Math.cos(k.aci));
     /* bakış gözün biraz altına: baş görüntünün üst üçte birinde kalır, konuşma kutusu yüzü örtmez */
-    const bak = goz.clone().add(new THREE.Vector3(0, k.kisi === "karabas" ? -0.05 : -0.32, 0));
+    let bak = goz.clone().add(new THREE.Vector3(0, k.kisi === "karabas" ? -0.05 : -0.32, 0));
+    /* Karabaş soluk soluğa başını sallar: bakış başın değil gövdenin üstündeki sabit bir noktaya kurulur, kamera sallanmaz */
+    if (k.kisi === "karabas") { k.bakOfset ??= bak.clone().sub(kim.kok.position); bak = kim.kok.position.clone().add(k.bakOfset); }
     const yan = new THREE.Vector3(ileri.z, 0, -ileri.x);
     /* omuz üstünden: konuşanın önünde ve yanında; karşısındaki kahraman görüntüyü kapatmasın */
     const kopek = k.kisi === "karabas";

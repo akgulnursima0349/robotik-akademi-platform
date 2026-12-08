@@ -86,6 +86,13 @@ try {
       for (let i = 0; i < 100 && (await p.$(".hud.mesgul")); i++) { await p.waitForTimeout(50); await kare(1); }
       await p.click(".etkilesim"); await kare(1); await sira();
     };
+    /** konuşma kamerası: çekim kurulduktan sonra kamera yerinde durur, bakış kare kare sıçramaz (titreme yok) */
+    const kameraSabit = async (ne) => {
+      await kare(40); const ks = [];
+      for (let i = 0; i < 30; i++) { ks.push(await p.evaluate(() => window.__oyun.test.kameraPoz())); await kare(1); }
+      const enCok = Math.max(...ks.slice(1).map((k, i) => Math.hypot(k.x - ks[i].x, k.y - ks[i].y, k.z - ks[i].z) + Math.hypot(k.dx - ks[i].dx, k.dy - ks[i].dy, k.dz - ks[i].dz)));
+      dogrula(enCok < 0.0008, `${ne} kamera sabit (karede en çok ${(enCok * 1000).toFixed(2)} binde)`);
+    };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await p.click(".odul .ana-dugme"); await kare(2); };
     /** bölgeler arası yolculuk: il haritası görünür, "Geç" ile atlanır, yeni bölge yüklenir, anlatıcı konuşur */
     const yolculuk = async (bolge) => {
@@ -128,6 +135,8 @@ try {
     dogrula((await p.textContent(".bildirim")).includes("Karabaş peşinden"), "uzaklaşınca Karabaş havlayıp peşinden koşar");
     for (let i = 0; i < 20 && (await t()).adim === "karabas"; i++) await kare(10);
     await sira();
+    dogrula((await p.textContent(".diyalog")).includes("Karabaş"), "Karabaş havlayarak karşılar");
+    await kameraSabit("Karabaş havlarken");
     await konusmaGec();
     dogrula((await t()).adim === "sandik", "Karabaş'a varınca sandık görevi");
     dogrula((await t()).envanter.kartlar.includes("kangal"), "Kangal Sivas kartı çantaya eklendi");
@@ -185,6 +194,7 @@ try {
     await sahneGec();
     dogrula(izlenen.some((x) => x.id === "fener-as"), "fener yanınca Halil Dayı'nın feneri direğe astığı sahne oynar");
     dogrula((await p.textContent(".diyalog")).includes("Eline sağlık"), "ardından Halil Dayı konuşur");
+    await kameraSabit("Halil Dayı konuşurken");
     await konusmaGec();
     /* küçük sınav: yanlış yanıt açıklanır, seçenek kapanır, doğru yanıtla devam edilir */
     await p.waitForSelector(".sinav", { timeout: 10000 });

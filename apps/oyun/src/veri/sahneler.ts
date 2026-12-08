@@ -15,6 +15,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 1. Açılış: akşamüstü Kangal köyünün üstünden kampa, Karabaş'a ve kahramanın arkasına */
   acilis: {
     id: "acilis",
+    yedek: "Kangal'da, köyün yukarısındaki çoban kampında bir sonbahar akşamüstü. Akademideki hocan, yaylada çalışan Selim Hoca'ya robot parçaları götürmeni istedi.",
     adimlar: [
       { t: "kamera", konum: yer(30, 40, 46), bak: yer(-10, 0, 0), sure: 0 },
       { t: "birlikte", adimlar: [
@@ -31,6 +32,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 2. Sandık: kahraman eğilir, kapak açılır, gözlük ve not görünür */
   sandik: {
     id: "sandik",
+    yedek: "Sandığın içinde bir gözlük ve katlanmış bir not var: \"Çobanın fenerine bak. Kulübenin yolu gece çok karanlık olur.\"",
     adimlar: [
       { t: "yuru", kim: "oyuncu", hedef: yer(-79.1, -38.6), hiz: 1.6, bak: yer(-80, -40) },
       { t: "birlikte", adimlar: [
@@ -48,6 +50,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 3. Fener onarıldı: Halil Dayı feneri direğe asar, kamp oyuncunun programıyla aydınlanır */
   "fener-as": {
     id: "fener-as",
+    yedek: "LED yandı! Halil Dayı feneri tepedeki direğe astı. Kamp, senin yazdığın programla aydınlanıyor.",
     adimlar: [
       { t: "lamba", ad: "kamp-feneri", deger: 0, sure: 0 },
       { t: "birlikte", adimlar: [
@@ -66,6 +69,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 4. Minibüs gelir, kahraman ve Karabaş biner, minibüs köyden çıkar */
   "minibus-binis": {
     id: "minibus-binis",
+    yedek: "Köy minibüsüne bindin; Karabaş da yanında.",
     adimlar: [
       { t: "kamera", konum: yer(16.5, 51, 2.6), bak: yer(25, 72, 1.2), sure: 0 },
       { t: "sur", nesne: "minibus", yol: [yer(24.6, 70), yer(23.2, 63), yer(21.6, 56.5)], hiz: 9, yavasla: true },
@@ -95,6 +99,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 5. Eğri Köprü'ye varış: minibüs durur, inerler, minibüs döner gider; kamera köprünün kemerleri boyunca */
   "minibus-inis": {
     id: "minibus-inis",
+    yedek: "Köy minibüsü seni ve Karabaş'ı Sivas'a bıraktı. Eğri Köprü, Kızılırmak'ın üstünde yüzyıllardır duruyor; adını ortasındaki kıvrımdan alıyor.",
     adimlar: [
       { t: "gorunur", ad: "oyuncu", acik: false },
       { t: "gorunur", ad: "karabas", acik: false },
@@ -129,6 +134,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 6. Mors doğru: usta el sallar, onarım iskelesi kenara çekilir */
   "mors-dogru": {
     id: "mors-dogru",
+    yedek: "Karşı yakada usta elini salladı ve onarım iskelesini kenara çekti. Yol açık!",
     adimlar: [
       { t: "kamera", konum: yer(22.5, 26.5, 2.2), bak: yer(27, 30.5, 1.5), sure: 900 },
       { t: "hareket", kim: "usta", ad: "el-salla" },
@@ -144,6 +150,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 7. Batıya yürüyüş: köprünün doğusundan yola çıkış, gün batar, kararır */
   "bati-yuruyus": {
     id: "bati-yuruyus",
+    yedek: "Kızılırmak boyunca batıya yürüdün. Hava karardı.",
     adimlar: [
       { t: "kamera", konum: yer(38, 41, 3), bak: yer(48, 55, 1.2), sure: 800 },
       { t: "birlikte", adimlar: [
@@ -157,6 +164,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 7b. Kızılırmak kıyısında açılış: uzakta yamaçta kulübenin ışığı */
   "kulube-isigi": {
     id: "kulube-isigi",
+    yedek: "Kıyıdaki ormanın ötesinde, yamaçta bir kulübenin ışığı yanıyor.",
     adimlar: [
       { t: "lamba", ad: "ocak", deger: 1, sure: 0 },
       { t: "kamera", konum: yer(-96.5, -43, 6.5), bak: kulube("esik", [0, 1.5, 0]), sure: 0 },
@@ -168,6 +176,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 8. Kulübe: kapı çalınır, Selim Hoca açar ve el sallar, Karabaş içeri koşup ocağın önünde döne döne kıvrılır */
   kulube: {
     id: "kulube",
+    yedek: "Kapıyı Selim Hoca açtı. Karabaş ateşin yanına kıvrıldı bile.",
     adimlar: [
       { t: "koy", kim: "hoca", hedef: kulube("ocak_onu", [0.8, 0, -0.6]), bak: kulube("esik") },
       { t: "birlikte", adimlar: [
@@ -204,6 +213,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 9. Hafik'e yola çıkış: gün doğar, yola koyulurlar, kararır */
   "sabah-cikis": {
     id: "sabah-cikis",
+    yedek: "Ertesi sabah Selim Hoca'nın gösterdiği yoldan Hafik'e yürüdün.",
     adimlar: [
       { t: "kamera", konum: yer(-100, -96, 3), bak: yer(-110, -112, 1.5), sure: 600 },
       { t: "birlikte", adimlar: [
@@ -217,6 +227,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 9b. Göl kıyısında açılış: balıkçı iskelede ağlarını topluyor */
   "hafik-varis": {
     id: "hafik-varis",
+    yedek: "Gölün kıyısında, iskelenin başında yaşlı bir balıkçı ağlarını topluyor.",
     adimlar: [
       { t: "hareket", kim: "balikci", ad: "ag" },
       { t: "kamera", konum: yer(40, 30, 14), bak: yer(-10, 40, 0), sure: 0 },
@@ -230,6 +241,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 10. İskele feneri: Rıza Amca feneri iskelenin başındaki direğe asar */
   "iskele-as": {
     id: "iskele-as",
+    yedek: "LED karanlıkta yandı, aydınlıkta söndü. Rıza Amca feneri iskelenin başındaki direğe astı.",
     adimlar: [
       { t: "birlikte", adimlar: [
         { t: "kamera", konum: yer(9, 67, 2.4), bak: yer(2.6, 62.5, 2), sure: 900 },
@@ -245,6 +257,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 12. Kuzu: kahraman eğilip kuzuyu kucağına alır */
   "kuzu-al": {
     id: "kuzu-al",
+    yedek: "Kuzu bir evin dibinde, toprak damdan sarkan otları yiyordu. Kucağına aldın.",
     adimlar: [
       { t: "birlikte", adimlar: [
         { t: "yuru", kim: "oyuncu", hedef: yer(-17.2, 40.8), hiz: 1.5, bak: yer(-18, 40) },
@@ -259,6 +272,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 12b. Kuzu Halil Dayı'ya verilir, sürüye koşar */
   "kuzu-ver": {
     id: "kuzu-ver",
+    yedek: "Kuzuyu Halil Dayı'ya verdin; kuzu sürüye koştu.",
     adimlar: [
       /* kahraman Halil Dayı'nın yanına gelir, kuzuyu yere bırakır; kuzu sürüye doğru seke seke koşar */
       { t: "birlikte", adimlar: [
@@ -278,6 +292,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 13. Kemerler doğru sayıldı: bekçi uzaktan el sallar */
   "kemer-dogru": {
     id: "kemer-dogru",
+    yedek: "Bekçi Kemal Amca uzaktan el salladı: doğru saydın!",
     adimlar: [
       { t: "kamera", konum: yer(-28, -5, 2), bak: yer(-24.5, -11, 1.5), sure: 900 },
       { t: "hareket", kim: "bekci", ad: "el-salla" },
@@ -289,6 +304,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 14. Dürbün: höyüğe yaklaşılır, binlerce yıl önceki kazıklı göl evleri belirir */
   durbun: {
     id: "durbun",
+    yedek: "Dürbünle gölün kıyısındaki tepeye baktın: Pılır Höyük. Binlerce yıl önce insanlar burada, suya çakılan ahşap kazıkların üstüne evler kurmuş.",
     adimlar: [
       { t: "eylem", ad: "durbunAc" },
       { t: "kamera", konum: yer(-50, -82, 3.2), bak: yer(-30, -76, 2), sure: 0 },
@@ -307,6 +323,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 15. Yaylaya varış: kamera karın üstünden istasyona süzülür */
   "yayla-varis": {
     id: "yayla-varis",
+    yedek: "Yayla karla kaplı. Eski maden izi karın altında kaybolmuş; istasyon tepenin yamacında.",
     adimlar: [
       { t: "kamera", konum: yer(-6, 10, 9), bak: yer(0, 40, 2), sure: 0 },
       { t: "birlikte", adimlar: [
@@ -320,6 +337,7 @@ export const SAHNELER: Record<string, Sahne> = {
   /* 16. mBot'a biniş: kahraman mBot'un yanına yürür, Karabaş arkasına zıplar */
   "mbot-binis": {
     id: "mbot-binis",
+    yedek: "Büyük mBot'un başına geçtin.",
     adimlar: [
       { t: "kamera", konum: { nesne: "mbot", dugum: "kok", ofset: [4.5, 2.6, -4.5] }, bak: { nesne: "mbot", dugum: "kok", yukari: 0.8 }, sure: 900 },
       { t: "birlikte", adimlar: [

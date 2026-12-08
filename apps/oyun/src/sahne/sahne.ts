@@ -53,7 +53,8 @@ export type SahneAdimi =
   /** oyunun eylemi (ör. sandığı aç) */
   | { t: "eylem"; ad: string };
 
-export interface Sahne { id: string; adimlar: SahneAdimi[] }
+/** `yedek`: sahne oynatılamazsa (ör. bir model inmediyse) olanı anlatan alt yazı */
+export interface Sahne { id: string; adimlar: SahneAdimi[]; yedek?: string }
 
 /** Oyunun sahne için yaptıkları. `hemen` true ise adım beklemeden son hâline geçer (Geç düğmesi ya da az hareket);
  *  süren bir adım `iptal` sinyali gelince son hâline geçip hemen bitmeli. */
@@ -76,8 +77,17 @@ export class SahneOynatici {
   get atlandi() { return this.iptal.signal.aborted; }
   constructor(private ortam: SahneOrtami, private azHareket = false) {}
 
+  /** bir adım hata verirse sahne takılmaz: kalan adımlar hemen kurulur (dünya doğru son hâlde kalır), olan alt yazıyla anlatılır */
   async oynat(s: Sahne) {
-    for (const a of s.adimlar) await this.adim(a);
+    let hata = false;
+    for (const a of s.adimlar) {
+      try { await this.adim(a); }
+      catch (e) { if (!hata) console.warn(`ara sahne "${s.id}" oynatılamadı`, e); hata = true; this.gec(); }
+    }
+    if (hata && s.yedek) {
+      this.iptal = new AbortController(); // alt yazı da "Geç" ile kapanır
+      await this.ortam.diger({ t: "altyazi", metin: s.yedek, sure: 4000 }, false, this.iptal.signal).catch(() => {});
+    }
   }
   /** "Geç": sürmekte olan adımlar da hemen biter */
   gec() { this.iptal.abort(); }
@@ -99,7 +109,7 @@ export class SahneOynatici {
     const o = this.ortam, hemen = this.atlandi, sinyal = this.iptal.signal;
     switch (a.t) {
       case "kamera": return o.kamera(a.konum, a.bak, a.sure, hemen || this.azHareket, sinyal);
-      case "yuru": return o.yuru(a.kim, a.hedef, a.hiz ?? 1.4, a.bak, hemen, sinyal);
+      case "yuru": return o.yuru(a.kim, a.hedef, (a.hiz ?? 1.4) * (this.azHareket ? 2 : 1), a.bak, hemen, sinyal);
       case "koy": o.koy(a.kim, a.hedef, a.bak); return;
       case "anim": o.anim(a.kim, a.ad); return;
       case "kapi": return o.kapi(a.nesne, a.dugum, a.aci, a.sure, hemen, sinyal);

@@ -39,7 +39,8 @@ function sahteOrtam() {
     kapi: (_n, _d, _a, _s, hemen, iptal) => sureli("kapi", hemen, iptal),
     isik: (_n, _d, _g, _s, hemen, iptal) => sureli("isik", hemen, iptal),
     diyalog: (id, iptal) => sureli("diyalog:" + id, false, iptal),
-    bekle: (_ms, iptal) => sureli("bekle", false, iptal)
+    bekle: (_ms, iptal) => sureli("bekle", false, iptal),
+    diger: (a, hemen, iptal) => a.t === "altyazi" ? sureli("altyazi:" + a.metin, hemen, iptal) : sureli(a.t, hemen, iptal)
   };
   return { ortam, kayit, bekleyen };
 }
@@ -80,6 +81,23 @@ describe("sahne motoru", () => {
     await bitti;
     expect(o.atlandi).toBe(true);
     expect(kayit).toEqual(["koy:hoca", "kamera", "kapi!", "yuru:hoca!", "anim:karabas:Yat"]);
+  });
+  it("bir adım hata verirse sahne takılmaz: kalan adımlar hemen kurulur, olan yedek alt yazıyla anlatılır", async () => {
+    const { ortam, kayit, bekleyen } = sahteOrtam();
+    ortam.kapi = () => Promise.reject(new Error("model yok"));
+    const uyar = console.warn; console.warn = () => {};
+    const bitti = new SahneOynatici(ortam).oynat({ id: "x", yedek: "Kapı açıldı.", adimlar: [
+      { t: "kapi", nesne: "k", dugum: "d", aci: 1, sure: 500 },
+      { t: "yuru", kim: "hoca", hedef: [0, 0, 0] },
+      { t: "anim", kim: "karabas", ad: "Yat" },
+      { t: "bekle", sure: 900 }
+    ] });
+    await tik();
+    expect(kayit).toEqual(["yuru:hoca!", "anim:karabas:Yat", "altyazi:Kapı açıldı."]);
+    bekleyen.shift()!.bitir(); await bitti; console.warn = uyar;
+  });
+  it("her ara sahnenin oynatılamazsa gösterilecek bir yedek alt yazısı var", () => {
+    for (const s of Object.values(SAHNELER)) expect(s.yedek, s.id).toBeTruthy();
   });
   it("az hareket ayarında kamera kesme geçişle değişir, öbür adımlar oynar", async () => {
     const { ortam, kayit, bekleyen } = sahteOrtam();
