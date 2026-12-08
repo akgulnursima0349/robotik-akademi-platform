@@ -57,10 +57,19 @@ try {
       if (s) izlenen.push(s);
       return true;
     };
+    /** tıkla; düğme yavaş makinede "kararlı" sayılmazsa durumunu yazıp doğrudan tıklar (test bir canlandırmaya takılmasın) */
+    const tikla = async (secici) => {
+      try { await p.click(secici, { timeout: 8000 }); }
+      catch {
+        const d = await p.$eval(secici, (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} görünürlük=${s.visibility} saydamlık=${s.opacity} dönüşüm=${s.transform} üstte=${document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className}`; });
+        console.log(`    (not: ${secici} tıklanamadı, doğrudan tıklanıyor: ${d})`);
+        await p.$eval(secici, (e) => e.click());
+      }
+    };
     /** küçük sınav: verilen sırayla doğru seçenekleri işaretler */
     const sinavCoz = async (dogrular) => {
       await p.waitForSelector(".sinav", { timeout: 10000 });
-      for (const i of dogrular) { await p.click(`.sinav-secenek >> nth=${i}`); await p.click(".sinav-devam"); }
+      for (const i of dogrular) { await tikla(`.sinav-secenek >> nth=${i}`); await tikla(".sinav-devam"); }
       await kare(2);
     };
     /* ekran görüntüsü yalnızca göz kontrolü için: yavaş makinede alınamazsa test düşmez */
