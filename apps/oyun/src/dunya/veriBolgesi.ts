@@ -42,6 +42,8 @@ export class VeriBolgesi implements Bolge {
   readonly arazi: AraziVerisi;
   readonly gok: Gok;
   readonly su: SuSeviyesi | null = null;
+  /** su yüzünün yüksekliği (göl ya da nehir); su yoksa arazi */
+  suYuksekligi(x: number, z: number): number { return this.su ? this.su.seviye(x, z) : this.yukseklik(x, z); }
   readonly kopru: Kopru | null = null;
   private eksen: [number, number][] | null = null;
   /** adı olan nesneler (oyun durumu gösterir/gizler) */

@@ -5,6 +5,8 @@ import { boyaGetir, kopya } from "../varlik/varliklar";
 import { Yuz } from "./yuz";
 
 export type Cinsiyet = "kiz" | "erkek";
+/** ara sahnelerde el kol hareketleri */
+export type Hareket = "el-salla" | "kapi-cal" | "egil" | "uzan" | "tasi" | "ag";
 export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "balikci" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2";
 const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, balikci: 1.7, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7 };
 const KEMIKLER = ["Hips", "Torso", "Chest", "Neck", "Head", "UpperArmL", "UpperArmR", "LowerArmL", "LowerArmR", "HandL", "HandR", "UpperLegL", "UpperLegR", "LowerLegL", "LowerLegR", "FootL", "FootR"] as const;
@@ -17,6 +19,11 @@ export class Karakter {
   private faz = 0;
   private tabanY = 0;
   hiz = 0;
+  /** el kol hareketi (yürürken de oynar); ağırlığı yumuşakça açılıp kapanır */
+  hareket: Hareket | null = null;
+  private hareketAgirlik = 0;
+  private hareketSon: Hareket | null = null;
+  private hareketZaman = 0;
   gozluk?: THREE.Group;
   fener?: THREE.Group;
   feneriIsigi?: THREE.SpotLight;
@@ -107,6 +114,53 @@ export class Karakter {
     this.don("Head", -kosu * 0.08);
     /* adımda gövde hafifçe iner kalkar */
     this.model.position.y = this.tabanY + (Math.abs(c) * 0.05 - 0.025) * adim;
+    this.hareketUygula(dt);
+  }
+  /** ara sahne hareketi: yürüme duruşunun üstüne, ağırlıkla karışarak */
+  private hareketUygula(dt: number) {
+    if (this.hareket) { if (this.hareket !== this.hareketSon) this.hareketZaman = 0; this.hareketSon = this.hareket; }
+    this.hareketAgirlik += ((this.hareket ? 1 : 0) - this.hareketAgirlik) * (1 - Math.exp(-dt * 7));
+    if (this.hareketAgirlik < 0.01 || !this.hareketSon) return;
+    this.hareketZaman += dt;
+    const w = this.hareketAgirlik, t = this.hareketZaman;
+    /* kemiğin şimdiki dönüşünü hareketin dönüşüne doğru w kadar karıştır */
+    const karis = (ad: Kemik, ileri: number, yana = 0) => {
+      const k = this.kemik.get(ad), e = this.eksen.get(ad); if (!k || !e) return;
+      const simdi = k.b.quaternion.clone();
+      this.don(ad, ileri, yana);
+      k.b.quaternion.copy(simdi.slerp(k.b.quaternion.clone(), w));
+    };
+    switch (this.hareketSon) {
+      case "el-salla": {
+        karis("UpperArmR", 2.75, 0); karis("LowerArmR", 0.35 + Math.sin(t * 9) * 0.45);
+        karis("Head", -0.05); break;
+      }
+      case "kapi-cal": {
+        const vur = Math.max(0, Math.sin(t * 11));
+        karis("UpperArmR", 1.45 + vur * 0.12); karis("LowerArmR", 1.1 - vur * 0.55); karis("Chest", 0.08); break;
+      }
+      case "egil": {
+        karis("Chest", 0.45); karis("Head", 0.25); karis("UpperArmL", 0.8); karis("UpperArmR", 0.8);
+        karis("LowerArmL", 0.3); karis("LowerArmR", 0.3); karis("UpperLegL", 0.55); karis("UpperLegR", 0.55);
+        karis("LowerLegL", -1.0); karis("LowerLegR", -1.0);
+        this.model.position.y -= 0.16 * w; break;
+      }
+      case "uzan": {
+        karis("UpperArmL", 2.6); karis("UpperArmR", 2.75); karis("LowerArmL", 0.25); karis("LowerArmR", 0.2); karis("Chest", -0.12); karis("Head", -0.25); break;
+      }
+      case "tasi": {
+        karis("UpperArmL", 0.75); karis("UpperArmR", 0.75); karis("LowerArmL", 1.15); karis("LowerArmR", 1.15); break;
+      }
+      case "ag": {
+        const c = Math.sin(t * 3);
+        karis("Chest", 0.35 + c * 0.12); karis("UpperArmL", 1.0 + c * 0.45); karis("UpperArmR", 1.0 - c * 0.45);
+        karis("LowerArmL", 0.6); karis("LowerArmR", 0.6); break;
+      }
+    }
+  }
+  /** elin dünyadaki yeri (taşınan nesne için) */
+  elYeri(sag = true): THREE.Vector3 {
+    const v = new THREE.Vector3(); (this.kemik.get(sag ? "HandR" : "HandL")?.b ?? this.kok).getWorldPosition(v); return v;
   }
   private kemikYeri(ad: Kemik) { const k = this.kemik.get(ad)!; const p = new THREE.Vector3(); k.b.getWorldPosition(p); return p; }
   /** kışlık: kırmızı-beyaz bere ve atkı (2. bölümde bilim insanından) */

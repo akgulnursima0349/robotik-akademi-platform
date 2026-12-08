@@ -44,7 +44,19 @@ try {
     const gitYer = async (ad, dx = 0, dz = 0, kopekle = true) => { const n = await nokta(ad); await git(n.x + dx, n.z + dz, kopekle); };
     const gitGiris = async (ad) => { const g = await giris(ad); await git(g.x, g.z); };
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
-    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.bosta, null, { timeout: 20000 });
+    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.sahne || window.__oyun.test.bosta, null, { timeout: 20000 });
+    /* ara sahneler: masaüstünde sonuna kadar izlenir (süresi ölçülür), tablette ve telefonda "Geç"le atlanır */
+    const izlenen = [];
+    const sahneGec = async () => {
+      if (!(await p.evaluate(() => window.__oyun.test.sahne))) return false;
+      if (ad !== "masaustu") { await p.click(".sahne-gec"); await kare(2); }
+      for (let i = 0; i < 600 && (await p.evaluate(() => window.__oyun.test.sahne)); i++) {
+        if (await p.$(".diyalog")) { await p.keyboard.press("Space"); await kare(1); } else await kare(6);
+      }
+      const s = await p.evaluate(() => window.__oyun.test.sonSahne);
+      if (s) izlenen.push(s);
+      return true;
+    };
     /** küçük sınav: verilen sırayla doğru seçenekleri işaretler */
     const sinavCoz = async (dogrular) => {
       await p.waitForSelector(".sinav", { timeout: 10000 });
@@ -55,18 +67,29 @@ try {
     const ekran = async (ad2) => { if (!EKRAN) return; try { await p.screenshot({ path: `${EKRAN}/oyun-${ad}-${ad2}.png`, timeout: 90000 }); } catch (h) { console.log(`  · ekran görüntüsü alınamadı (${ad2}): ${String(h).split("\n")[0]}`); } };
     /** konuşma kutularını sonuna kadar geçer */
     /* yavaş makinede tıklama, 3D çizim sürerken beklemede kalabiliyor: konuşma klavyeyle (boşluk) geçilir */
-    const konusmaGec = async () => { await kare(2); for (let i = 0; i < 20 && (await p.$(".diyalog")); i++) { await p.keyboard.press("Space"); await kare(1); } };
+    const konusmaGec = async () => {
+      await kare(2);
+      for (let i = 0; i < 40; i++) {
+        if (await sahneGec()) { await kare(2); continue; }
+        if (!(await p.$(".diyalog"))) break;
+        await p.keyboard.press("Space"); await kare(1);
+      }
+    };
     /** etkileşim düğmesine bas (etkileşim bir sonraki karede işlenir) */
     const etkiles = async () => { await p.click(".etkilesim"); await kare(1); await sira(); };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await p.click(".odul .ana-dugme"); await kare(2); };
     /** bölgeler arası yolculuk: il haritası görünür, "Geç" ile atlanır, yeni bölge yüklenir, anlatıcı konuşur */
     const yolculuk = async (bolge) => {
       await p.click(".etkilesim"); await kare(1);
-      /* harita birkaç saniye sonra kendiliğinden kapanır: yavaş makinede "Geç"e basılmadan kapanmış olabilir */
-      await p.waitForFunction((b) => document.querySelector(".yolculuk") || window.__oyun.test.bolge === b, bolge, { timeout: 30000 });
-      await p.click(".yolculuk-gec", { timeout: 3000 }).catch(() => {});
-      await p.waitForFunction((b) => window.__oyun.test.bolge === b && !document.querySelector(".yukleniyor"), bolge, { timeout: 180000 });
-      for (let i = 0; i < 40 && !(await p.$(".diyalog")); i++) await kare(5);
+      /* yola çıkış sahnesi, il haritası (kendiliğinden de kapanır), yeni bölge, varış sahnesi */
+      for (let i = 0; i < 400; i++) {
+        if (await sahneGec()) continue;
+        if (await p.$(".yolculuk")) { await p.click(".yolculuk-gec", { timeout: 3000 }).catch(() => {}); await kare(2); continue; }
+        if (await p.evaluate((b) => window.__oyun.test.bolge === b && !document.querySelector(".yukleniyor"), bolge)) break;
+        await kare(3); await p.waitForTimeout(50);
+      }
+      for (let i = 0; i < 30 && !(await p.evaluate(() => window.__oyun.test.sahne)); i++) await kare(3);
+      await sahneGec();
       return p.evaluate(() => window.__oyun.test.sonYolculuk);
     };
 
@@ -84,8 +107,10 @@ try {
     await p.click(".kahraman >> nth=0");
     await p.waitForFunction(() => window.__oyun.test.adim === "karabas" && !document.querySelector(".yukleniyor"), null, { timeout: 120000 });
     await kare(2);
-    dogrula(await p.isVisible(".diyalog"), "oyun konuşmayla başlar");
-    await ekran("diyalog");
+    dogrula(await p.evaluate(() => window.__oyun.test.sahne), "oyun açılış sahnesiyle başlar");
+    await kare(30);
+    dogrula((await p.textContent(".sahne-altyazi")).includes("Kangal'da"), "açılışta bilgi alt yazısı");
+    await ekran("acilis");
     await konusmaGec();
     dogrula((await p.textContent(".hedef")).includes("Kangal"), "ilk görev yazısı görünür");
     if (dokunmatik) dogrula(await p.isVisible(".joystick"), "dokunmatikte joystick görünür");
@@ -148,7 +173,9 @@ try {
     dogrula(await p.evaluate(() => window.__lab.durum().ledler.some((l) => l.parlaklik > 0.5)), "doğru devre ve bloklarla LED yanar");
     await ekran("lab-fener-basari");
     await p.click(".lab-sonuc button"); await sira();
-    dogrula((await p.textContent(".diyalog")).includes("Halil Dayı feneri"), "fener yanınca Halil Dayı feneri direğe asar");
+    await sahneGec();
+    dogrula(izlenen.some((x) => x.id === "fener-as"), "fener yanınca Halil Dayı'nın feneri direğe astığı sahne oynar");
+    dogrula((await p.textContent(".diyalog")).includes("Eline sağlık"), "ardından Halil Dayı konuşur");
     await konusmaGec();
     /* küçük sınav: yanlış yanıt açıklanır, seçenek kapanır, doğru yanıtla devam edilir */
     await p.waitForSelector(".sinav", { timeout: 10000 });
@@ -171,7 +198,8 @@ try {
     await gitYer("durak", 1, 1); await kare(2);
     dogrula((await p.textContent(".etkilesim")).includes("Minibüs"), "durakta 'Minibüse bin'");
     dogrula((await yolculuk("egri-kopru")).includes("Kangal → Sivas"), "yolculuk haritası: Kangal → Sivas");
-    dogrula((await p.textContent(".diyalog")).includes("minibüsü"), "yolculuğun ardından anlatıcı");
+    dogrula(izlenen.some((x) => x.id === "minibus-binis") && izlenen.some((x) => x.id === "minibus-inis"), "minibüse biniş ve Eğri Köprü'de iniş sahneleri oynar");
+    dogrula((await p.evaluate(() => window.__oyun.test.nesneYer("minibus")))?.gorunur === false, "minibüs gidince görünmez");
     await konusmaGec();
     await sira(); await konusmaGec();
     dogrula((await t()).adim === "bekci" && (await t()).bolge === "egri-kopru", "Eğri Köprü'de bekçi görevi");
@@ -227,8 +255,9 @@ try {
     await konusmaGec();
     for (let i = 0; i < 80 && (await p.evaluate(() => window.__oyun.test.mors?.asama)) !== "oyuncu"; i++) await kare(10);
     await bas(900); await bas(300); await bas(900); await kare(110);
-    for (let i = 0; i < 20 && !(await p.$(".diyalog")); i++) await kare(5);
-    dogrula((await p.textContent(".diyalog")).includes("iskelesini"), "doğru cevapta usta iskeleyi çeker");
+    for (let i = 0; i < 40 && !(await p.evaluate(() => window.__oyun.test.sahne)); i++) await kare(5);
+    await sahneGec();
+    dogrula(izlenen.some((x) => x.id === "mors-dogru"), "doğru cevapta usta el sallayıp iskeleyi çektiği sahne oynar");
     await konusmaGec();
     dogrula((await p.textContent(".odul")).includes("Işıkla konuştun"), "Mors kartı");
     await kartKapat();
@@ -236,6 +265,7 @@ try {
     /* köprüden karşı yakaya, oradan ormana */
     await gitYer("yol", -1, -1); await kare(2);
     dogrula((await yolculuk("kizilirmak")).includes("Kızılırmak'ın batı kıyısı"), "yolculuk haritası: Sivas → batı kıyısı");
+    dogrula(izlenen.some((x) => x.id === "bati-yuruyus") && izlenen.some((x) => x.id === "kulube-isigi"), "batıya yürüyüş ve kulübenin ışığı sahneleri oynar");
     await konusmaGec();
     await sira(); await konusmaGec();
     dogrula((await t()).adim === "orman" && (await t()).bolge === "kizilirmak", "orman görevi, Kızılırmak kıyısında");
@@ -260,12 +290,14 @@ try {
     /* kulübe: 1. bölüm sonu */
     await gitYer("kulube"); await kare(2);
     await p.click(".etkilesim"); await kare(1);
-    for (let i = 0; i < 60 && !(await p.$(".diyalog")); i++) await kare(5);
-    dogrula((await p.evaluate(() => window.__oyun.test.sahne)) && (await p.textContent(".diyalog")).includes("Kapıyı yaşlı bir bilim insanı açtı"), "kapı çalınınca kulübe sahnesi oynar");
+    for (let i = 0; i < 20 && !(await p.evaluate(() => window.__oyun.test.sahne)); i++) await kare(3);
+    dogrula(await p.evaluate(() => window.__oyun.test.sahne), "kapı çalınınca kulübe sahnesi oynar");
+    await kare(150);
+    dogrula(!(await p.$(".diyalog")), "kulübe sahnesinde anlatıcı yazısı yok, yalnız izlenir");
     await ekran("kulube-sahnesi");
-    await p.click(".sahne-gec"); await kare(2);
+    await sahneGec();
     for (let i = 0; i < 40 && !(await p.$(".odul")); i++) await kare(5);
-    dogrula(!(await p.evaluate(() => window.__oyun.test.sahne)), "'Geç' ile sahne atlanır");
+    dogrula(!(await p.evaluate(() => window.__oyun.test.sahne)), ad === "masaustu" ? "kulübe sahnesi sonuna kadar izlendi" : "'Geç' ile sahne atlanır");
     dogrula((await p.textContent(".odul")).includes("1. BÖLÜM TAMAM"), "kulübede 1. bölüm sonu");
     await kartKapat(); await konusmaGec();
     dogrula((await t()).adim === "kulube", "2. bölüm: kulübe adımı");
@@ -337,7 +369,7 @@ try {
     dogrula((await p.evaluate(() => window.__oyun.test.lamba("iskele-feneri"))) < 0.5, "gündüz iskele feneri sönük");
     for (let i = 0; i < 100 && (await p.evaluate(() => window.__oyun.test.iskeleDenemesi)); i++) await kare(10);
     for (let i = 0; i < 20 && !(await p.$(".diyalog")); i++) await kare(5);
-    dogrula((await p.textContent(".diyalog")).includes("kendiliğinden yandı"), "akşam olunca fener kendiliğinden yanar");
+    dogrula((await p.textContent(".diyalog")).includes("Gördün mü"), "akşam olunca fener kendiliğinden yanar");
     await ekran("hafik-aksam");
     await konusmaGec(); await kartKapat();
     const e3 = await t();
@@ -385,6 +417,10 @@ try {
     await ekran("son");
     await p.click(".odul .ana-dugme"); await kare(2);
     dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 7, "oyun tamamlandı, yedi Sivas kartı");
+    /* ara sahneler: hepsi bir kez görüldü; masaüstünde sonuna kadar izlendi ve hiçbiri 15 saniyeyi geçmedi */
+    { const gorulen = new Set(izlenen.map((x) => x.id)); const eksik = ["acilis", "sandik", "fener-as", "minibus-binis", "minibus-inis", "mors-dogru", "bati-yuruyus", "kulube-isigi", "kulube", "sabah-cikis", "hafik-varis", "iskele-as", "kuzu-al", "kuzu-ver", "kemer-dogru", "durbun", "yayla-varis", "mbot-binis"].filter((x) => !gorulen.has(x));
+      dogrula(!eksik.length, "bütün ara sahneler oynadı" + (eksik.length ? ` (eksik: ${eksik.join(", ")})` : ""));
+      if (ad === "masaustu") { const uzun = izlenen.filter((x) => x.sure > 15000); dogrula(!uzun.length, "hiçbir ara sahne 15 saniyeyi geçmiyor" + (uzun.length ? ` (${uzun.map((x) => `${x.id} ${(x.sure / 1000).toFixed(1)} sn`).join(", ")})` : "")); } }
     /* duraklatma: kaydet ve ana menü */
     await p.keyboard.press("Escape"); await kare(1);
     dogrula(await p.isVisible(".duraklat"), "Esc ile duraklatma menüsü");

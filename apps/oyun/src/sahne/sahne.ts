@@ -3,8 +3,14 @@
    konuşma ve beklemeler atlanır. Az hareket ayarında kamera kesme geçişle değişir. */
 
 /** sahnedeki nokta: dünya koordinatı ya da bir nesnenin adlı düğümü */
-export type SahneNoktasi = [number, number, number] | { nesne: string; dugum: string; yukari?: number };
-export type SahneKisisi = "oyuncu" | "karabas" | "hoca";
+export type SahneNoktasi =
+  | [number, number, number]
+  /** nesnenin düğümü; ofset dünyada (metre) */
+  | { nesne: string; dugum: string; yukari?: number; ofset?: [number, number, number] }
+  /** arazinin üstünde: x, z ve yerden yükseklik h */
+  | { x: number; z: number; h: number };
+/** "oyuncu", "karabas", "hoca" ya da bölgedeki kişinin adı (halil, bekci, usta, balikci) */
+export type SahneKisisi = string;
 
 export type SahneAdimi =
   /** kamerayı bu noktaya, şu noktaya bakarak götür */
@@ -23,7 +29,29 @@ export type SahneAdimi =
   | { t: "diyalog"; id: string }
   | { t: "bekle"; sure: number }
   /** içindeki adımlar aynı anda başlar, hepsi bitince devam edilir */
-  | { t: "birlikte"; adimlar: SahneAdimi[] };
+  | { t: "birlikte"; adimlar: SahneAdimi[] }
+  /** el kol hareketi (null: bırak) */
+  | { t: "hareket"; kim: SahneKisisi; ad: string | null }
+  /** nesneyi bir yol boyunca sür (minibüs: tekerler döner, burnu gidiş yönüne) */
+  | { t: "sur"; nesne: string; yol: SahneNoktasi[]; hiz: number; yavasla?: boolean }
+  /** nesnenin düğümlerini dinlenme yerinden kaydır (sürgülü kapı) */
+  | { t: "kaydir"; nesne: string; dugumler: string[]; ofset: [number, number, number]; sure: number }
+  /** kişiyi ya da nesneyi göster, gizle */
+  | { t: "gorunur"; ad: string; acik: boolean }
+  /** nesneyi kişinin kucağına al (kim null: yere bırak) */
+  | { t: "tasi"; nesne: string; kim: SahneKisisi | null }
+  /** bilgi veren alt yazı */
+  | { t: "altyazi"; metin: string; sure: number }
+  /** ekranı karart (acik: false) ya da aç */
+  | { t: "karart"; acik: boolean; sure: number }
+  /** günün saatini değiştir (0 gündüz, 1 gece) */
+  | { t: "gece"; deger: number; sure: number }
+  /** dünyadaki lambanın parlaklığını sahne boyunca zorla (null: oyuna bırak) */
+  | { t: "lamba"; ad: string; deger: number | null; sure: number }
+  /** kamera bir kişiyi ya da nesneyi izler: hedefin arkasında/yanında (yerel ofset), süre boyunca */
+  | { t: "izle"; ad: string; ofset: [number, number, number]; sure: number; bakYukari?: number }
+  /** oyunun eylemi (ör. sandığı aç) */
+  | { t: "eylem"; ad: string };
 
 export interface Sahne { id: string; adimlar: SahneAdimi[] }
 
@@ -38,6 +66,8 @@ export interface SahneOrtami {
   isik(nesne: string, dugum: string, guc: number, sure: number, hemen: boolean, iptal: AbortSignal): Promise<void>;
   diyalog(id: string, iptal: AbortSignal): Promise<void>;
   bekle(ms: number, iptal: AbortSignal): Promise<void>;
+  /** öteki adımlar (hareket, sür, kaydır, göster, taşı, alt yazı, karart, gece, lamba, izle, eylem) */
+  diger(a: Exclude<SahneAdimi, { t: "kamera" | "yuru" | "koy" | "anim" | "kapi" | "isik" | "diyalog" | "bekle" | "birlikte" }>, hemen: boolean, iptal: AbortSignal): Promise<void>;
 }
 
 export class SahneOynatici {
@@ -56,7 +86,7 @@ export class SahneOynatici {
   static sure(s: Sahne): number {
     const tek = (a: SahneAdimi): number => {
       switch (a.t) {
-        case "kamera": case "kapi": case "isik": case "bekle": return a.sure;
+        case "kamera": case "kapi": case "isik": case "bekle": case "kaydir": case "altyazi": case "karart": case "gece": case "izle": return a.sure;
         case "yuru": return 0;
         case "birlikte": return Math.max(0, ...a.adimlar.map(tek));
         default: return 0;
@@ -77,6 +107,8 @@ export class SahneOynatici {
       case "diyalog": if (!hemen) await o.diyalog(a.id, sinyal); return;
       case "bekle": if (!hemen) await o.bekle(a.sure, sinyal); return;
       case "birlikte": await Promise.all(a.adimlar.map((x) => this.adim(x))); return;
+      case "altyazi": case "izle": if (hemen) return; return o.diger(a, hemen, sinyal);
+      default: return o.diger(a, hemen, sinyal);
     }
   }
 }

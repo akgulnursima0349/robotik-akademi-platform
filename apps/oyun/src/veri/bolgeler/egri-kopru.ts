@@ -46,6 +46,7 @@ export const EGRI_KOPRU: Yerlesim = {
   ],
   kopru: { osm: "Eğri Köprü", kemer: 18, genislik: 2.6 },
   nesneler: [
+    { ad: "minibus", model: "sra/minibus", konum: [-68, -49], boy: 2.25, aci: 0.86, gizli: true },
     { model: "sra/bekci-kulubesi", konum: [-36, -19], boy: 3, aci: 0.6, engel: 2.2 },
     { model: "sra/masa", konum: [-33, -15], boy: 0.8, aci: 0.6, engel: 0.8 },
     { ad: "iskele", model: "sra/iskele", konum: [1.4, 10.6], boy: 3.4, aci: -0.9, engel: 1.6, yukari: 0 },

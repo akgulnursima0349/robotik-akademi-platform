@@ -56,6 +56,12 @@ export const HAFIK: Yerlesim = {
     { model: "sra/kayik", konum: [-7, 62.5], boy: 0.7, aci: 0.5, engel: 1.2 },
     { ad: "durbun", model: "sra/durbun", konum: [-58, -82], boy: 1.5, aci: 1.6, engel: 0.3 },
     { model: "sra/tabela", konum: [60, 108], boy: 1.8, aci: -0.7, engel: 0.3 },
+    /* Pılır Höyük canlandırması (dürbün sahnesi) ve göldeki kayıklar (akşam): gizli başlar */
+    { ad: "gol-evi-1", model: "sra/gol-evi", konum: [-34, -80], boy: 5, aci: 0.3, gizli: true },
+    { ad: "gol-evi-2", model: "sra/gol-evi", konum: [-26.5, -74.5], boy: 4.6, aci: 1.2, gizli: true },
+    { ad: "gol-evi-3", model: "sra/gol-evi", konum: [-31.5, -70], boy: 4.8, aci: 2.4, gizli: true },
+    { ad: "kayik-1", model: "sra/kayik", konum: [-40, -20], boy: 0.7, aci: 0.6, gizli: true },
+    { ad: "kayik-2", model: "sra/kayik", konum: [35, -25], boy: 0.7, aci: -0.7, gizli: true },
     { model: "kapi", konum: KAPI, boy: 16, aci: 0.6, yukari: -0.3, engel: 0 }
   ],
   isiklar: [],

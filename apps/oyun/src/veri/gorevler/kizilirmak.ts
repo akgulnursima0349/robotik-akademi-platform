@@ -11,7 +11,7 @@ export const KIZILIRMAK: Gorev = {
       hedef: "Kamptaki Kangal yavrusunun yanına git",
       aciklama: "Bir Kangal yavrusu çadırların yanında seni bekliyor.",
       isaret: { yer: "karabas", yukseklik: 2.2 },
-      baslarken: [{ tur: "diyalog", id: "giris" }],
+      baslarken: [{ tur: "sahne", id: "acilis" }],
       bitis: { tur: "yaklas", hedef: "karabas", uzaklik: 4 },
       sonra: [{ tur: "diyalog", id: "karabas" }],
       oduller: [{ tur: "kart", id: "kangal" }],
@@ -23,7 +23,7 @@ export const KIZILIRMAK: Gorev = {
       hedef: "Kamptaki eski sandığı bul ve aç",
       aciklama: "Eski bir sandık kampın kenarında parlıyor.",
       isaret: { yer: "sandik", yukseklik: 1.8 },
-      etkilesim: { yer: "sandik", yazi: "Sandığı aç", eylemler: [{ tur: "sandikAc" }, { tur: "diyalog", id: "sandik" }] },
+      etkilesim: { yer: "sandik", yazi: "Sandığı aç", eylemler: [{ tur: "sahne", id: "sandik" }] },
       bitis: { tur: "etkilesim", yer: "sandik" },
       oduller: [{ tur: "aksesuar", id: "gozluk", tak: true }],
       odulKarti: { baslik: "Gözlük buldun!", metin: "Hemen taktın. Çantadan (I) çıkarıp yeniden takabilirsin." },
@@ -37,7 +37,7 @@ export const KIZILIRMAK: Gorev = {
       isaret: { yer: "cadir", yukseklik: 3.4 },
       etkilesim: { yer: "cadir", yazi: "Çalışma masasına otur", eylemler: [{ tur: "diyalog", id: "cadir" }, { tur: "lab", lab: "fener" }] },
       bitis: { tur: "lab", lab: "fener" },
-      sonra: [{ tur: "diyalog", id: "fener" }, { tur: "sinav", id: "fener" }],
+      sonra: [{ tur: "sahne", id: "fener-as" }, { tur: "diyalog", id: "fener" }, { tur: "sinav", id: "fener" }],
       oduller: [
         { tur: "parca", id: "arduino-uno" }, { tur: "parca", id: "breadboard" }, { tur: "parca", id: "jumper", adet: 3 },
         { tur: "parca", id: "led-kirmizi" }, { tur: "parca", id: "direnc-220" }, { tur: "aksesuar", id: "el-feneri", tak: true }
@@ -61,7 +61,6 @@ export const KIZILIRMAK: Gorev = {
       hedef: "Köprünün başındaki bekçiyle konuş",
       aciklama: "Köprünün ortasında onarım var; bekçi karşı yakadaki ustayla anlaşıyor.",
       isaret: { yer: "bekci", yukseklik: 2.6 },
-      baslarken: [{ tur: "diyalog", id: "egri-varis" }],
       etkilesim: { yer: "bekci", yazi: "Bekçiyle konuş", eylemler: [{ tur: "diyalog", id: "bekci" }] },
       bitis: { tur: "etkilesim", yer: "bekci" },
       oduller: [{ tur: "kart", id: "kizilirmak" }],
@@ -88,7 +87,7 @@ export const KIZILIRMAK: Gorev = {
       baslarken: [{ tur: "diyalog", id: "mors-cevap" }, { tur: "uygulama", id: "mors" }],
       etkilesim: { yer: "bekci", yazi: "Ustaya cevap ver", eylemler: [{ tur: "uygulama", id: "mors" }] },
       bitis: { tur: "uygulama", id: "mors" },
-      sonra: [{ tur: "diyalog", id: "mors-dogru" }],
+      sonra: [{ tur: "sahne", id: "mors-dogru" }],
       odulKarti: { baslik: "Işıkla konuştun!", metin: "Buton, digitalRead ve if ile kendi Mors fenerini yaptın." },
       ortam: { gece: 0.5 },
       atlama: { bolge: "egri-kopru", giris: "masa-onu" }

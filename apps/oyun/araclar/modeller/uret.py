@@ -860,12 +860,80 @@ def durbun():
     disari("durbun")
 
 
+def minibus():
+    """köy minibüsü (dolmuş): ön yüz −Y. Ayrı düğümler: kapi (sağda, geriye kayar), teker_* (x ekseninde döner).
+    Noktalar: kapi_onu (binilen yer), ic (oturulan yer), far."""
+    temizle()
+    _malzemeler.clear()
+    govde, serit, cam, koyu = malzeme("govde", "#f1ede2"), malzeme("serit", "#2f6f8f"), malzeme("cam", "#2a3a48", 0.3), malzeme("koyu", "#26262b")
+    lastik, jant, far, stop = malzeme("lastik", "#1d1d20"), malzeme("jant", "#b8bcc2", 0.4, 0.6), malzeme("far", "#fff3c8"), malzeme("stop", "#c0392b")
+    U, G, Y, T = 5.2, 2.0, 2.25, 0.42   # uzunluk, genişlik, yükseklik, taban
+    P = [Parca("govde", "x", govde).kutu((G, U, Y - T - 0.2), (0, 0, T + (Y - T - 0.2) / 2)),
+         Parca("tavan", "x", govde).kutu((G - 0.12, U - 0.3, 0.2), (0, 0.05, Y - 0.1)),
+         Parca("serit", "x", serit).kutu((G + 0.02, U + 0.02, 0.18), (0, 0, T + 0.55)),
+         Parca("tampon_on", "x", koyu).kutu((G + 0.04, 0.16, 0.22), (0, -U / 2 - 0.04, T + 0.12)),
+         Parca("tampon_arka", "x", koyu).kutu((G + 0.04, 0.16, 0.22), (0, U / 2 + 0.04, T + 0.12)),
+         Parca("on_cam", "x", cam).kutu((G - 0.2, 0.06, 0.8), (0, -U / 2 - 0.01, T + 1.25), don=(-0.18, 0, 0)),
+         Parca("arka_cam", "x", cam).kutu((G - 0.3, 0.06, 0.6), (0, U / 2 + 0.01, T + 1.3)),
+         Parca("izgara", "x", koyu).kutu((0.9, 0.05, 0.3), (0, -U / 2 - 0.02, T + 0.45)),
+         Parca("plaka", "x", malzeme("plaka", "#f4f4f4")).kutu((0.5, 0.03, 0.12), (0, -U / 2 - 0.13, T + 0.18))]
+    for x in (-0.7, 0.7):
+        P.append(Parca(f"far{x}", "x", far).silindir(0.12, 0.12, 0.05, (x, -U / 2 - 0.02, T + 0.5), eksen="y", kenar=12))
+        P.append(Parca(f"stop{x}", "x", stop).kutu((0.18, 0.04, 0.3), (x * 1.18, U / 2 + 0.02, T + 0.55)))
+    # yan camlar: sol yanda dört, sağda kapının arkasında üç
+    for i in range(4):
+        P.append(Parca(f"camL{i}", "x", cam).kutu((0.05, 0.95, 0.62), (G / 2 + 0.005, -1.55 + i * 1.12, T + 1.3)))
+    for i in range(3):
+        P.append(Parca(f"camR{i}", "x", cam).kutu((0.05, 0.95, 0.62), (-G / 2 - 0.005, -0.45 + i * 1.12, T + 1.3)))
+    P.append(Parca("sofor_cam", "x", cam).kutu((0.05, 0.8, 0.62), (-G / 2 - 0.005, -2.05, T + 1.3)))
+    P.append(Parca("ayna", "x", koyu).kutu((0.08, 0.1, 0.2), (-G / 2 - 0.15, -U / 2 + 0.3, T + 1.25)))
+    P.append(Parca("ayna2", "x", koyu).kutu((0.08, 0.1, 0.2), (G / 2 + 0.15, -U / 2 + 0.3, T + 1.25)))
+    # iç: koltuk sırası (açık kapıdan görünür)
+    for i in range(3):
+        P.append(Parca(f"koltuk{i}", "x", malzeme("koltuk", "#6b2f3a")).kutu((G - 0.3, 0.5, 0.45), (0, -0.4 + i * 1.0, T + 0.45)))
+    ayri = []
+    # sürgülü kapı: sağ yanda, gövdenin hemen dışında; kapalıyken boşluğu örter, açılırken +Y (geriye) kayar
+    kapi = Parca("kapi", "x", govde).kutu((0.06, 1.05, Y - T - 0.35), (-G / 2 - 0.04, -1.2, T + (Y - T - 0.35) / 2 + 0.05))
+    kapi_cam = Parca("kapi_cam", "x", cam).kutu((0.02, 0.8, 0.55), (-G / 2 - 0.08, -1.2, T + 1.3))
+    kapi_serit = Parca("kapi_serit", "x", serit).kutu((0.02, 1.05, 0.18), (-G / 2 - 0.08, -1.2, T + 0.55))
+    ayri.append(("kapi", kapi, (-G / 2 - 0.04, -1.2, T + 0.9)))
+    ayri.append(("kapi_cam", kapi_cam, (-G / 2 - 0.04, -1.2, T + 0.9)))
+    ayri.append(("kapi_serit", kapi_serit, (-G / 2 - 0.04, -1.2, T + 0.9)))
+    # kapı boşluğu: gövdede koyu iç
+    P.append(Parca("kapi_ici", "x", koyu).kutu((0.02, 1.0, Y - T - 0.4), (-G / 2 - 0.005, -1.2, T + (Y - T - 0.4) / 2 + 0.05)))
+    for ad, (x, y) in {"teker_on_sag": (-G / 2 + 0.12, -U / 2 + 0.95), "teker_on_sol": (G / 2 - 0.12, -U / 2 + 0.95),
+                       "teker_arka_sag": (-G / 2 + 0.12, U / 2 - 0.95), "teker_arka_sol": (G / 2 - 0.12, U / 2 - 0.95)}.items():
+        t = Parca(ad, "x", lastik).silindir(0.36, 0.36, 0.26, (x, y, 0.36), eksen="x", kenar=14)
+        ayri.append((ad, t, (x, y, 0.36)))
+        P.append(Parca(ad + "_jant", "x", jant).silindir(0.18, 0.18, 0.27, (x, y, 0.36), eksen="x", kenar=10))
+    yapi("minibus", P, ayri=ayri, noktalar=[("kapi_onu", (-G / 2 - 0.9, -1.2, 0)), ("ic", (0, -0.4, T)), ("far", (0, -U / 2 - 0.2, T + 0.5)),
+                                                 ("kam_yan", (-G / 2 - 4.6, -3.4, 1.7)), ("kam_arka", (0, U / 2 + 8, 2.6))])
+    disari("minibus")
+
+
+def gol_evi():
+    """Pılır Höyük canlandırması: kazıklar üstünde ahşap döşeme, dal örgü duvar, sazdan konik dam (saydam gösterilir)"""
+    temizle()
+    _malzemeler.clear()
+    kazik, tahta, duvar, saz = malzeme("kazik", "#6e5236"), malzeme("tahta", "#9a7650"), malzeme("orgu", "#b08a5a"), malzeme("saz", "#c9b27a")
+    P = []
+    for i in range(10):
+        a = i / 10 * 6.283
+        P.append(Parca(f"kazik{i}", "x", kazik).silindir(0.12, 0.14, 2.6, (2.2 * __import__("math").cos(a), 2.2 * __import__("math").sin(a), 0.3), kenar=6))
+    P.append(Parca("doseme", "x", tahta).silindir(2.6, 2.6, 0.2, (0, 0, 1.6), kenar=14))
+    P.append(Parca("duvar", "x", duvar).silindir(2.1, 2.0, 1.8, (0, 0, 2.6), kenar=14, kapak=False))
+    P.append(Parca("dam", "x", saz).silindir(2.6, 0.05, 1.9, (0, 0, 4.45), kenar=14))
+    P.append(Parca("kapi", "x", malzeme("koyu", "#2b2420")).kutu((0.8, 0.1, 1.3), (0, -2.05, 2.35)))
+    yapi("gol-evi", P)
+    disari("gol-evi")
+
+
 # ---------------------------------------------------------------- hepsi
 if __name__ == "__main__":
     YAPILAR = {"koy-evi-1": lambda: koy_evi("koy-evi-1", 6.5, 5.2, 2.8, True, 1), "koy-evi-2": lambda: koy_evi("koy-evi-2", 5.2, 4.6, 2.6, False, 2),
                "ahir": ahir, "tandir": tandir, "cesme": cesme, "fener-diregi": fener_diregi, "kulube": kulube,
                "bekci-kulubesi": bekci_kulubesi, "masa": masa, "iskele": iskele, "tabela": tabela,
-               "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun}
+               "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun, "minibus": minibus, "gol-evi": gol_evi}
     istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", *KOYLULER, "karabas", "koyun", *YAPILAR]
     for ad, f in YAPILAR.items():
         if ad in istenen:

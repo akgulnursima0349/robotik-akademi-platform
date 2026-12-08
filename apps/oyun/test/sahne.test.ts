@@ -88,15 +88,47 @@ describe("sahne motoru", () => {
     expect(kayit).toEqual(["kamera!", "kapi"]);
     bekleyen.shift()!.bitir(); await bitti;
   });
-  it("kulübe sahnesi: kapı açılır, Hoca eşiğe gelir, Karabaş ocağın önünde yatar; 15 saniyeden kısa; konuşmaları tanımlı", () => {
+  it("kulübe sahnesi: kapı çalınır ve açılır, Hoca eşiğe gelip el sallar, Karabaş ocağın önünde yatar; yazı yok", () => {
     const s = SAHNELER.kulube;
     const duz = (a: Sahne["adimlar"]): Sahne["adimlar"] => a.flatMap((x) => (x.t === "birlikte" ? duz(x.adimlar) : [x]));
     const adimlar = duz(s.adimlar);
     expect(adimlar.some((a) => a.t === "kapi" && a.dugum === "kapi_kanadi")).toBe(true);
     expect(adimlar.some((a) => a.t === "yuru" && a.kim === "hoca" && !Array.isArray(a.hedef) && a.hedef.dugum === "esik")).toBe(true);
     expect(adimlar.some((a) => a.t === "anim" && a.kim === "karabas" && a.ad === "Yat")).toBe(true);
-    expect(SahneOynatici.sure(s)).toBeLessThan(15000);
-    for (const a of adimlar) if (a.t === "diyalog") expect(KONUSMALAR[a.id]?.length).toBeGreaterThan(0);
+    expect(adimlar.some((a) => a.t === "hareket" && a.kim === "oyuncu" && a.ad === "kapi-cal")).toBe(true);
+    expect(adimlar.some((a) => a.t === "hareket" && a.kim === "hoca" && a.ad === "el-salla")).toBe(true);
+    expect(adimlar.some((a) => a.t === "diyalog" || a.t === "altyazi")).toBe(false);
+  });
+});
+
+describe("ara sahne verisi", () => {
+  const duz = (a: Sahne["adimlar"]): Sahne["adimlar"] => a.flatMap((x) => (x.t === "birlikte" ? duz(x.adimlar) : [x]));
+  const nesneler = new Set(Object.values(VERI_BOLGELERI).flatMap((b) => b.yerlesim.nesneler.map((n) => n.ad).filter(Boolean) as string[]));
+  const kisiler = new Set(["oyuncu", "karabas", "hoca", "mbot", ...Object.values(VERI_BOLGELERI).flatMap((b) => (b.yerlesim.kisiler ?? []).map((k) => k.ad))]);
+  it("görevlerin, yan görevlerin ve yolculukların bütün sahneleri tanımlı", () => {
+    const anilan = [
+      ...GOREVLER.flatMap((g) => g.adimlar.flatMap((a) => [...(a.baslarken ?? []), ...(a.sonra ?? []), ...(a.etkilesim?.eylemler ?? [])])),
+      ...YAN_GOREVLER.flatMap((g) => g.asamalar.flatMap((a) => a.eylemler))
+    ].filter((e) => e.tur === "sahne").map((e) => (e as { id: string }).id);
+    for (const y of Object.values(YOLCULUKLAR)) anilan.push(y.once, y.sonra);
+    for (const id of anilan) expect(SAHNELER[id], id).toBeTruthy();
+    /* tanımlı her sahne bir yerde kullanılıyor */
+    for (const id of Object.keys(SAHNELER)) expect(anilan, id).toContain(id);
+  });
+  it("sahnelerdeki kişiler, nesneler ve konuşmalar var", () => {
+    for (const s of Object.values(SAHNELER)) for (const a of duz(s.adimlar)) {
+      if ((a.t === "yuru" || a.t === "koy" || a.t === "hareket" || a.t === "anim") && !kisiler.has(a.kim)) throw new Error(`${s.id}: kişi yok: ${a.kim}`);
+      if ((a.t === "sur" || a.t === "kaydir") && !nesneler.has(a.nesne)) throw new Error(`${s.id}: nesne yok: ${a.nesne}`);
+      if (a.t === "gorunur" && !nesneler.has(a.ad) && !kisiler.has(a.ad)) throw new Error(`${s.id}: yok: ${a.ad}`);
+      if (a.t === "diyalog") expect(KONUSMALAR[a.id], `${s.id}: ${a.id}`).toBeTruthy();
+    }
+  });
+  it("sahnelerin sabit süreli kısmı 15 saniyenin altında (yürüyüşler oyunda ölçülür)", () => {
+    for (const s of Object.values(SAHNELER)) expect(SahneOynatici.sure(s), s.id).toBeLessThan(15000);
+  });
+  it("olanı anlatan anlatıcı satırları sahneye dönüştü: konuşmalarda kalmadı", () => {
+    const anlatici = Object.values(KONUSMALAR).flat().filter((k) => k.kisi === "anlatici").map((k) => k.metin).join(" ");
+    for (const ifade of ["minibüsü seni", "Kapıyı yaşlı bir bilim insanı açtı", "kıvrıldı bile", "iskelesini kenara çekti", "Kucağına aldın", "direğe astı"]) expect(anlatici).not.toContain(ifade);
   });
 });
 

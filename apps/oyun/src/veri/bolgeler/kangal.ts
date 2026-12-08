@@ -60,7 +60,9 @@ export const KANGAL: Yerlesim = {
     { model: "survival_pack/Tent", konum: CADIR, boy: 2.6, aci: 0.8, engel: 1.9 },
     { model: "survival_pack/Bonfire_Fire", konum: [CADIR[0] + 5, CADIR[1] + 2], boy: 0.9, engel: 0.8 },
     { model: "nature_pack/WoodLog_Moss", konum: [CADIR[0] + 6.5, CADIR[1] + 0.5], boy: 0.5, aci: 1.2, engel: 0.6 },
-    { ad: "kuzu", model: "sra/koyun", konum: [-18, 40], boy: 0.55, aci: 2.2, engel: 0.4 },
+    /* köy minibüsü: yalnız ara sahnede görünür */
+    { ad: "minibus", model: "sra/minibus", konum: [27.5, 84], boy: 2.25, aci: Math.PI, gizli: true },
+    { ad: "kuzu", model: "sra/koyun", konum: [-18, 40], boy: 0.36, aci: 2.2, engel: 0.3 },
     { ad: "fener-diregi", model: "sra/fener-diregi", konum: [-63, -56], boy: 3.2, aci: 0.4, engel: 0.3 },
     { ad: "sandik-kapali", model: "rpg_items_pack/Chest_Closed", konum: [-80, -40], boy: 0.75, aci: 0.6, engel: 0.6 },
     { ad: "sandik-acik", model: "rpg_items_pack/Chest_Open", konum: [-80, -40], boy: 0.95, aci: 0.6, gizli: true },
