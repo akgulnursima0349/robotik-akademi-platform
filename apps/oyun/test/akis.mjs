@@ -59,7 +59,7 @@ try {
     };
     /** tıkla; düğme yavaş makinede "kararlı" sayılmazsa durumunu yazıp doğrudan tıklar (test bir canlandırmaya takılmasın) */
     const tikla = async (secici) => {
-      try { await p.click(secici, { timeout: 8000 }); }
+      try { await p.click(secici, { timeout: 3000 }); }
       catch {
         const d = await p.$eval(secici, (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} görünürlük=${s.visibility} saydamlık=${s.opacity} dönüşüm=${s.transform} üstte=${document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className}`; });
         const o = await p.evaluate(() => ({ hud: document.querySelector(".hud")?.className, bosta: window.__oyun.test.bosta, sahne: window.__oyun.test.sahne, diyalog: !!document.querySelector(".diyalog"), adim: window.__oyun.test.adim }));
@@ -92,7 +92,7 @@ try {
     };
     /** etkileşim düğmesi: önce fareyle/dokunarak; yazılım çiziminde (CI) 3D çizim tıklamayı bekletirse oyunun kendi kısayolu E ile */
     const etkilesimeBas = async () => {
-      try { await p.click(".etkilesim", { timeout: 6000 }); }
+      try { await p.click(".etkilesim", { timeout: 3000 }); }
       catch { console.log("    (not: etkileşim düğmesi tıklanamadı, E tuşuyla basılıyor)"); await p.keyboard.press("KeyE"); }
       await kare(1);
     };
