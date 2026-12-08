@@ -124,7 +124,9 @@ export class Oyun {
   private kisiler = new Map<string, Karakter>();
   private hoca: Karakter | null = null;
   /** konuşmada şu an konuşan: kamera yüzüne yaklaşır */
-  private konusan: { kisi: string; satir: number; yan: number; konum: THREE.Vector3 | null; dayanak: THREE.Vector3 | null } | null = null;
+  private konusan: { kisi: string; satir: number; yan: number; konum: THREE.Vector3 | null; dayanak: THREE.Vector3 | null; dayanakBakis?: boolean; aci: number; gecis: { p0: THREE.Vector3; b0: THREE.Vector3; t: number } | null } | null = null;
+  /** konuşmada karakterlerin yavaşça döndüğü yönler (anlık dönüş göze titreme gibi görünür) */
+  private donusler = new Map<THREE.Object3D, number>();
   /** konuşma kamerasının baktığı nokta (yumuşatılır: animasyonla oynayan baş kamerayı sarsmasın) */
   private bakis = new THREE.Vector3();
   private azHareket = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -619,8 +621,11 @@ export class Oyun {
     const onceki = this.konusan;
     /* anlatıcı satırında kamera son konuşanda kalır (oyun kamerasına sıçramaz) */
     if (!kim) return;
-    this.konusan = { kisi: s.kisi, satir: n, yan: 0, konum: null, dayanak: null };
-    if (!onceki) kim.goz?.getWorldPosition(this.bakis);
+    /* ilk satır: oyun kamerasından yumuşak geçiş; konuşan değişince kesme geçiş (çekim-karşı çekim); aynı kişi sürdürürse kamera yerinde kalır */
+    const ayni = onceki && onceki.kisi === s.kisi;
+    const kam = this.goruntu.kamera;
+    this.konusan = ayni ? { ...onceki, satir: n } : { kisi: s.kisi, satir: n, yan: 0, konum: null, dayanak: null, aci: kim.kok.rotation.y,
+      gecis: onceki || this.azHareket ? null : { p0: kam.position.clone(), b0: kam.position.clone().add(kam.getWorldDirection(new THREE.Vector3()).multiplyScalar(5)), t: 0 } };
     /* konuşmada Karabaş koşturmaz: olduğu yerde durur */
     o.kopek.hedef.copy(o.kopek.kok.position);
     kim.yuz?.konus(konusmaSuresi(s.metin));
@@ -629,12 +634,14 @@ export class Oyun {
     /* konuşan ve kahraman birbirine döner */
     if (s.kisi !== "kahraman" && s.kisi !== "karabas") {
       const p = o.oyuncu.kok.position, q = kim.kok.position;
-      kim.kok.rotation.y = Math.atan2(p.x - q.x, p.z - q.z);
-      o.aci = Math.atan2(q.x - p.x, q.z - p.z); o.oyuncu.kok.rotation.y = o.aci;
-    }
+      this.donusler.set(kim.kok, Math.atan2(p.x - q.x, p.z - q.z));
+      o.aci = Math.atan2(q.x - p.x, q.z - p.z);
+      if (!ayni) this.konusan.aci = Math.atan2(p.x - q.x, p.z - q.z);
+    } else if (!ayni) this.konusan.aci = s.kisi === "kahraman" ? o.aci : kim.kok.rotation.y;
   }
   private konusmaBitti() {
     this.konusan = null;
+    this.donusler.clear();
     const o = this.o; if (!o) return;
     for (const k of [o.oyuncu, this.hoca, ...this.kisiler.values()]) { k?.yuz?.sus(); k?.yuz?.ifade(null); }
     /* oyun kamerası kameranın şu anki yerinden devam eder: konuşma bitince sıçrama olmaz */
@@ -645,8 +652,12 @@ export class Oyun {
   private konusmaKamerasi(dt: number): boolean {
     const k = this.konusan; if (!k || !this.o) return false;
     const kim = this.konusanKim(k.kisi); if (!kim?.goz) return false;
+    /* konuşan yavaşça döner; kamera dönüşün sonundaki yöne göre kurulur, dönüşü kovalamaz */
+    for (const [obj, a] of this.donusler) obj.rotation.y = lerpAci(obj.rotation.y, a, 1 - Math.exp(-dt * 8));
     const goz = kim.goz.getWorldPosition(new THREE.Vector3());
-    const ileri = new THREE.Vector3(Math.sin(kim.kok.rotation.y), 0, Math.cos(kim.kok.rotation.y));
+    const ileri = new THREE.Vector3(Math.sin(k.aci), 0, Math.cos(k.aci));
+    /* bakış gözün biraz altına: baş görüntünün üst üçte birinde kalır, konuşma kutusu yüzü örtmez */
+    const bak = goz.clone().add(new THREE.Vector3(0, k.kisi === "karabas" ? -0.05 : -0.32, 0));
     const yan = new THREE.Vector3(ileri.z, 0, -ileri.x);
     /* omuz üstünden: konuşanın önünde ve yanında; karşısındaki kahraman görüntüyü kapatmasın */
     const kopek = k.kisi === "karabas";
@@ -662,10 +673,20 @@ export class Oyun {
       k.konum = aday(k.yan); k.konum.y = Math.max(k.konum.y, this.aktif.yukseklik(k.konum.x, k.konum.z) + 0.4);
       k.dayanak = p0.clone();
     }
-    const hedef = k.konum;
-    const kam = this.goruntu.kamera, yumusak = 1 - Math.exp(-dt * 4);
-    if (this.azHareket) { kam.position.copy(hedef); this.bakis.copy(goz); }
-    else { kam.position.lerp(hedef, yumusak); this.bakis.lerp(goz, 1 - Math.exp(-dt * 6)); }
+    const hedef = k.konum, kam = this.goruntu.kamera;
+    if (k.gecis && k.gecis.t < 1) {
+      /* oyun kamerasından ilk çekime: 0,8 sn, hızı sıfırdan başlayıp sıfırda biten geçiş */
+      k.gecis.t = Math.min(1, k.gecis.t + dt / 0.8);
+      const x = k.gecis.t, e = x * x * (3 - 2 * x);
+      kam.position.lerpVectors(k.gecis.p0, hedef, e);
+      this.bakis.lerpVectors(k.gecis.b0, bak, e);
+    } else {
+      /* çekim sabit: kamera yerinde durur, yalnız bakış konuşanın başını yumuşakça izler */
+      kam.position.copy(hedef);
+      if (k.gecis === null && !k.dayanakBakis) { this.bakis.copy(bak); }
+      this.bakis.lerp(bak, 1 - Math.exp(-dt * 3));
+    }
+    k.dayanakBakis = true;
     kam.lookAt(this.bakis);
     return true;
   }
@@ -822,7 +843,7 @@ export class Oyun {
       this.sesler(dt, yer, this.mesgul ? 0 : yurunen, kos);
       oyuncu.kok.position.copy(yer);
       if (hiz > 0) o.aci = lerpAci(o.aci, Math.atan2(yon.x, yon.z), 1 - Math.exp(-dt * 12));
-      oyuncu.kok.rotation.y = o.aci;
+      oyuncu.kok.rotation.y = this.konusan ? lerpAci(oyuncu.kok.rotation.y, o.aci, 1 - Math.exp(-dt * 8)) : o.aci;
       /* Karabaş: ilk adımda nehir kıyısında bekler; oyuncu ondan uzaklaşırsa havlayıp peşinden koşar. Sonra yanında yürür. */
       const p = oyuncu.kok.position;
       if (adim?.bitis.tur === "yaklas" && adim.bitis.hedef === "karabas") {
@@ -1336,6 +1357,8 @@ export class Oyun {
       git: (x: number, z: number, kopekle = true) => { if (o) { o.oyuncu.kok.position.set(x, this.aktif.yukseklik(x, z), z); if (kopekle) o.kopek.kok.position.set(x + 1, this.aktif.yukseklik(x + 1, z), z); } },
       /** kameranın yatay açısı (test: W tuşunun yönünü belirlemek için) */
       kamera: (yaw: number) => { this.kontrol.yaw = yaw; },
+      /** kameranın yeri ve baktığı yön (titreme ölçümü) */
+      kameraPoz: () => { const k = this.goruntu.kamera, d = k.getWorldDirection(new THREE.Vector3()); return { x: k.position.x, y: k.position.y, z: k.position.z, dx: d.x, dy: d.y, dz: d.z }; },
       yerler: Object.fromEntries(this.aktif.etkilesimler.map((e) => [e.ad, { x: e.konum.x, z: e.konum.z }])),
       /** bölgenin girişleri ve adlı yerleri (test: haritadan bağımsız konumlar) */
       girisler: Object.fromEntries(Object.entries(this.aktif.girisler).map(([ad, g]) => [ad, { x: g.konum.x, z: g.konum.z, bakis: g.bakis }])),
