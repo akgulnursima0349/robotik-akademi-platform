@@ -61,6 +61,8 @@ export interface Yerlesim {
   kopru?: { bas: XZ; son: XZ; genislik?: number } | { osm: string; kemer: number; genislik?: number };
   /** OSM'deki demiryolunu çiz */
   demiryolu?: boolean;
+  /** elle çizilen dar raylar (maden dekovili): noktalar */
+  raylar?: XZ[][];
   /** şehir dokusu: OpenStreetMap'teki bina izleri basit yapılar olarak yükselir (görev yerlerinin çevresi boş kalır) */
   /** büyük yapıların tabanını kaplayan ek çarpışma daireleri */
   engeller?: { konum: XZ; r: number }[];

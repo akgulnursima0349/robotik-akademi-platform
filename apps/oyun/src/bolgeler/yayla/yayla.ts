@@ -7,7 +7,7 @@ import { zeminRengi } from "../../dunya/boya";
 import { desenDokusu, kanvas, tasDokusu } from "../../cekirdek/dokular";
 import type { Bolge, BolgeHaritasi, Engel, Etkilesim, Giris } from "../../bolge/bolge";
 import { cogalt, hamBoy, type Yer } from "../../varlik/varliklar";
-import { YAYLA_PISTI, calistir, type Durum } from "../../lab/cizgi";
+import { YAYLA_PISTI, LABIRENT_PISTI, calistir, type Durum } from "../../lab/cizgi";
 import { mbot, type MbotModeli } from "@sra/sahne/mbot";
 
 /** benzetimin santimetresi yaylada kaç metre (mBot 17 cm → ~4 m) */
@@ -20,6 +20,11 @@ const IZ_BASI = new THREE.Vector3(5, 0, 50);
 export function cmDunya(x: number, y: number): THREE.Vector3 { return new THREE.Vector3(IZ_BASI.x - x * OLCEK, 0, IZ_BASI.z + y * OLCEK); }
 /** benzetim açısı → mBot modelinin y dönüşü (model +X'e bakar) */
 export function aciDunya(a: number): number { const dx = -Math.cos(a), dz = Math.sin(a); return Math.atan2(-dz, dx); }
+
+/** kar labirenti: masa pistinin dünyadaki ölçekli kopyası (pistin +x'i doğuya, +y'si kuzeye) */
+export const LABIRENT = { bas: [-30, 30] as [number, number], olcek: 0.12 };
+export const labirentDunya = (x: number, y: number) => new THREE.Vector3(LABIRENT.bas[0] + x * LABIRENT.olcek, 0, LABIRENT.bas[1] - y * LABIRENT.olcek);
+const LABIRENT_SON = labirentDunya(...(LABIRENT_PISTI.yol[LABIRENT_PISTI.yol.length - 1] as [number, number]));
 
 const IZ: THREE.Vector3[] = YAYLA_PISTI.yol.map(([x, y]) => cmDunya(x, y));
 const SON = IZ[IZ.length - 1];
@@ -47,7 +52,7 @@ export function yaylaYukseklik(x: number, z: number): number {
   const k = `${Math.round(x * 2)},${Math.round(z * 2)}`;
   let d = yukseklikOnbellek.get(k);
   if (d === undefined) { d = izeUzaklik(x, z); yukseklikOnbellek.set(k, d); }
-  const yakin = Math.min(d / 7, Math.hypot(x - ISTASYON.x, z - ISTASYON.z) / 12, Math.hypot(x - MADEN.x, z - MADEN.z) / 14, Math.hypot(x, z + 2) / 10, 1);
+  const yakin = Math.min(d / 7, Math.hypot(x - ISTASYON.x, z - ISTASYON.z) / 12, Math.hypot(x - MADEN.x, z - MADEN.z) / 14, Math.hypot(x, z + 2) / 10, Math.max(0, Math.hypot(x + 21, z - 28) - 6) / 10, 1);
   return h * (0.15 + 0.85 * yakin);
 }
 
@@ -81,12 +86,16 @@ export class Yayla implements Bolge {
   readonly giris = new THREE.Vector3(0, 0, 2);
   readonly girisler: Record<string, Giris> = {
     kapi: { konum: new THREE.Vector3(0, 0, 2), bakis: 0 },
-    istasyon: { konum: new THREE.Vector3(ISTASYON.x + 1, 0, ISTASYON.z - 6), bakis: 0 }
+    istasyon: { konum: new THREE.Vector3(ISTASYON.x + 1, 0, ISTASYON.z - 6), bakis: 0 },
+    labirent: { konum: new THREE.Vector3(LABIRENT_SON.x + 4.6, 0, LABIRENT_SON.z + 1.9), bakis: -1.9 },
+    maden: { konum: MADEN.clone().addScaledVector(SON_YON, -9), bakis: Math.atan2(SON_YON.x, SON_YON.z) }
   };
   yer(ad: string): THREE.Vector3 | null {
     if (ad === "istasyon") return new THREE.Vector3(ISTASYON.x + 1, 0, ISTASYON.z - 3.4);
     if (ad === "maden") return MADEN.clone();
     if (ad === "geri") return new THREE.Vector3(0, 0, -3);
+    if (ad === "labirent-masa") return new THREE.Vector3(LABIRENT_SON.x + 5.5, 0, LABIRENT_SON.z + 6.2);
+    if (ad === "labirent") return new THREE.Vector3(LABIRENT_SON.x + 2.6, 0, LABIRENT_SON.z + 0.4);
     return null;
   }
   readonly harita: BolgeHaritasi = {
@@ -101,6 +110,7 @@ export class Yayla implements Bolge {
     yerler: () => [
       { ad: "geri", etiket: "Divriği kapısı", konum: new THREE.Vector3(0, 0, -4), renk: "#c9a77c" },
       { ad: "istasyon", etiket: "Maden istasyonu", konum: ISTASYON, renk: "#ff8a3a" },
+      { ad: "labirent", etiket: "Kar labirenti", konum: LABIRENT_SON, renk: "#6aa0d8" },
       { ad: "maden", etiket: "Demir madeni", konum: MADEN, renk: "#7b3a26" }
     ]
   };
@@ -126,7 +136,7 @@ export class Yayla implements Bolge {
     Object.assign(this.gunes.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 140 });
     this.gunes.shadow.bias = -0.0004;
     s.add(this.gunes, this.gunes.target);
-    this.araziKur(); this.izKur(); this.dereKur(); this.kapiKur(); this.istasyonKur(); this.madenKur(); this.karKur();
+    this.araziKur(); this.izKur(); this.dereKur(); this.kapiKur(); this.istasyonKur(); this.madenKur(); this.labirentKur(); this.karKur();
     this.mbotBasaKoy();
   }
 
@@ -291,6 +301,64 @@ export class Yayla implements Bolge {
     for (let i = -4; i <= 4; i++) { const p = M.clone().addScaledVector(yan, i * 2.2).addScaledVector(ileri, 4 + Math.abs(i) * 0.6); this.engeller.push({ x: p.x, z: p.z, r: 2 }); }
   }
 
+  /** kar labirenti: koridorun iki yanında kar setleri, başta depo, sonda Selim Hoca'nın masası */
+  readonly labirentSon = LABIRENT_SON;
+  private labirentKur() {
+    const P = LABIRENT_PISTI, k = LABIRENT.olcek, yari = (P.koridor! / 2) * k, kalin = 0.9;
+    const kar = new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.95, flatShading: true });
+    const kenar = new THREE.MeshStandardMaterial({ color: 0xd9e4ee, roughness: 0.95, flatShading: true });
+    const g = new THREE.Group();
+    const noktalar = P.yol.map(([x, y]) => labirentDunya(x, y));
+    const yon = (i: number) => noktalar[i].clone().sub(noktalar[i - 1]).normalize();
+    /** köşedeki dönüş: dış yan (+1 sağ, -1 sol); uçlarda 0 */
+    const disYan = (j: number) => { if (j <= 0 || j >= noktalar.length - 1) return 0; const d1 = yon(j), d2 = yon(j + 1); return -Math.sign(d1.x * d2.z - d1.z * d2.x); };
+    for (let i = 1; i < noktalar.length; i++) {
+      const a = noktalar[i - 1], b = noktalar[i], ileri = yon(i), L = a.distanceTo(b);
+      const yan = new THREE.Vector3(-ileri.z, 0, ileri.x);
+      for (const s of [-1, 1]) {
+        /* köşenin dış yanındaki set köşeyi kapatacak kadar uzar, iç yanındaki bir sonraki koridora girmeden biter */
+        const uc = (j: number) => { const d = disYan(j); return d === 0 ? 0 : d === s ? yari + kalin : -yari; };
+        const e0 = uc(i - 1), e1 = uc(i), uzun = L + e0 + e1;
+        const orta = a.clone().add(b).multiplyScalar(0.5).addScaledVector(ileri, (e1 - e0) / 2).addScaledVector(yan, s * (yari + kalin / 2));
+        const set = new THREE.Mesh(new THREE.BoxGeometry(kalin, 1.5, uzun, 1, 1, 4), i % 2 ? kar : kenar);
+        set.position.set(orta.x, yaylaYukseklik(orta.x, orta.z) + 0.6, orta.z);
+        set.rotation.y = Math.atan2(ileri.x, ileri.z);
+        g.add(set);
+        for (let t = -uzun / 2; t <= uzun / 2; t += 0.9) { const q = orta.clone().addScaledVector(ileri, t); this.engeller.push({ x: q.x, z: q.z, r: kalin * 0.55 }); }
+      }
+    }
+    /* koridorun içine düşen set parçalarını engelden çıkar: koridorda yürünebilsin */
+    for (let i = this.engeller.length - 1; i >= 0; i--) {
+      const e = this.engeller[i];
+      let ic = false;
+      for (let j = 1; j < noktalar.length && !ic; j++) {
+        const a = noktalar[j - 1], b = noktalar[j], dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+        const t = Math.max(0, Math.min(1, ((e.x - a.x) * dx + (e.z - a.z) * dz) / L2));
+        if (Math.hypot(a.x + dx * t - e.x, a.z + dz * t - e.z) < yari) ic = true;
+      }
+      if (ic && e.r === kalin * 0.55) this.engeller.splice(i, 1);
+    }
+    /* başta depo kulübesi */
+    const bas = noktalar[0], tahta = new THREE.MeshStandardMaterial({ map: tahtaDokusu("#6a4a30"), roughness: 0.9 });
+    const depo = new THREE.Group();
+    const govde = new THREE.Mesh(new THREE.BoxGeometry(3, 2.4, 3), tahta); govde.position.y = 1.2; depo.add(govde);
+    const cati = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.3, 3.4), kar); cati.position.y = 2.55; depo.add(cati);
+    const kapi = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x2a1a10 })); kapi.position.set(1.52, 0.9, 0); depo.add(kapi);
+    depo.position.set(bas.x - 2.4, yaylaYukseklik(bas.x - 2.4, bas.z), bas.z);
+    g.add(depo);
+    this.engeller.push({ x: bas.x - 2.4, z: bas.z, r: 1.9 });
+    /* sonda Selim Hoca'nın masası */
+    const masa = new THREE.Group();
+    const ust = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, 0.9), tahta); ust.position.y = 0.78; masa.add(ust);
+    for (const [x, z] of [[-0.7, -0.38], [0.7, -0.38], [-0.7, 0.38], [0.7, 0.38]]) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.08), tahta); a.position.set(x, 0.39, z); masa.add(a); }
+    const m = this.yer("labirent-masa")!;
+    masa.position.set(m.x, yaylaYukseklik(m.x, m.z), m.z); masa.rotation.y = 0.4;
+    g.add(masa);
+    this.engeller.push({ x: m.x, z: m.z, r: 0.9 });
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = o.receiveShadow = true; } });
+    this.sahne.add(g);
+    this.etkilesimler.push({ ad: "labirent-masa", konum: m, yaricap: 3 }, { ad: "labirent", konum: this.yer("labirent")!, yaricap: 4 }, { ad: "maden", konum: MADEN.clone().addScaledVector(SON_YON, -6), yaricap: 5 });
+  }
   private karKur() {
     const n = 2600, p = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * 70; p[i * 3 + 1] = Math.random() * 26; p[i * 3 + 2] = (Math.random() - 0.5) * 70; }
@@ -304,7 +372,7 @@ export class Yayla implements Bolge {
   /** çamlar ve kayalar (asenkron) */
   async doldur() {
     let tohum = 11; const rnd = () => ((tohum = (tohum * 16807) % 2147483647) / 2147483647);
-    const bos = (x: number, z: number) => izeUzaklik(x, z) > 5 && Math.hypot(x - ISTASYON.x, z - ISTASYON.z) > 11 && Math.hypot(x - MADEN.x, z - MADEN.z) > 15 && Math.hypot(x, z) > 9 && Math.abs(z - 20 - Math.sin(x * 0.07) * 3) > 3.5;
+    const bos = (x: number, z: number) => izeUzaklik(x, z) > 5 && Math.hypot(x - ISTASYON.x, z - ISTASYON.z) > 11 && Math.hypot(x - MADEN.x, z - MADEN.z) > 15 && Math.hypot(x, z) > 9 && Math.hypot(x + 21, z - 28) > 14 && Math.abs(z - 20 - Math.sin(x * 0.07) * 3) > 3.5;
     const yerlestir = async (yollar: string[], adet: number, boy: [number, number], engelR: number, alan = { x0: S.x0 - 30, x1: S.x1 + 30, z0: S.z0 - 25, z1: S.z1 + 25 }) => {
       const gruplar = yollar.map(() => [] as Yer[]);
       adet = Math.round(adet * this.yogunluk);

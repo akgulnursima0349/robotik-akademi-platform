@@ -10,12 +10,14 @@ interface Ad { tur: string; sinif?: string; sabit?: boolean; dizi?: boolean }
 export function denetle(p: Program): { mesaj: string; satir: number }[] {
   const uyarilar: { mesaj: string; satir: number }[] = [];
   const sabitler = new Set(Object.keys(SABITLER));
-  const siniflar: Record<string, { metotlar: Record<string, [number, number]> }> = {};
+  const siniflar: Record<string, { metotlar: Record<string, [number, number]>; uyeler?: Record<string, string> }> = {};
+  const kuresel = new Map<string, string>();
   for (const b of p.kitapliklar) {
     const k = KITAPLIKLAR[BASLIK_ESLERI[b] ?? ""];
     if (!k) continue;
     Object.keys(k.sabitler).forEach((s) => sabitler.add(s));
     Object.assign(siniflar, k.siniflar);
+    for (const [ad, sinif] of Object.entries(k.kuresel ?? {})) kuresel.set(ad, sinif);
   }
   for (const zorunlu of ["setup", "loop"]) {
     const f = p.fonksiyonlar.get(zorunlu);
@@ -28,6 +30,13 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
   }
 
   const genel = new Map<string, Ad & { satir: number }>();
+  for (const [ad, sinif] of kuresel) genel.set(ad, { tur: sinif, sinif, sabit: true, satir: 0 });
+  /** ifadenin sınıfı (nesne ya da nesnenin üyesi); bilinmiyorsa undefined */
+  const sinifi = (e: Ifade): string | undefined => {
+    if (e.t === "ad") return bul(e.ad, e.satir)?.sinif;
+    if (e.t === "uye") { const s = sinifi(e.nesne); const u = s ? siniflar[s]?.uyeler?.[e.ad] : undefined; return u && u !== "int" ? u : undefined; }
+    return undefined;
+  };
   const kapsamlar: Map<string, Ad>[] = [];
   const bul = (ad: string, satir: number): Ad | undefined => {
     for (let i = kapsamlar.length - 1; i >= 0; i--) { const x = kapsamlar[i].get(ad); if (x) return x; }
@@ -58,7 +67,14 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
       case "kosul": ifade(e.kosul); ifade(e.evet); ifade(e.hayir); return;
       case "indeks": ifade(e.dizi); ifade(e.indeks); return;
       case "donustur": case "boyut": if (!(e.t === "boyut" && e.ifade.t === "metin")) ifade(e.ifade); return;
-      case "uye": throw new DerlemeHatasi(`${e.ad} bir metot gibi çağrılmalı: .${e.ad}()`, e.satir);
+      case "uye": {
+        ifade(e.nesne);
+        const s = sinifi(e.nesne);
+        if (s && siniflar[s]?.uyeler?.[e.ad]) return;
+        if (s && siniflar[s]?.metotlar[e.ad]) throw new DerlemeHatasi(`${e.ad} bir metot gibi çağrılmalı: .${e.ad}()`, e.satir);
+        if (s) { const o = oner(e.ad, Object.keys(siniflar[s]?.uyeler ?? {})); throw new DerlemeHatasi(`${s} içinde ${e.ad} yok.${o ? ` "${o}" mı demek istedin?` : ""}`, e.satir); }
+        throw new DerlemeHatasi(`${e.ad} bir metot gibi çağrılmalı: .${e.ad}()`, e.satir);
+      }
       case "cagri": {
         e.argumanlar.forEach(ifade);
         const f = p.fonksiyonlar.get(e.ad);
@@ -78,7 +94,7 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
           say(`Serial.${e.ad}()`, e.argumanlar.length, m, e.satir); return;
         }
         ifade(nesne);
-        const a = nesne.t === "ad" ? bul(nesne.ad, e.satir) : undefined;
+        const a = nesne.t === "ad" ? bul(nesne.ad, e.satir) : nesne.t === "uye" ? { tur: "", sinif: sinifi(nesne) } : undefined;
         if (a?.sinif) {
           const m = siniflar[a.sinif]?.metotlar[e.ad];
           if (!m) { const o = oner(e.ad, Object.keys(siniflar[a.sinif]?.metotlar ?? {})); throw new DerlemeHatasi(`${a.sinif} nesnesinde ${e.ad}() yok.${o ? ` "${o}" mı demek istedin?` : ""}`, e.satir); }

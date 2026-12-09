@@ -7,6 +7,8 @@ import { KIZILIRMAK } from "./kizilirmak";
 import { SIVAS_GAR } from "./sivas-gar";
 import { DEGIRMEN_BOLGESI } from "./degirmen";
 import { SIVAS_MERKEZ } from "./sivas-merkez";
+import { MADEN } from "./maden";
+import { DIVRIGI_BOLGESI } from "./divrigi";
 
 export const VERI_BOLGELERI: Record<string, { yerlesim: Yerlesim; yukleniyor: string }> = {
   kangal: { yerlesim: KANGAL, yukleniyor: "Kangal'a gidiliyor…" },
@@ -15,7 +17,9 @@ export const VERI_BOLGELERI: Record<string, { yerlesim: Yerlesim; yukleniyor: st
   hafik: { yerlesim: HAFIK, yukleniyor: "Hafik Gölü'ne gidiliyor…" },
   "sivas-gar": { yerlesim: SIVAS_GAR, yukleniyor: "Sivas Garı'na gidiliyor…" },
   degirmen: { yerlesim: DEGIRMEN_BOLGESI, yukleniyor: "Değirmene gidiliyor…" },
-  "sivas-merkez": { yerlesim: SIVAS_MERKEZ, yukleniyor: "Sivas merkezine gidiliyor…" }
+  "sivas-merkez": { yerlesim: SIVAS_MERKEZ, yukleniyor: "Sivas merkezine gidiliyor…" },
+  maden: { yerlesim: MADEN, yukleniyor: "Demir madenine iniliyor…" },
+  divrigi: { yerlesim: DIVRIGI_BOLGESI, yukleniyor: "Divriği'ye gidiliyor…" }
 };
 /** oyunun başladığı ve açılış menüsünün arkasında görünen bölge */
 export const BASLANGIC_BOLGESI = "kangal";

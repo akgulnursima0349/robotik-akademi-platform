@@ -45,7 +45,7 @@ export function kayitGecerli(k: unknown): k is Kayit {
   const x = k as Kayit;
   return !!x && typeof x === "object" && x.surum === KAYIT_SURUMU && (x.kahraman === "kiz" || x.kahraman === "erkek")
     && !!x.gorev && typeof x.gorev.gorev === "string" && typeof x.gorev.adim === "string" && Array.isArray(x.gorev.biten)
-    && ["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla"].includes(x.bolge) && Array.isArray(x.konum) && !!x.envanter && Array.isArray(x.envanter.takili);
+    && ["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla", "maden", "divrigi", "gokpinar", "kaplica", "sarkisla", "turnuva"].includes(x.bolge) && Array.isArray(x.konum) && !!x.envanter && Array.isArray(x.envanter.takili);
 }
 
 export class KayitDefteri {

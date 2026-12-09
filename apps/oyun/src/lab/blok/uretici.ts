@@ -82,6 +82,12 @@ const mbotMotorlari = (g: ArduinoUretici) => {
     "}"
   ].join("\n"));
 };
+const lcdKur = (g: ArduinoUretici) => {
+  g.ekler.add("Wire.h"); g.ekler.add("LiquidCrystal_I2C.h");
+  g.tanimlar.set("lcd", "LiquidCrystal_I2C lcd(0x27, 16, 2);");
+  g.kurulum.set("lcd", "lcd.init();");
+  g.kurulum.set("lcd_isik", "lcd.backlight();");
+};
 const guc = (b: Blockly.Block, g: ArduinoUretici) => `${g.sayi(b, "GUC", O.CARPMA, "50")} / 100.0 * 255`;
 
 const KURALLAR: Record<string, Kural> = {
@@ -116,6 +122,33 @@ const KURALLAR: Record<string, Kural> = {
     g.kurulum.set(ad, `${ad}.attach(${pin});`);
     return `${ad}.write(${g.sayi(b, "ACI", O.YOK, "90")});\n`;
   },
+  ard_mesafe: (b, g) => {
+    const trig = alan(b, "TRIG"), echo = alan(b, "ECHO");
+    g.kurulum.set(`trig_${trig}`, `pinMode(${trig}, OUTPUT);`);
+    g.kurulum.set(`echo_${echo}`, `pinMode(${echo}, INPUT);`);
+    g.yardimcilar.set("mesafeOlc", [
+      "// HC-SR04: Trig'e 10 mikrosaniyelik darbe, Echo'nun HIGH kaldığı süre (ses gidip geldi)",
+      "long mesafeOlc(int trig, int echo) {",
+      "  digitalWrite(trig, LOW);",
+      "  delayMicroseconds(2);",
+      "  digitalWrite(trig, HIGH);",
+      "  delayMicroseconds(10);",
+      "  digitalWrite(trig, LOW);",
+      "  long sure = pulseIn(echo, HIGH, 30000);",
+      "  return sure * 0.034 / 2;  // ses 0,034 cm/mikrosaniye; yol gidiş dönüş",
+      "}"
+    ].join("\n"));
+    return [`mesafeOlc(${trig}, ${echo})`, O.SONEK];
+  },
+  ard_lcd_yaz: (b, g) => {
+    lcdKur(g);
+    /* bloklardaki değişkenler ondalıklı (float): LCD'de "3.00" yerine "3" görünsün diye sayılar tam sayıya çevrilir */
+    const girdi = b.getInputTargetBlock("DEGER");
+    const metin = !girdi || girdi.type === "text";
+    const deger = metin ? g.valueToCode(b, "DEGER", O.YOK) || '""' : `(long)(${g.valueToCode(b, "DEGER", O.YOK) || "0"})`;
+    return `lcd.setCursor(${Math.max(0, Math.min(15, Math.trunc(Number(b.getFieldValue("SUTUN")) || 0)))}, ${alan(b, "SATIR")});\nlcd.print(${deger});\n`;
+  },
+  ard_lcd_temizle: (_b, g) => { lcdKur(g); return "lcd.clear();\n"; },
   ard_map: (b, g) => [`map(${["DEGER", "G1", "G2", "C1", "C2"].map((x) => g.sayi(b, x, O.YOK)).join(", ")})`, O.SONEK],
   mbot_hareket: (b, g) => { mbotMotorlari(g); return `hareket(${alan(b, "YON")}, ${guc(b, g)});\n`; },
   mbot_hareket_sure: (b, g) => { mbotMotorlari(g); return `hareket(${alan(b, "YON")}, ${guc(b, g)});\ndelay(${g.sayi(b, "SURE", O.CARPMA, "1")} * 1000);\nhareket(1, 0);\n`; },

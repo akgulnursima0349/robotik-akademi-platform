@@ -288,7 +288,7 @@ describe("küçük sınav", () => {
 
 describe("yan görevler", () => {
   it("her yeni bölgede bir yan görev; açılış adımı, yerleri, konuşmaları ve kartı tanımlı", () => {
-    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["egri-kopru", "hafik", "kangal", "sivas-gar", "sivas-merkez"]);
+    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["divrigi", "egri-kopru", "hafik", "kangal", "maden", "sivas-gar", "sivas-merkez"]);
     const adimlar = GOREVLER.flatMap((g) => g.adimlar.map((a) => a.id));
     for (const g of YAN_GOREVLER) {
       expect(adimlar).toContain(g.acilis);
@@ -306,7 +306,7 @@ describe("yan görevler", () => {
   });
   it("dört bölgenin kartları: Kangal, Eğri Köprü, Hafik yan görevden; ana hikâyede de kart var", () => {
     const yan = YAN_GOREVLER.flatMap((g) => g.oduller).filter((d) => d.tur === "kart").map((d) => d.id);
-    expect(yan.sort()).toEqual(["cifte-minareli", "demiryolu", "egri-kopru", "hafik-golu", "koy-evleri"]);
+    expect(yan.sort()).toEqual(["cevher-yolu", "cifte-minareli", "demiryolu", "egri-kopru", "hafik-golu", "koy-evleri", "tac-kapi-golgesi"]);
   });
 });
 
@@ -340,7 +340,7 @@ describe("hikâye verisi ve eski kayıtlar", () => {
   });
   it("hikâyenin sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → Sivas Garı → değirmen → Sivas merkez → (Divriği treniyle) yayla", () => {
     const bolgeler = adimlar.map((a) => a.bolge).filter((b, i, l) => b !== l[i - 1]);
-    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla"]);
+    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla", "maden", "divrigi"]);
   });
   it("eski kayıt (ormanda kalmış): araya eklenen adımlar bitmiş sayılır, ödülleri verilir; oyuncu kaldığı adımda kalır", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kizilirmak", adim: "orman", biten: ["karabas", "sandik", "cadir"], bitti: false });
@@ -367,9 +367,16 @@ describe("hikâye verisi ve eski kayıtlar", () => {
     expect(yeni.eksikleriTamamla()).toEqual([]);
     expect(yeni.durum.biten).toEqual([]);
   });
-  it("oyun bitmiş eski kayıt: bütün adımlar bitmiş sayılır", () => {
+  it("oyun bitmiş eski kayıt (yaylada bitmişti): hikâye uzadığı için 5. bölümün başından sürer, öncekiler bitmiş sayılır", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kar-yolu", adim: "surus", biten: ["karabas"], bitti: true });
     m.eksikleriTamamla();
-    expect(m.durum.biten).toHaveLength(adimlar.length);
+    expect(m.durum.bitti).toBe(false);
+    expect(m.durum.adim).toBe("maden-yol");
+    expect(m.durum.biten).toHaveLength(adimlar.findIndex((a) => a.id === "maden-yol"));
+  });
+  it("hikâyenin gerçek sonu: son adım bitmiş kayıt bitmiş kalır", () => {
+    const son = adimlar[adimlar.length - 1];
+    const m = new GorevMotoru(GOREVLER, { gorev: "divrigi", adim: son.id, biten: [], bitti: true });
+    expect(m.durum.bitti).toBe(true);
   });
 });

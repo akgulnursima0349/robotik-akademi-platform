@@ -1,9 +1,9 @@
 /* Sanal Arduino Uno: yorumlayıcının pin komutlarını devreye uygular, girişleri devreden okur.
    DHT11 kitaplığı, sensör doğru bağlıysa ortamdan okur; değilse Adafruit kitaplığı gibi "nan" döner. */
 import type { Kart } from "../arduino/yorumlayici";
-import type { Deger, KitaplikNesnesi } from "../arduino/deger";
+import { yaziya, type Deger, type KitaplikNesnesi } from "../arduino/deger";
 import { devreCoz, type Devre, type DevreSonucu, type PinSurusu } from "./devre";
-import type { Ortam } from "./parcalar";
+import { engelUzakligi, type Ortam } from "./parcalar";
 import { pinAdi, type PinAdi } from "./tahta";
 
 export interface SeriSatir { t: number; metin: string }
@@ -56,7 +56,7 @@ export class SanalKart implements Kart {
   /** program yeniden başlarken: pinler girişe döner, yanık LED'ler kalır */
   sifirla() {
     this.surus.clear(); this.seri = ""; this.programBaud = 0; this.uyarilar.length = 0; this.ses = null;
-    this.havaUyarisi.clear(); this.kisaUyarisi = false; this.servoHedef.clear(); this.bozul();
+    this.havaUyarisi.clear(); this.kisaUyarisi = false; this.servoHedef.clear(); this.tetikler.clear(); this.lcd = null; this.irPin = null; this.irKuyruk.length = 0; this.bozul();
   }
 
   /* ---------- Kart arayüzü ---------- */
@@ -68,6 +68,10 @@ export class SanalKart implements Kart {
   }
   digitalWrite(pin: number, deger: number) {
     const ad = pinAdi(pin), s = this.surus.get(ad);
+    /* mesafe sensörünün Trig'ine verilen darbe: yükselen kenar ve en az 8 µs sonra düşen kenar */
+    const onceki = s?.mod === "cikis" && s.v > 2.5;
+    if (!onceki && deger) this.tetikler.set(pin, { yukselis: this.zaman(), darbe: null });
+    else if (onceki && !deger) { const t = this.tetikler.get(pin); if (t && t.darbe === null) t.darbe = this.zaman() - t.yukselis >= 8 ? this.zaman() : -1; }
     /* pinMode(OUTPUT) yazılmadan digitalWrite(HIGH): gerçek kartta iç pull-up açılır, LED çok sönük yanar */
     if (!s || s.mod !== "cikis") this.surus.set(ad, deger ? { mod: "pullup" } : { mod: "giris" });
     else this.surus.set(ad, { mod: "cikis", v: deger ? 5 : 0 });
@@ -115,6 +119,129 @@ export class SanalKart implements Kart {
     const var_ = this.devre.parcalar.some((p) => p.tur === "buzzer" && b.bacaklar.get(p.id)?.[0] === pin && b.bacaklar.get(p.id)?.[1] === "pin:GND");
     return var_ ? { frekans: this.ses.frekans } : null;
   }
+  /* ---------- HC-SR04 mesafe sensörü ---------- */
+  /** dijital pinlere verilen son darbe: yükseliş ve düşüş anı (µs); darbe çok kısaysa -1 */
+  private tetikler = new Map<number, { yukselis: number; darbe: number | null }>();
+  /** Echo bacağı bu pine bağlı, doğru beslenen mesafe sensörü ve onun Trig'inin bağlı olduğu pin */
+  private mesafeSensoru(pin: number): { trig: number | null; uzaklik: number } | null {
+    const d = this.durum, b = d.baglantilar, echo = b.dugum(`pin:${pinAdi(pin)}`);
+    for (const x of this.devre.parcalar) {
+      if (x.tur !== "hcsr04") continue;
+      const n = b.bacaklar.get(x.id);
+      if (!n || n[2] !== echo) continue;
+      if (n[3] !== "pin:GND" || (d.cozum.v.get(n[0]!) ?? 0) < 4) return null;
+      let trig: number | null = null;
+      for (let p = 0; p <= 19; p++) if (n[1] && b.dugum(`pin:${pinAdi(p)}`) === n[1]) { trig = p; break; }
+      return { trig, uzaklik: engelUzakligi(x.ayar) };
+    }
+    return null;
+  }
+  pulseIn(pin: number, deger: number, zamanAsimiUs: number): number {
+    const m = this.mesafeSensoru(pin);
+    if (!m) { this.uyariBirKez("echo", `pulseIn(${pin}) darbe bulamadı: ${pin}. pine bir mesafe sensörünün Echo bacağı bağlı mı? Sensörün VCC'si 5V'a, GND'si GND'ye bağlı olmalı.`); return 0; }
+    if (deger !== 1) return 0;
+    const t = m.trig === null ? undefined : this.tetikler.get(m.trig);
+    if (m.trig === null || !t || t.darbe === null || this.zaman() - (t.darbe < 0 ? t.yukselis : t.darbe) > 60000) {
+      this.uyariBirKez("trig", "Sensör ölçmedi: önce Trig pinine 10 mikrosaniyelik bir darbe gönder (digitalWrite HIGH, delayMicroseconds(10), digitalWrite LOW), sonra pulseIn ile Echo'yu oku.");
+      return 0;
+    }
+    if (t.darbe < 0) { this.uyariBirKez("kisa", "Trig darbesi çok kısa: HIGH ile LOW arasına delayMicroseconds(10) yaz."); this.tetikler.delete(m.trig); return 0; }
+    this.tetikler.delete(m.trig);
+    /* ses havada ~343 m/s: 1 cm'yi gidip gelmesi ~58 µs */
+    const us = (m.uzaklik * 2) / 0.0343;
+    return us > zamanAsimiUs ? 0 : us;
+  }
+
+  /* ---------- LCD (I2C) ---------- */
+  lcd: { adres: number; satirlar: string[]; imlec: [number, number]; isik: boolean; acik: boolean; hazir: boolean } | null = null;
+  /** masadaki LCD'nin gösterdiği: bağlantısı doğru değilse ekran sönük ve boş (null: LCD yok) */
+  lcdGoruntu(): { satirlar: string[]; isik: boolean; bagli: boolean } | null {
+    const p = this.devre.parcalar.find((x) => x.tur === "lcd");
+    if (!p) return null;
+    const d = this.durum, b = d.baglantilar, n = b.bacaklar.get(p.id);
+    const beslenen = !!n && n[0] === "pin:GND" && (d.cozum.v.get(n[1] ?? "") ?? 0) > 4;
+    const i2c = !!n && n[2] === b.dugum("pin:A4") && n[3] === b.dugum("pin:A5");
+    const l = this.lcd;
+    if (!beslenen) return { satirlar: ["", ""], isik: false, bagli: false };
+    if (!i2c || !l || !l.hazir || l.adres !== 0x27) return { satirlar: ["", ""], isik: true, bagli: i2c };
+    return { satirlar: l.acik ? l.satirlar.map((x) => x) : ["", ""], isik: l.isik, bagli: true };
+  }
+  private lcdNesnesi(argumanlar: number[]): KitaplikNesnesi {
+    const [adres, sutun, satir] = argumanlar;
+    if (adres !== 0x27) this.uyariBirKez("lcd-adres", `LCD'nin I2C adresi 0x27; ${adres === 0x3f ? "0x3F" : `0x${adres.toString(16).toUpperCase()}`} yazınca ekran cevap vermez.`);
+    const l = { adres, satirlar: Array.from({ length: Math.max(1, satir || 2) }, () => " ".repeat(16)), imlec: [0, 0] as [number, number], isik: true, acik: true, hazir: false };
+    this.lcd = l;
+    void sutun;
+    return {
+      sinif: "LiquidCrystal_I2C",
+      metot: (ad: string, a: Deger[]): Deger | void => {
+        const sayi = (i: number) => Number((a[i] as { v: unknown } | undefined)?.v ?? 0);
+        switch (ad) {
+          case "init": case "begin": l.hazir = true; l.isik = true; return;
+          case "backlight": l.isik = true; return;
+          case "noBacklight": l.isik = false; return;
+          case "display": l.acik = true; return;
+          case "noDisplay": l.acik = false; return;
+          case "clear": l.satirlar = l.satirlar.map(() => " ".repeat(16)); l.imlec = [0, 0]; return;
+          case "home": l.imlec = [0, 0]; return;
+          case "setCursor": {
+            const x = sayi(0), y = sayi(1);
+            if (y < 0 || y >= l.satirlar.length || x < 0 || x > 15) this.uyariBirKez("lcd-imlec", `setCursor(${x}, ${y}): bu LCD'de sütunlar 0–15, satırlar 0–${l.satirlar.length - 1}.`);
+            l.imlec = [Math.max(0, Math.min(39, x)), Math.max(0, Math.min(l.satirlar.length - 1, y))]; return;
+          }
+          case "print": {
+            if (!l.hazir) this.uyariBirKez("lcd-init", "LCD'ye yazmadan önce setup() içinde lcd.init(); (ya da lcd.begin();) yaz.");
+            let yazi = yaziya(a[0], a.length > 1 ? sayi(1) : undefined);
+            if (/[^\x20-\x7e]/.test(yazi)) {
+              this.uyariBirKez("lcd-tr", "LCD'nin karakter tablosunda ş, ğ, ı, ö, ü, ç yok: yerlerinde garip işaretler çıkar. Türkçe harfler yerine s, g, i, o, u, c yaz.");
+              yazi = [...yazi].map((c) => (/[\x20-\x7e]/.test(c) ? c : "ｱ" + "ﾐ")).join("");
+            }
+            const [x, y] = l.imlec;
+            let sat = l.satirlar[y].padEnd(40, " ");
+            sat = sat.slice(0, x) + yazi + sat.slice(x + yazi.length);
+            l.satirlar[y] = sat.slice(0, 40);
+            if (x + yazi.length > 16) this.uyariBirKez("lcd-tasma", "Yazı 16 karakteri geçti: ekranın dışında kalan kısmı görünmez.");
+            l.imlec = [x + yazi.length, y];
+            return { t: "int", v: yazi.length };
+          }
+          default: return;
+        }
+      }
+    };
+  }
+
+  /* ---------- kızılötesi alıcı ---------- */
+  /** kumandadan gelen ve henüz okunmamış tuşlar (NEC komutları) */
+  readonly irKuyruk: number[] = [];
+  private irPin: number | null = null;
+  /** kumandada bir tuşa basıldı */
+  irGonder(komut: number) { this.irKuyruk.push(komut); if (this.irKuyruk.length > 8) this.irKuyruk.shift(); }
+  /** alıcının OUT bacağı begin'de verilen pine, GND'si GND'ye, VCC'si 5V'a bağlı mı */
+  private irBagli(): boolean {
+    if (this.irPin === null) return false;
+    const d = this.durum, b = d.baglantilar, pin = b.dugum(`pin:${pinAdi(this.irPin)}`);
+    return this.devre.parcalar.some((x) => { if (x.tur !== "ir") return false; const n = b.bacaklar.get(x.id)!; return n[0] === pin && n[1] === "pin:GND" && (d.cozum.v.get(n[2] ?? "") ?? 0) > 4; });
+  }
+  private irNesnesi(): KitaplikNesnesi {
+    let komut = 0;
+    const veri: KitaplikNesnesi = { sinif: "IRData", metot: () => undefined, uye: (ad) => ({ t: "int", v: ad === "command" ? komut : ad === "address" ? 0 : ad === "protocol" ? 8 : 0 }) };
+    return {
+      sinif: "IRrecv",
+      metot: (ad: string, a: Deger[]): Deger | void => {
+        if (ad === "begin") { this.irPin = Number((a[0] as { v: unknown } | undefined)?.v ?? 0); return; }
+        if (ad === "decode" || ad === "available") {
+          if (this.irPin === null) { this.uyariBirKez("ir-begin", "Alıcıyı kullanmadan önce setup() içinde IrReceiver.begin(11); gibi pinini söyle."); return { t: "bool", v: 0 } as Deger; }
+          if (!this.irBagli()) { if (this.irKuyruk.length) this.uyariBirKez("ir-bag", "Kumandanın sinyali alıcıya ulaşmıyor: alıcının OUT bacağı begin'deki pine, GND'si GND'ye, VCC'si 5V'a bağlı mı?"); this.irKuyruk.length = 0; return { t: "bool", v: 0 } as Deger; }
+          if (!this.irKuyruk.length) return { t: "bool", v: 0 } as Deger;
+          if (ad === "decode") komut = this.irKuyruk.shift()!;
+          return { t: "bool", v: 1 } as Deger;
+        }
+        return;
+      },
+      uye: (ad) => (ad === "decodedIRData" ? { t: "nesne", v: veri } : { t: "int", v: 0 })
+    };
+  }
+
   /* ---------- servo ---------- */
   /** Servo kitaplığının sürdüğü pinler: istenen açı (write) */
   readonly servoHedef = new Map<number, number>();
@@ -171,6 +298,8 @@ export class SanalKart implements Kart {
         }
       };
     }
+    if (sinif === "LiquidCrystal_I2C") return this.lcdNesnesi(argumanlar);
+    if (sinif === "IRrecv") return this.irNesnesi();
     if (sinif === "DHT") {
       const pin = argumanlar[0];
       return {

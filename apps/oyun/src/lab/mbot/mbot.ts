@@ -63,8 +63,9 @@ export function kodKontrolcusu(kaynak: string): Kontrolcu & { kart: MbotKart; yo
   kart.zaman = () => y.zaman;
   return {
     kart, yorumlayici: y,
-    adim(t, gozler) {
+    adim(t, gozler, uzaklik) {
       kart.gozler = gozler;
+      kart.uzaklik = uzaklik ?? 400;
       y.calistir(t * 1e6, 50000);
       return kart.tekerler();
     },

@@ -191,7 +191,6 @@ export const SIVAS: Gorev = {
       isaret: { yer: "gar-yolu", yukseklik: 3 },
       etkilesim: { yer: "gar-yolu", yazi: "Divriği trenine bin", eylemler: [{ tur: "yolculuk", id: "divrigi", bolge: "yayla", giris: "kapi" }] },
       bitis: { tur: "bolge", bolge: "yayla" },
-      oduller: [{ tur: "kart", id: "divrigi-ulu-camii" }],
       ortam: { gece: 0.4 },
       atlama: { bolge: "sivas-merkez", giris: "gar" }
     }

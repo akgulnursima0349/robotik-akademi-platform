@@ -24,6 +24,8 @@ export interface Kart {
   nesne(sinif: string, argumanlar: number[], satir: number): KitaplikNesnesi;
   /** öğretici uyarı (çalışmayı durdurmaz) */
   uyari(mesaj: string, satir: number): void;
+  /** pinin istenen düzeyde kaldığı süre (mikrosaniye); darbe gelmezse 0 (yoksa hep 0) */
+  pulseIn?(pin: number, deger: number, zamanAsimiUs: number): number;
 }
 
 const PWM_PINLERI = new Set([3, 5, 6, 9, 10, 11]);
@@ -113,6 +115,9 @@ export class Yorumlayici {
   durdur() { this.durum = "durdu"; }
 
   private *ana(): Gen<void> {
+    /* kitaplıkların hazır kurduğu nesneler (IrReceiver) */
+    for (const b of this.program.kitapliklar) for (const [ad, sinif] of Object.entries(KITAPLIKLAR[BASLIK_ESLERI[b] ?? ""]?.kuresel ?? {}))
+      this.genel.d.set(ad, { tur: "nesne", v: { t: "nesne", v: this.kart.nesne(sinif, [], 0) }, sabit: true });
     for (const t of this.program.globaller) yield* this.tanim(t, this.genel);
     const setup = this.program.fonksiyonlar.get("setup")!, loop = this.program.fonksiyonlar.get("loop")!;
     yield* this.cagir(setup, [], 0);
@@ -368,7 +373,11 @@ export class Yorumlayici {
         if (v.t === "metin") return { t: "uint", v: v.v.length + 1 };
         return { t: "uint", v: BOYUT[v.t] ?? 2 };
       }
-      case "uye": this.hataVer(`${e.ad} bir metot gibi çağrılmalı: .${e.ad}()`, e.satir);
+      case "uye": {
+        const n = yield* this.ifade(e.nesne, k);
+        if (n.t === "nesne" && n.v.uye) { this.zaman += 4; return n.v.uye(e.ad); }
+        this.hataVer(`${e.ad} bir metot gibi çağrılmalı: .${e.ad}()`, e.satir);
+      }
       // eslint-disable-next-line no-fallthrough
       case "metot": return yield* this.metot(e, k);
       case "cagri": return yield* this.cagri(e, k);
@@ -472,6 +481,14 @@ export class Yorumlayici {
         this.uyanma = this.zaman + (e.ad === "delay" ? v * 1000 : v);
         yield;
         return BOS;
+      }
+      case "pulseIn": {
+        const p = this.pin(a[0], s), v = n(1) ? 1 : 0, za = a.length > 2 ? Math.max(1, n(2, "zaman aşımı")) : 1000000;
+        const sure = kart.pulseIn ? kart.pulseIn(p, v, za) : 0;
+        /* gerçek kart darbe bitene ya da zaman aşımına kadar bekler */
+        this.uyanma = this.zaman + (sure > 0 ? sure + 30 : za);
+        yield;
+        return { t: "ulong", v: Math.round(sure) };
       }
       case "map": {
         const [x, i1, i2, o1, o2] = [0, 1, 2, 3, 4].map((i) => n(i));

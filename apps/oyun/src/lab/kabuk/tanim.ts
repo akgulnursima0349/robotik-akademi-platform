@@ -33,6 +33,8 @@ export interface LabTanimi {
   cozum: string;
   /** mBot görevinin pisti (verilmezse maden istasyonunun masa pisti) */
   pist?: Pist;
+  /** aynı programın sırayla denendiği pistler (tüneller); verilirse pist yerine bunlar kullanılır */
+  pistler?: Pist[];
   /** örnek çözümün devresi: geliştirici atlamasında dünyadaki düzenek bununla kurulur */
   ornekDevre?: Devre;
 }

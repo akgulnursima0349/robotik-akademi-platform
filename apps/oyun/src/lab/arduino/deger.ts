@@ -5,6 +5,8 @@ export interface KitaplikNesnesi {
   sinif: string;
   /** metot çağrısı; dönüş değeri sayı, metin ya da hiçbir şey */
   metot(ad: string, argumanlar: Deger[], satir: number): Deger | void;
+  /** nokta ile okunan üye (sayı ya da iç içe nesne) */
+  uye?(ad: string): Deger;
 }
 export type Deger =
   | { t: Exclude<TemelTur, "String" | "metin" | "void">; v: number }

@@ -1,7 +1,7 @@
 /* Parça kitaplığı: her parçanın bacakları ve elektrik modeli. Çizimleri laboratuvar arayüzündedir. */
 import { satirKaydir, type Delik } from "./tahta";
 
-export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer" | "rgb" | "servo";
+export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer" | "rgb" | "servo" | "hcsr04" | "lcd" | "ir" | "su";
 
 /** parça örneği: tahtadaki yeri ve oyuncunun değiştirebildiği durumu */
 export interface ParcaOrnegi {
@@ -11,7 +11,7 @@ export interface ParcaOrnegi {
   konum: Delik;
   /** 1: ilk bacak solda (LED'de anot, uzun bacak) */
   yon: 1 | -1;
-  /** buton basılı mı, potansiyometre kaçta (0–1) */
+  /** buton basılı mı, potansiyometre kaçta (0–1); mesafe sensöründe önündeki engelin uzaklığı (0–1: 2–200 cm) */
   basili?: boolean;
   ayar?: number;
 }
@@ -74,6 +74,17 @@ export const PARCA_TANIMLARI: Record<ParcaTuru, ParcaTanimi> = {
     elektrik: (n, p) => RGB_KANALLARI.map(([k, bacak, vf]) => ({ t: "LED" as const, anot: n[bacak], katot: n[1], vf, rs: 25, parca: `${p.id}#${k}` }))
   },
   /* SG90 servo: turuncu sinyal, kırmızı +5V, kahverengi GND; motor 5V'tan akım çeker, açıyı sinyaldeki darbe söyler (kitaplık) */
+  /* HC-SR04: VCC, Trig, Echo, GND; yaklaşık 15 mA çeker. Ölçümü kart yapar (pulseIn) */
+  hcsr04: { ad: "HC-SR04 mesafe sensörü", bacakAdlari: ["VCC", "Trig", "Echo", "GND"], bacaklar: [[0, 0], [1, 0], [2, 0], [3, 0]], elektrik: (n, p) => [{ t: "R", a: n[0], b: n[3], r: 330, parca: p.id }] },
+  /* 16×2 LCD, arkasında I2C modülü: GND, VCC, SDA, SCL; arka ışık ~25 mA */
+  lcd: { ad: "LCD ekran 16×2 (I2C)", bacakAdlari: ["GND", "VCC", "SDA", "SCL"], bacaklar: [[0, 0], [1, 0], [2, 0], [3, 0]], satirlar: ["j"], elektrik: (n, p) => [{ t: "R", a: n[1], b: n[0], r: 200, parca: p.id }] },
+  /* VS1838B kızılötesi alıcı: OUT, GND, VCC; kumandanın tuşunu kitaplık çözer */
+  ir: { ad: "Kızılötesi alıcı (VS1838B)", bacakAdlari: ["OUT", "GND", "VCC"], bacaklar: [[0, 0], [1, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[2], b: n[1], r: 5000, parca: p.id }] },
+  /* su seviyesi sensörü modülü: S (sinyal), + , −; su yükseldikçe S'deki gerilim artar (suya batan iletken izler) */
+  su: {
+    ad: "Su seviyesi sensörü", bacakAdlari: ["S (sinyal)", "+", "−"], bacaklar: [[0, 0], [1, 0], [2, 0]],
+    elektrik: (n, p) => { const a = Math.min(1, Math.max(0, p.ayar ?? 0.3)), seviye = 0.08 + a * 0.62; return [{ t: "R", a: n[1], b: n[0], r: 10000 * (1 - seviye) + 50, parca: p.id }, { t: "R", a: n[0], b: n[2], r: 10000 * seviye + 50, parca: p.id }]; }
+  },
   servo: { ad: "Servo motor (SG90)", bacakAdlari: ["sinyal (turuncu)", "+5V (kırmızı)", "GND (kahverengi)"], bacaklar: [[0, 0], [1, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[1], b: n[2], r: 800, parca: p.id }] }
 };
 
@@ -88,6 +99,10 @@ export function bacakDelikleri(p: ParcaOrnegi): (Delik | null)[] {
     return satir ? { sutun: p.konum.sutun + ds, satir } : null;
   });
 }
+/** mesafe sensörünün kaydırıcısı (0–1) → engelin uzaklığı (cm) */
+export const engelUzakligi = (ayar: number | undefined) => Math.round(2 + Math.min(1, Math.max(0, ayar ?? 0.5)) * 198);
+/** kumandanın tuşları ve NEC komutları (kitlerdeki 17 tuşlu HX1838 kumandası; IRremote 4: decodedIRData.command) */
+export const KUMANDA_TUSLARI: [string, number][] = [["1", 0x45], ["2", 0x46], ["3", 0x47], ["4", 0x44], ["5", 0x40], ["6", 0x43], ["7", 0x07], ["8", 0x15], ["9", 0x09], ["*", 0x16], ["0", 0x19], ["#", 0x0d], ["▲", 0x18], ["◀", 0x08], ["OK", 0x1c], ["▶", 0x5a], ["▼", 0x52]];
 export const ledMi = (t: ParcaTuru) => t.startsWith("led-");
 /** ışık veren parçalar: tek renkli LED ve RGB LED (kanalları ayrı LED sayılır: "<id>#r" …) */
 export const isikliMi = (t: ParcaTuru) => ledMi(t) || t === "rgb";

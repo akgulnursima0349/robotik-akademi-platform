@@ -66,6 +66,16 @@ export class DunyaDuzenegi {
     const p = this.devre.parcalar.find((x) => x.tur === "pot");
     if (p && p.ayar !== ayar) { p.ayar = ayar; this.kart.bozul(); }
   }
+  /** mesafe sensörünün önündeki engelin uzaklığı (cm): dünyadaki vagon ya da ziyaretçi */
+  mesafe(cm: number) {
+    const p = this.devre.parcalar.find((x) => x.tur === "hcsr04"); if (!p) return;
+    const ayar = Math.min(1, Math.max(0, (cm - 2) / 198));
+    if (Math.abs((p.ayar ?? 0.5) - ayar) > 1e-4) { p.ayar = ayar; this.kart.bozul(); }
+  }
+  /** buzzer ötüyor mu (frekansı); ötmüyorsa null */
+  get buzzer(): number | null { return this.kart.buzzerCaliyor()?.frekans ?? null; }
+  /** LCD'nin gösterdiği satırlar ve ışığı; LCD yoksa null */
+  get lcd(): { satirlar: string[]; isik: boolean } | null { return this.kart.lcdGoruntu(); }
   /** RGB LED'in kanalları (0–1); RGB LED yoksa null */
   get rgb(): [number, number, number] | null {
     const p = this.devre.parcalar.find((x) => x.tur === "rgb"); if (!p) return null;

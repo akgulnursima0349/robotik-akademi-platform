@@ -406,6 +406,33 @@ export const SAHNELER: Record<string, Sahne> = {
     ]
   },
 
+  "maden-varis": {
+    id: "maden-varis",
+    yedek: "Divriği demir madeni 1938'den beri cevher veriyor. Basamak basamak inen açık ocak, dağın kızıl damarlarını ortaya çıkarmış.",
+    adimlar: [
+      { t: "kamera", konum: yer(-50, 60, 30), bak: yer(-60, 30, 0), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(-10, 50, 16), bak: yer(-40, 10, 0), sure: 4600 },
+        { t: "altyazi", metin: "Divriği demir madeni 1938'den beri cevher veriyor. Basamak basamak inen açık ocak, dağın kızıl damarlarını ortaya çıkarmış.", sure: 5000 }
+      ] },
+      { t: "kamera", konum: yer(36, 40, 4), bak: yer(28, 30, 1.4), sure: 1400 }
+    ]
+  },
+  "divrigi-varis": {
+    id: "divrigi-varis",
+    yedek: "Divriği, kalenin eteğinde küçük bir ilçe. Ulu Camii ve Darüşşifası 1228'den beri burada; taş kapıları dünyanın her yerinden ziyaretçi çeker.",
+    adimlar: [
+      { t: "kamera", konum: yer(-30, -60, 30), bak: yer(15, -15, 6), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(-14, -36, 9), bak: yer(9, -19, 6), sure: 5000 },
+        { t: "altyazi", metin: "Divriği, kalenin eteğinde küçük bir ilçe. Ulu Camii ve Darüşşifası 1228'den beri burada; taş kapıları dünyanın her yerinden ziyaretçi çeker.", sure: 5400 }
+      ] },
+      { t: "kamera", konum: yer(-12, -8, 3.2), bak: yer(-6, -14, 1.4), sure: 1400 }
+    ]
+  },
+
   /* 16. mBot'a biniş: kahraman mBot'un yanına yürür, Karabaş arkasına zıplar */
   "mbot-binis": {
     id: "mbot-binis",

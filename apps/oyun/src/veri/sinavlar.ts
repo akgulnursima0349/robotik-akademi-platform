@@ -35,6 +35,60 @@ export const SINAVLAR: Record<string, SinavTanimi> = {
         aciklama: "PWM pinleri çok hızlı açılıp kapanarak ara değer verir. Öbür pinlerde analogWrite yalnız açar ya da kapatır." }
     ]
   },
+  labirent: {
+    id: "labirent", baslik: "Kar labirenti: küçük sınav",
+    sorular: [
+      { id: "labirent-1", metin: "Kar setleri gece yer değiştirdi. Dünkü süreli program bugün ne yapar?", secenekler: ["Yine aynı yoldan geçer", "Yol değiştiği için duvara çarpabilir", "Kendiliğinden yeni yolu bulur"], dogru: 1,
+        aciklama: "Süreli program yolu ezbere gider: yol değişince program da değişmeli. Robotun yolu kendi bulması için sensör gerekir." },
+      { id: "labirent-2", metin: "Robot saniyede 25 cm gidiyor. 50 cm'lik geçit için kaç saniye ileri gitmeli?", secenekler: ["1", "2", "4"], dogru: 1,
+        aciklama: "50 ÷ 25 = 2 saniye." }
+    ]
+  },
+  park: {
+    id: "park", baslik: "Park sensörü: küçük sınav",
+    sorular: [
+      { id: "park-1", metin: "pulseIn 1160 mikrosaniye ölçtü. Engel kaç cm uzakta? (ses 0,034 cm/µs)", kod: "uzaklik = sure * 0.034 / 2;", secenekler: ["Yaklaşık 20 cm", "Yaklaşık 39 cm", "Yaklaşık 116 cm"], dogru: 0,
+        aciklama: "1160 × 0,034 = 39,4 cm sesin gidip dönüşü; yarısı, yani yaklaşık 20 cm, engelin uzaklığı." },
+      { id: "park-2", metin: "Formülde neden 2'ye bölüyoruz?", secenekler: ["Sensörde iki göz var", "Ses engele gidip geri dönüyor; yolun yarısı uzaklıktır", "Arduino ölçümü iki kez yapar"], dogru: 1,
+        aciklama: "Echo'nun HIGH kaldığı süre, sesin gidiş ve dönüş süresidir. Engel bu yolun yarısı kadar uzaktadır." },
+      { id: "park-3", metin: "Trig'e darbe göndermeden pulseIn(echo, HIGH) ne döndürür?", secenekler: ["Son ölçülen uzaklığı", "0 (ses hiç gönderilmedi)", "400"], dogru: 1,
+        aciklama: "Sensör ancak Trig'e 10 µs'lik darbe gelince ses gönderir. Darbe yoksa yankı da yok: pulseIn bekler ve 0 döner." }
+    ]
+  },
+  tunel: {
+    id: "tunel", baslik: "Tünel kâşifi: küçük sınav",
+    sorular: [
+      { id: "tunel-1", metin: "Hangi program her tünelde göçüğün önünde durur?", secenekler: ["3 saniye ileri git, dur", "Uzaklık 15 cm'den büyükse ileri git, değilse dur", "Tam güçle ileri git"], dogru: 1,
+        aciklama: "Süreli program yalnız bir tünel uzunluğuna uyar. Sensörle karar veren program tünel ne kadar uzun olursa olsun durur." },
+      { id: "tunel-2", metin: "Robot hızlıyken 15 cm'de durmaya karar verse de göçüğe değiyor. Ne yapılır?", secenekler: ["Gücü düşürmek ya da durma uzaklığını büyütmek", "Sensörü arkaya takmak", "Bekleme süresini artırmak"], dogru: 0,
+        aciklama: "Hızlı giden robot durana kadar biraz daha yol alır. Yavaş gitmek ya da daha erken durmak çarpmayı önler." }
+    ]
+  },
+  pano: {
+    id: "pano", baslik: "Kapı panosu: küçük sınav",
+    sorular: [
+      { id: "pano-1", metin: "lcd.setCursor(5, 1); hangi yere yazdırır?", secenekler: ["1. satırın 5. karakterine", "2. satırın 6. karakterine", "5. satıra"], dogru: 1,
+        aciklama: "setCursor(sütun, satır): ikisi de 0'dan sayılır. Sütun 5 altıncı karakter, satır 1 ikinci satır." },
+      { id: "pano-2", metin: "LCD'ye \"Hoş geldiniz\" yazdırınca ş yerine garip bir işaret çıktı. Neden?", secenekler: ["Kablo gevşek", "LCD'nin karakter tablosunda Türkçe harfler yok", "Yazı çok uzun"], dogru: 1,
+        aciklama: "Bu ekranların içindeki hazır harf tablosu İngilizce ve Japonca karakterler içerir; ş, ğ, ı gibi harfler yoktur." },
+      { id: "pano-3", metin: "Ziyaretçi her döngüde değil, bir kez sayılsın diye ne yaptın?", secenekler: ["delay'i büyüttüm", "\"yakında mı\" diye bir değişken tuttum; yalnız uzaktan yakına geçince saydım", "Sensörü kapattım"], dogru: 1,
+        aciklama: "Bir durumdan ötekine geçişi yakalamak için önceki durumu hatırlamak gerekir. Durum makinelerinin temeli budur." }
+    ]
+  },
+  "vagon-say": {
+    id: "vagon-say", baslik: "Vagonları say",
+    sorular: [
+      { id: "vagon-say-1", metin: "Bir dizide 6 vagon var, her biri 2 ton cevher taşıyor. Günde 5 dizi çıkıyor. Günde kaç ton cevher çıkar?", secenekler: ["30", "60", "13"], dogru: 1,
+        aciklama: "Bir dizi 6 × 2 = 12 ton; 5 dizi 12 × 5 = 60 ton." }
+    ]
+  },
+  "golge-saati": {
+    id: "golge-saati", baslik: "Gölgenin saati",
+    sorular: [
+      { id: "golge-saati-1", metin: "Batı taç kapısındaki gölge ne zaman belirir?", secenekler: ["Kışın sabah erkenden", "Mayıs ile eylül arasında, ikindi vakti", "Her gün öğlen"], dogru: 1,
+        aciklama: "Güneş ikindi vakti batıya döner ve yazın yükseldiği açıyla kapının oymalarına vurur; gölge mayıstan eylüle kadar görülür." }
+    ]
+  },
   kongre: {
     id: "kongre", baslik: "Rehber robot: küçük sınav",
     sorular: [

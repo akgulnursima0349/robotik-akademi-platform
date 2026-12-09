@@ -181,5 +181,54 @@
         "amenity=place_of_worship"
       ]
     }
+  },
+  "maden": {
+    "ad": "Divriği demir madeni (A-Kafa açık ocağı)",
+    "merkez": [
+      38.0805,
+      39.4228
+    ],
+    "km": 1.4,
+    "oyunBoyut": 420,
+    "dikeyAbartma": 1.0,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "demiryolu": [
+        "railway=rail"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=secondary"
+      ]
+    }
+  },
+  "divrigi": {
+    "ad": "Divriği: Ulu Camii ve Darüşşifası, kalenin eteği",
+    "merkez": [
+      38.1214,
+      39.3712
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.0,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "yol": [
+        "highway=primary",
+        "highway=secondary",
+        "highway=tertiary",
+        "highway=residential",
+        "highway=unclassified"
+      ],
+      "yapi": [
+        "building=yes",
+        "building=house",
+        "building=residential",
+        "building=apartments"
+      ]
+    }
   }
 }

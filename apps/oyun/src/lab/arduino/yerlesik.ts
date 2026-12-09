@@ -10,7 +10,7 @@ export const SABITLER: Record<string, Deger> = {
 /** yerleşik fonksiyonlar: [en az, en çok] argüman */
 export const YERLESIKLER: Record<string, [number, number]> = {
   pinMode: [2, 2], digitalWrite: [2, 2], digitalRead: [1, 1], analogWrite: [2, 2], analogRead: [1, 1],
-  millis: [0, 0], micros: [0, 0], delay: [1, 1], delayMicroseconds: [1, 1],
+  millis: [0, 0], micros: [0, 0], delay: [1, 1], delayMicroseconds: [1, 1], pulseIn: [2, 3],
   map: [5, 5], constrain: [3, 3], random: [1, 2], randomSeed: [1, 1], abs: [1, 1], min: [2, 2], max: [2, 2], pow: [2, 2], sqrt: [1, 1], sq: [1, 1],
   sin: [1, 1], cos: [1, 1], tan: [1, 1], floor: [1, 1], ceil: [1, 1], round: [1, 1],
   tone: [2, 3], noTone: [1, 1], String: [0, 2], isDigit: [1, 1]

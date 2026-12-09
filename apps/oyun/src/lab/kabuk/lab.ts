@@ -10,7 +10,7 @@ import { derle, Yorumlayici } from "../arduino/yorumlayici";
 import { DerlemeHatasi } from "../arduino/hata";
 import { SanalKart } from "../devre/kart";
 import type { Devre } from "../devre/devre";
-import type { Ortam } from "../devre/parcalar";
+import { KUMANDA_TUSLARI, type Ortam } from "../devre/parcalar";
 import { calistir, MASA_PISTI, type Sonuc } from "../cizgi";
 import { kodKontrolcusu } from "../mbot/mbot";
 
@@ -40,7 +40,10 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
 
   /* masa */
   let masa: Masa | null = null, pist: PistMasasi | null = null;
-  if (mbot) pist = new PistMasasi(t.pist ?? MASA_PISTI);
+  const pistler = t.pistler ?? [t.pist ?? MASA_PISTI];
+  let pistSira = 0;
+  const pistTamamlar = new Set<number>();
+  if (mbot) pist = new PistMasasi(pistler[0]);
   else {
     masa = new Masa({ tepsi: t.tepsi ?? [], not: t.not ?? [] });
     if (onceki?.devre) { for (const p of onceki.devre.parcalar) masa.yerlestir(p, p.konum); for (const k of onceki.devre.kablolar) masa.kabloEkle(k.a, k.b); masa.ciz(); }
@@ -62,12 +65,17 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   const baudSec = h("select", "lab-baud", { "aria-label": "Seri ekran hızı" }, ...[9600, 115200].map((b) => h("option", "", { value: String(b) }, `${b} baud`)));
   const seriKart = t.seriEkran ? h("section", "lab-kart lab-kart--seri", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Seri ekran"), baudSec), seri, ortamD ? h("div", "lab-satir", {}, ortamD) : null) : null;
 
+  /* kızılötesi kumanda: alıcı tepsideyse masanın altında */
+  const kumandaVar = !!t.tepsi?.some((x) => x.tur === "ir");
+  const irBas = (tus: string) => { const k = KUMANDA_TUSLARI.find(([a]) => a === tus); if (!k) return; if (kart && calisiyor) kart.irGonder(k[1]); else yaz("Kumandanın sinyali için önce programı karta yükle.", "soluk"); };
+  const kumanda = kumandaVar ? h("section", "lab-kart lab-kart--kumanda", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Kumanda")),
+    h("div", "kumanda-tuslar", { role: "group", "aria-label": "Kızılötesi kumanda" }, ...KUMANDA_TUSLARI.map(([a]) => { const d = h("button", "kumanda-tus", { type: "button", "aria-label": `Kumanda: ${a}` }, a); d.addEventListener("click", () => { irBas(a); d.classList.add("basildi"); setTimeout(() => d.classList.remove("basildi"), 160); }); return d; }))) : null;
   const gorevKart = h("section", "lab-kart lab-kart--gorev", {}, h("div", "lab-etiket", {}, "GÖREV"), h("p", "lab-gorev", {}, t.gorev), adimListe, h("div", "lab-satir", {}, ipucuD), ipucuKutu);
   const kontrol = h("div", "lab-satir lab-kontrol", {}, yukleD, durdurD, hizSec);
   const kok = h("div", `lab lab--yeni${mbot ? " lab--mbot" : ""}`, { role: "dialog", "aria-modal": "true", "aria-label": `${t.baslik} laboratuvarı` },
     h("header", "lab-ust", {}, h("span", "lab-etiket lab-etiket--sari", {}, "LAB"), h("h2", "", {}, t.baslik),
       h("span", "lab-bilgi", {}, mbot ? "Bloklarla programla · Yükle · Robotu izle" : "Parçaları sürükle · LED'e tıkla: çevir · Kabloya tıkla: sök · Butona bas: basılı tut"), kalk),
-    h("div", "lab-sol", {}, h("div", "lab-masa", {}, mbot ? null : h("p", "lab-kaydir", {}, "Masayı yana kaydırabilirsin. Kablo için önce pine, sonra deliğe dokun."), mbot ? pist!.kok : masa!.svg), seriKart, h("section", "lab-kart lab-kart--konsol", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Mesajlar")), konsol)),
+    h("div", "lab-sol", {}, h("div", "lab-masa", {}, mbot ? null : h("p", "lab-kaydir", {}, "Masayı yana kaydırabilirsin. Kablo için önce pine, sonra deliğe dokun."), mbot ? pist!.kok : masa!.svg), kumanda, seriKart, h("section", "lab-kart lab-kart--konsol", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Mesajlar")), konsol)),
     h("div", "lab-sag", {}, gorevKart, kod.kok, kontrol, sonucEl));
   kap.replaceChildren(kok);
   kok.addEventListener("keydown", (e) => e.stopPropagation());
@@ -83,7 +91,9 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   const anlik = (): Anlik => ({
     devre: masa?.devre ?? { parcalar: [], kablolar: [] }, durum: kart && calisiyor ? kart.durum : null, calisiyor,
     ortam: t.ortamDugmesi ? t.ortamDugmesi[ortamSirasi].id : null, sicaklik: ortam.sicaklik, seri: kart?.seri ?? "", pistBitti, pistIlerleme,
-    servolar: kart && calisiyor ? kart.servolar() : undefined
+    servolar: kart && calisiyor ? kart.servolar() : undefined,
+    lcd: kart && calisiyor ? kart.lcdGoruntu() : null, buzzer: !!(kart && calisiyor && kart.buzzerCaliyor()),
+    pistSayisi: mbot ? pistler.length : 0, pistTamam: pistTamamlar.size
   });
   let simdikiAdim = 0;
   const adimlariGuncelle = (dt: number) => {
@@ -161,7 +171,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       yorum.calistir(yorum.zaman + dt * 1000 * hiz, 150000);
       if (yorum.durum === "hata" && yorum.hata) { yaz(`${yorum.hata.satir}. satırda çalışma hatası: ${yorum.hata.message}`, "kirmizi"); kod.hataGoster(yorum.hata.satir); durdur(); }
       const d = kart.durum;
-      masa!.durumGoster(d, kart.buzzerCaliyor(), kart.servolar());
+      masa!.durumGoster(d, kart.buzzerCaliyor(), kart.servolar(), kart.lcdGoruntu());
       sesGuncelle(kart.buzzerCaliyor());
       for (; oncekiUyari < kart.uyarilar.length; oncekiUyari++) { const u = kart.uyarilar[oncekiUyari]; yaz(u.satir ? `${u.satir}. satır: ${u.mesaj}` : u.mesaj, "sari"); }
       if (seri.textContent !== kart.seri) { seri.textContent = kart.seri.split("\n").slice(-40).join("\n"); seri.scrollTop = seri.scrollHeight; }
@@ -194,7 +204,9 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     let k;
     try { k = kodKontrolcusu(kod.kod); }
     catch (h_) { yaz(h_ instanceof Error ? h_.message : String(h_), "kirmizi"); return; }
-    const s = calistir(t.pist ?? MASA_PISTI, k, 90);
+    const P = pistler[pistSira];
+    if (pistler.length > 1) { pist!.degistir(P); yaz(`Tünel ${pistSira + 1}/${pistler.length} (${Math.round(P.yol[P.yol.length - 1][0] - P.yol[0][0])} cm)`, "soluk"); }
+    const s = calistir(P, k, 90);
     pistSonuc = s; pistBitti = false; pistIlerleme = 0;
     pist!.iz = []; pist!.robot = s.iz[0];
     calisiyor = true; durdurD.disabled = false;
@@ -216,7 +228,13 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   function pistBitir(s: Sonuc) {
     calisiyor = false; durdurD.disabled = true;
     pistIlerleme = s.ilerleme;
-    if (s.sonuc === "tamam") { pistBitti = true; yaz(`Pist ${s.sure.toFixed(1)} saniyede bitti.`, "yesil"); }
+    if (s.sonuc === "tamam" && pistler.length > 1) {
+      pistTamamlar.add(pistSira);
+      yaz(`Tünel ${pistSira + 1} tamam: mBot göçüğe ${Math.round(s.iz[s.iz.length - 1].uzaklik ?? 0)} cm kala durdu.`, "yesil");
+      const sonraki = pistler.findIndex((_, i) => !pistTamamlar.has(i));
+      if (sonraki >= 0) { pistSira = sonraki; yaz(`Şimdi aynı programı ${sonraki + 1}. tünelde dene: yeniden yükle.`, "soluk"); }
+      else { pistBitti = true; yaz("Üç tünelde de çalıştı!", "yesil"); }
+    } else if (s.sonuc === "tamam") { pistBitti = true; yaz(`Pist ${s.sure.toFixed(1)} saniyede bitti.`, "yesil"); }
     else {
       yaz(`Robot pistin %${Math.round(s.ilerleme * 100)} kadarını gitti.`, "soluk");
       yaz(pistAciklama(s), "sari");
@@ -225,6 +243,8 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   }
   function pistAciklama(s: Sonuc): string {
     if (s.sonuc === "hata") return `Program hata verdi: ${s.hata}`;
+    if (s.sonuc === "carpti") return pistler[pistSira].hedefDur ? "mBot göçüğe ya da duvara çarptı. Ultrasonik sensörün ölçtüğü uzaklık 15 cm'nin altına inince motorları durdur." : "mBot duvara çarptı. Dönüşlerin süresini ya da düz gitme süresini değiştir.";
+    if (pistler[pistSira].hedefDur && s.sonuc === "durdu") return "mBot göçüğe varmadan durdu. Süreyle değil, sensörle karar ver: uzaklık büyükken ileri git, küçükken dur.";
     if (s.sonuc === "cikti") return s.gozler[0] === "beyaz" && s.gozler[1] === "beyaz" && s.ilerleme > 0.6
       ? "Robot çizginin kesildiği yerde yolunu kaybetti. İki göz de beyazı görünce ne yapacağını yazdın mı? Biraz ileri giderse çizgiyi yeniden bulur."
       : "Robot çizgiden çıktı. Çizgi soldaki gözün altında kaldıysa (solu siyah, sağı beyaz) sola, sağdakinin altındaysa sağa dönmeli. Virajda savruluyorsa gücü düşür.";
@@ -267,6 +287,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     yukle: () => yukle(),
     ortam: (sira: number) => { ortamSirasi = sira; ortamCiz(); },
     hiz: (x: number) => { hizSec.value = String(x); },
+    ir: (tus: string) => irBas(tus),
     /** görevin örnek devresini kurar ve örnek çözümü kod paneline yazar; dönüş: örnek devredeki kimlik → masadaki kimlik */
     ornek: () => {
       const kimlik: Record<string, string> = {};

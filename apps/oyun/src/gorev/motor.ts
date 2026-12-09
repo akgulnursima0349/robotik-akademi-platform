@@ -38,6 +38,14 @@ export class GorevMotoru {
     if (!durum.bitti && TASINAN_ADIMLAR[durum.adim] && !this.bul(durum.gorev, durum.adim)) durum.adim = TASINAN_ADIMLAR[durum.adim];
     if (!durum.bitti && !this.bul(durum.gorev, durum.adim)) { const g = gorevler.find((x) => x.adimlar.some((a) => a.id === durum.adim)); if (g) durum.gorev = g.id; }
     if (!this.bul(durum.gorev, durum.adim) && !durum.bitti) throw new Error(`Bilinmeyen görev adımı: ${durum.gorev}/${durum.adim}`);
+    /* eski kayıt hikâyenin sonundaydı ama hikâye uzadı: bitirdiği bölümden sonraki bölümün başından sürer */
+    if (durum.bitti) {
+      /* kaydın son adımının bugünkü görevi (eski kayıtta görev adı değişmiş olabilir) */
+      const adimGorevi = gorevler.findIndex((g) => g.adimlar.some((a) => a.id === durum.adim));
+      const gi = adimGorevi >= 0 ? adimGorevi : gorevler.findIndex((g) => g.id === durum.gorev);
+      const sonraki = gi >= 0 ? gorevler[gi + 1] : undefined;
+      if (sonraki) { durum.bitti = false; durum.gorev = sonraki.id; durum.adim = sonraki.adimlar[0].id; }
+    }
   }
   static baslangic(gorevler: Gorev[]): GorevDurumu {
     return { gorev: gorevler[0].id, adim: gorevler[0].adimlar[0].id, biten: [], bitti: false };

@@ -99,6 +99,10 @@
 .direnc-govde { fill: #d8c08f; stroke: #b39a68; }
 .direnc-parlak { fill: #fff; opacity: .25; }
 .pot-yazi { fill: #fff; font: 700 10px var(--kod); }
+.engel-tutamak { cursor: ns-resize; }
+.lcd-cam { fill: #34431f; transition: fill .2s; }
+.parca--lcd.lcd-acik .lcd-cam { fill: #a6d24a; }
+.lcd-satir { font: 600 15.5px var(--kod); fill: #13260b; letter-spacing: .4px; }
 .pot-dugme { cursor: ew-resize; }
 .buzzer-ses path { animation: ses .6s ease-out infinite; opacity: 0; }
 @keyframes ses { 0% { opacity: 0; transform: translateX(-4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateX(6px); } }
@@ -144,3 +148,9 @@
   .kod-paneli-ust .lab-dosya { display: none; }
   .lab-kaydir { display: block; }
 }
+
+/* kızılötesi kumanda */
+.kumanda-tuslar { display: grid; grid-template-columns: repeat(6, minmax(36px, 1fr)); gap: 6px; padding: 8px 2px 2px; }
+.kumanda-tus { min-height: 36px; border-radius: 10px; border: 1px solid #3a3f48; background: #2b2f36; color: #f2f4f7; font: 700 15px var(--kod); cursor: pointer; }
+.kumanda-tus:hover { background: #3a3f48; }
+.kumanda-tus.basildi { background: #e03a3a; border-color: #e03a3a; }

@@ -1,7 +1,7 @@
 /* Görev verisinin biçimi. Görevler ve konuşmalar veri/ klasöründe; bu dosya yalnız türleri tanımlar. */
 import type { BolgeAdi } from "../bolge/bolge";
 
-export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre";
+export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano";
 
 /** Bir adımın tamamlanması için olması gereken olay */
 export type Kosul =
@@ -13,7 +13,7 @@ export type Kosul =
   /** dünyadaki uygulama (ör. Mors cevabı) doğru bitti */
   | { tur: "uygulama"; id: UygulamaAdi };
 
-export type UygulamaAdi = "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre";
+export type UygulamaAdi = "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano";
 
 /** Oyunun yapacağı iş: konuşma, laboratuvar, bölge değişimi… */
 export type Eylem =

@@ -19,7 +19,11 @@ export class PistMasasi {
   iz: Durum[] = [];
   private gozlemci: ResizeObserver;
 
-  constructor(readonly pist: Pist) {
+  /** masadaki pisti değiştirir (birkaç tünelli görevler) */
+  degistir(p: Pist) { this.pist = p; this.S = sinirlar(p); this.robot = null; this.iz = []; this.boyutla(); this.ciz(); }
+  /** pistin üstündeki küçük etiket (ör. "Tünel 2/3") */
+  baslik = "";
+  constructor(public pist: Pist) {
     this.S = sinirlar(pist);
     this.kok = h("div", "cizgi-tuval-kap", {}, this.tuval, this.gozGostergesi, this.sureYazi);
     this.gozlemci = new ResizeObserver(() => { this.boyutla(); this.ciz(); });
@@ -46,17 +50,47 @@ export class PistMasasi {
     c.strokeStyle = "rgba(0,0,0,.05)"; c.lineWidth = 1;
     for (let x = Math.ceil(S.x0 / 10) * 10; x < S.x1; x += 10) { const [a, b] = px(x, S.y0 + 2), [, d] = px(x, S.y1 - 2); c.beginPath(); c.moveTo(a, b); c.lineTo(a, d); c.stroke(); }
     if (P.koridor) {
-      /* müze kat planı: taş duvarlar, ahşap döşemeli koridor, sergi vitrinleri; yerde çizgi yok */
-      c.fillStyle = "#8d8172"; c.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
-      c.strokeStyle = "#d9c49c"; c.lineWidth = P.koridor * olcek; c.lineCap = "square"; c.lineJoin = "miter";
+      /* çizgisiz koridor: müze kat planı, kar labirenti ya da maden tüneli */
+      const tema = P.tema ?? "muze";
+      const RENK = { muze: ["#8d8172", "#d9c49c"], kar: ["#eef3f8", "#b9c9d8"], tunel: ["#3b3430", "#8a7563"] }[tema];
+      c.fillStyle = RENK[0]; c.fillRect(mx0, my0, mx1 - mx0, my1 - my0);
+      if (tema === "kar") { c.fillStyle = "rgba(160,180,200,.35)"; for (let i = 0; i < 60; i++) { const x = mx0 + ((i * 97) % 100) / 100 * (mx1 - mx0), y = my0 + ((i * 61) % 100) / 100 * (my1 - my0); c.beginPath(); c.arc(x, y, olcek * 1.2, 0, Math.PI * 2); c.fill(); } }
+      c.strokeStyle = RENK[1]; c.lineWidth = P.koridor * olcek; c.lineCap = "butt"; c.lineJoin = "miter";
       c.beginPath(); P.yol.forEach((q, i) => { const [x, y] = px(q[0], q[1]); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke();
-      c.strokeStyle = "rgba(120,90,50,.25)"; c.lineWidth = 1;
-      for (let i = 2; i < P.yol.length; i += 3) { const [x, y] = px(P.yol[i][0], P.yol[i][1]); c.beginPath(); c.arc(x, y, olcek * 0.6, 0, Math.PI * 2); c.stroke(); }
-      const [bx, by] = px(...P.yol[0]); c.fillStyle = "#2fbf5b"; c.fillRect(bx - 2 * olcek, by - P.koridor * olcek / 2, 1.2 * olcek, P.koridor * olcek);
-      const [fx, fy] = px(...P.yol[P.yol.length - 1]);
-      c.fillStyle = "#b5473a"; c.fillRect(fx - 3 * olcek, fy - P.koridor * olcek / 2, 3 * olcek, P.koridor * olcek);
-      c.fillStyle = "#fff"; c.font = `600 ${Math.max(10, olcek * 3)}px sans-serif`; c.textAlign = "right"; c.fillText("Kongre Salonu", fx - 4 * olcek, fy - P.koridor * olcek / 2 - olcek);
-      c.textAlign = "left"; c.fillText("Giriş", bx, by + P.koridor * olcek / 2 + olcek * 4);
+      if (tema === "muze") { c.strokeStyle = "rgba(120,90,50,.25)"; c.lineWidth = 1; for (let i = 2; i < P.yol.length; i += 3) { const [x, y] = px(P.yol[i][0], P.yol[i][1]); c.beginPath(); c.arc(x, y, olcek * 0.6, 0, Math.PI * 2); c.stroke(); } }
+      if (tema === "tunel") {
+        /* ahşap destekler (her 20 cm) ve raylar */
+        let top = 0;
+        for (let i = 1; i < P.yol.length; i++) {
+          const [ax, ay] = P.yol[i - 1], [bx, by] = P.yol[i], L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
+          for (let d = (20 - (top % 20)) % 20; d < L; d += 20) {
+            const qx = ax + ux * d, qy = ay + uy * d, k = P.koridor / 2;
+            const [x1, y1] = px(qx - uy * k, qy + ux * k), [x2, y2] = px(qx + uy * k, qy - ux * k);
+            c.strokeStyle = "#6b4a2b"; c.lineWidth = olcek * 1.6; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+          }
+          top += L;
+        }
+      }
+      const yon = (i: number, j: number) => { const [ax, ay] = P.yol[i], [bx, by] = P.yol[j], L = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / L, (by - ay) / L]; };
+      /* başlangıç çizgisi ve sondaki varış ya da göçük, koridora dik */
+      const dik = (q: [number, number], [ux, uy]: number[], kal: number, renk: string) => {
+        const k = P.koridor! / 2;
+        c.fillStyle = renk; c.beginPath();
+        const kose = [[-k, 0], [k, 0], [k, kal], [-k, kal]].map(([yan, ileri]) => px(q[0] - uy * yan + ux * ileri, q[1] + ux * yan + uy * ileri));
+        kose.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
+      };
+      const u0 = yon(0, 1), n = P.yol.length, u1 = yon(n - 2, n - 1), son = P.yol[n - 1] as [number, number];
+      dik(P.yol[0] as [number, number], u0, -1.2, "#2fbf5b");
+      if (P.hedefDur) {
+        /* göçük: koridorun sonunu kapatan taşlar */
+        dik(son, u1, 12, "#5a4c42");
+        for (let i = 0; i < 9; i++) { const yan = -P.koridor / 2 + 2 + (i * (P.koridor - 4)) / 8, ileri = 1 + (i % 3) * 3; const [x, y] = px(son[0] - u1[1] * yan + u1[0] * ileri, son[1] + u1[0] * yan + u1[1] * ileri); c.fillStyle = i % 2 ? "#7b6a5c" : "#94806e"; c.beginPath(); c.arc(x, y, olcek * (2.2 + (i % 3) * 0.6), 0, Math.PI * 2); c.fill(); }
+      } else dik(son, u1, -3, tema === "kar" ? "#2f80ed" : "#b5473a");
+      const et = P.etiketler ?? { bas: "Giriş", son: "Varış" };
+      c.fillStyle = tema === "kar" ? "#22313f" : "#fff"; c.font = `600 ${Math.max(10, olcek * 3)}px sans-serif`;
+      const [sx, sy] = px(son[0] - u1[0] * 6, son[1] - u1[1] * 6); c.textAlign = "center"; c.fillText(et.son, sx, sy - (P.koridor / 2 + 2) * olcek);
+      const [bx, by] = px(...P.yol[0]); c.textAlign = "left"; c.fillText(et.bas, bx, by + (P.koridor / 2 + 4) * olcek);
+      if (this.baslik) { c.textAlign = "left"; c.fillStyle = tema === "kar" ? "#22313f" : "#fff"; c.fillText(this.baslik, mx0 + olcek * 3, my0 + olcek * 5); }
     }
     c.strokeStyle = "#141414"; c.lineWidth = P.genislik * olcek; c.lineCap = "butt"; c.lineJoin = "round";
     let top = 0, ciziyor = false; c.beginPath();
@@ -78,6 +112,12 @@ export class PistMasasi {
     if (this.iz.length > 1) { c.strokeStyle = "rgba(47,128,237,.55)"; c.lineWidth = Math.max(1.5, olcek * 0.5); c.setLineDash([olcek * 1.5, olcek]); c.beginPath(); this.iz.forEach((d, i) => { const [x, y] = px(d.x, d.y); if (i) c.lineTo(x, y); else c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); }
     const r = this.robot ?? this.baslangic();
     const [rx, ry] = px(r.x, r.y);
+    if (P.hedefDur && r.uzaklik !== undefined) {
+      const ox = r.x + Math.cos(r.a) * MBOT.gozOnde, oy = r.y + Math.sin(r.a) * MBOT.gozOnde;
+      const [ax, ay] = px(ox, oy), [bx, by] = px(ox + Math.cos(r.a) * r.uzaklik, oy + Math.sin(r.a) * r.uzaklik);
+      c.strokeStyle = "rgba(255,210,90,.8)"; c.lineWidth = Math.max(1.5, olcek * 0.5); c.setLineDash([olcek * 1.2, olcek * 1.2]); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([]);
+      c.fillStyle = "#ffe08a"; c.font = `700 ${Math.max(10, olcek * 3)}px sans-serif`; c.textAlign = "center"; c.fillText(`${Math.round(r.uzaklik)} cm`, (ax + bx) / 2, (ay + by) / 2 - olcek * 3);
+    }
     c.save(); c.translate(rx, ry); c.rotate(-r.a); c.scale(olcek, olcek);
     c.fillStyle = "rgba(0,0,0,.22)"; c.fillRect(-7.5, -6.8, 17, 13.6);
     c.fillStyle = "#1d1d22"; c.fillRect(-4.5, -7.6, 7, 2.2); c.fillRect(-4.5, 5.4, 7, 2.2);

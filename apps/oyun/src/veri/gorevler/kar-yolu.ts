@@ -79,8 +79,31 @@ export const YAYLA: Gorev = {
   id: "yayla",
   etiket: "4. Bölüm",
   ad: "Kar yolu",
-  ozet: "Maden istasyonunda büyük mBot'a çizgi izlemeyi öğret, karla kapanmış eski izden madene git.",
+  ozet: "Kar labirentinden küçük mBot'u geçir, maden istasyonunda büyük mBot'a çizgi izlemeyi öğret, karla kapanmış eski izden madene git.",
   adimlar: [
+    {
+      id: "labirent", bolge: "yayla",
+      hedef: "Kar setlerinin arkasındaki depodan küçük mBot'u istasyona getir",
+      aciklama: "Tipi depoyla istasyonun arasını kar setleriyle kapattı. Küçük mBot'a süreli hareketlerle yolu öğret.",
+      isaret: { yer: "labirent-masa", yukseklik: 2 },
+      etkilesim: { yer: "labirent-masa", yazi: "Selim Hoca'nın yanındaki masaya otur", eylemler: [{ tur: "diyalog", id: "labirent" }, { tur: "lab", lab: "labirent" }] },
+      bitis: { tur: "lab", lab: "labirent" },
+      sonra: [{ tur: "sinav", id: "labirent" }],
+      odulKarti: { baslik: "Yol hazır!", metin: "Süreli hareketlerle kar labirentinin rotasını yazdın. Şimdi küçük mBot'u depodan çağır." },
+      atlama: { bolge: "yayla", giris: "labirent" }
+    },
+    {
+      id: "labirent-gecis", bolge: "yayla",
+      hedef: "Küçük mBot kar setlerinin arasından istasyona geliyor",
+      aciklama: "Labirentin ağzında bekle.",
+      isaret: { yer: "labirent", yukseklik: 3 },
+      etkilesim: { yer: "labirent", yazi: "Küçük mBot'u çalıştır", eylemler: [{ tur: "uygulama", id: "labirent" }] },
+      bitis: { tur: "uygulama", id: "labirent" },
+      sonra: [{ tur: "diyalog", id: "labirent-tamam" }],
+      oduller: [{ tur: "kart", id: "yildiz-dagi" }],
+      odulKarti: { baslik: "Küçük mBot geldi!", metin: "Kar setlerine değmeden depodan istasyona geldi; sırtında çizgi sensörünün kutusu var." },
+      atlama: { bolge: "yayla", giris: "labirent" }
+    },
     {
       id: "istasyon", bolge: "yayla",
       hedef: "İstasyondaki masada mBot'a çizgi izlemeyi öğret",
@@ -104,6 +127,6 @@ export const YAYLA: Gorev = {
   bitisKarti: {
     baslik: "Madene vardın!",
     metin: "Büyük mBot senin yazdığın programla karla kapanmış eski maden izini izledi ve Divriği demir madeninin ağzına vardı.",
-    siradaki: "Madenin içinde ultrasonik sensörle engel bul."
+    siradaki: "Madenci Osman Usta'nın vagonuna park sensörü yap."
   }
 };

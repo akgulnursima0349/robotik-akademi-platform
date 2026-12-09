@@ -62,20 +62,27 @@ describe("görev motoru", () => {
     expect(m.adimDurumu("sivas-yol")).toBe("gelecek");
   });
   it("son adım bitince oyun biter", () => {
-    const m = yeni(); m.adimaAtla("surus");
-    const s = m.olay({ tur: "surus-bitti" })!;
-    expect(s.bitenGorev?.id).toBe("yayla");
+    const m = yeni(); m.adimaAtla("davet");
+    const s = m.olay({ tur: "etkilesti", yer: "mihmandar" })!;
+    expect(s.bitenGorev?.id).toBe("divrigi");
     expect(s.yeni).toBeNull();
     expect(m.durum.bitti).toBe(true);
     expect(m.adim).toBeNull();
-    expect(m.olay({ tur: "surus-bitti" })).toBeNull();
+    expect(m.olay({ tur: "etkilesti", yer: "mihmandar" })).toBeNull();
+  });
+  it("yaylanın sürüşü bitince 5. bölüm (Divriği) başlar", () => {
+    const m = yeni(); m.adimaAtla("surus");
+    const s = m.olay({ tur: "surus-bitti" })!;
+    expect(s.bitenGorev?.id).toBe("yayla");
+    expect(s.yeni?.id).toBe("maden-yol");
+    expect(m.gorev.id).toBe("divrigi");
   });
   it("adıma atlayınca önceki ödüller toplanır", () => {
     const m = yeni();
     const o = m.adimaAtla("istasyon");
     expect(o.filter((x) => x.tur === "aksesuar").map((x) => x.id)).toEqual(["gozluk", "el-feneri", "bere", "atki"]);
     expect(m.durum.biten).toEqual(["karabas", "sandik", "cadir", "durak", "bekci", "mors-lab", "mors-cevap", "kopru", "orman", "kulube", "hafik-yol", "balikci", "iskele-lab", "iskele-gece",
-      "sivas-yol", "makasci", "gar-lab", "gar-tren", "degirmen-yol", "degirmenci", "degirmen-lab", "degirmen-un", "medrese-yol", "cini-ustasi", "medrese-lab", "medrese-pano", "gorevli", "kongre-lab", "kongre-tur", "divrigi-tren"]);
+      "sivas-yol", "makasci", "gar-lab", "gar-tren", "degirmen-yol", "degirmenci", "degirmen-lab", "degirmen-un", "medrese-yol", "cini-ustasi", "medrese-lab", "medrese-pano", "gorevli", "kongre-lab", "kongre-tur", "divrigi-tren", "labirent", "labirent-gecis"]);
     expect(o.filter((x) => x.tur === "parca").map((x) => x.id)).toEqual(expect.arrayContaining(["servo", "potansiyometre", "rgb-led", "tekerlek"]));
   });
   it("sürüş başarısızsa istasyona döner", () => {

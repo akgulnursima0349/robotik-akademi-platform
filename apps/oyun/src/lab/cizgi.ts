@@ -9,6 +9,11 @@ export type Pist = {
   yol: Nokta[]; genislik: number; /** çizgisiz aralıklar: başlangıçtan uzaklık (cm) */ kesikler: [number, number][]; baslangicAci: number;
   /** koridor genişliği (cm): verilirse yerde çizgi yok, robot duvarlar arasında süreyle gider (müze kat planı) */
   koridor?: number;
+  /** koridorun görünüşü ve uçlarındaki yazılar (masada) */
+  tema?: "muze" | "kar" | "tunel";
+  etiketler?: { bas: string; son: string };
+  /** koridorun sonu kapalı (göçük): robot ultrasonikle sona yaklaşıp bu aralıkta (cm, ön tamponla göçük arası) durmalı */
+  hedefDur?: [number, number];
 };
 
 /** mBot ölçüleri (cm) */
@@ -54,10 +59,34 @@ export function gozGorur(p: Pist, q: Nokta): Goz {
   return p.kesikler.some(([a, b]) => boyunca > a && boyunca < b) ? "beyaz" : "siyah";
 }
 
+/* ---------- koridor: duvarlar ve ultrasonik ölçüm ---------- */
+/** nokta koridorun içinde mi: çizgiye uzaklık yarı genişlikten az; koridorun başı ve sonu kapalı */
+export function koridordaMi(p: Pist, q: Nokta, pay = 0): boolean {
+  const yari = (p.koridor ?? 0) / 2 - pay, n = p.yol.length;
+  for (let i = 1; i < n; i++) {
+    const [ax, ay] = p.yol[i - 1], [bx, by] = p.yol[i]; const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1e-9;
+    let t = ((q[0] - ax) * dx + (q[1] - ay) * dy) / L2;
+    if (i === n - 1 && t > 1) continue;
+    /* girişin arkası açık: robot başlangıç çizgisinin gerisinde de koridorda sayılır */
+    if (i === 1 && t < 0) { if (t * Math.sqrt(L2) < -30) continue; }
+    else t = Math.max(0, Math.min(1, t));
+    if (Math.hypot(ax + dx * t - q[0], ay + dy * t - q[1]) <= yari) return true;
+  }
+  return false;
+}
+/** ultrasonik sensör (robotun önünde): baktığı yönde duvara ya da göçüğe uzaklık (cm, en çok 400) */
+export function ultrasonikOlc(p: Pist, x: number, y: number, a: number): number {
+  if (!p.koridor) return 400;
+  const ox = x + Math.cos(a) * MBOT.gozOnde, oy = y + Math.sin(a) * MBOT.gozOnde, c = Math.cos(a), s_ = Math.sin(a);
+  let d = 0;
+  for (const adim of [4, 1]) { while (d < 400 && koridordaMi(p, [ox + c * (d + adim), oy + s_ * (d + adim)])) d += adim; }
+  return Math.max(2, d);
+}
+
 /* ---------- benzetim ---------- */
-export type Durum = { x: number; y: number; a: number; vSol: number; vSag: number; vx: number; vy: number; gozler: [Goz, Goz]; kural: number };
+export type Durum = { x: number; y: number; a: number; vSol: number; vSag: number; vx: number; vy: number; gozler: [Goz, Goz]; kural: number; /** ultrasonik sensörün ölçtüğü uzaklık (cm) */ uzaklik?: number };
 export type Sonuc = {
-  sonuc: "tamam" | "cikti" | "kural-yok" | "durdu" | "zaman" | "hata";
+  sonuc: "tamam" | "cikti" | "kural-yok" | "durdu" | "zaman" | "hata" | "carpti";
   /** program hata verdiyse açıklaması */
   hata?: string;
   sure: number; ilerleme: number; iz: Durum[];
@@ -69,8 +98,8 @@ const TEKERLER: Record<Hareket, [number, number]> = { ileri: [1, 1], geri: [-1, 
 /** Robotu süren program: her adımda gözleri görür, tekerlerin hedef hızını (cm/sn) verir.
     Kural tablosu da, yorumlayıcıda çalışan mBot kodu da bu biçime çevrilir. */
 export interface Kontrolcu {
-  /** t: saniye; dönüş: [sol, sağ] hedef hız ya da null (bu adımda uygulanacak kural yok) */
-  adim(t: number, gozler: [Goz, Goz]): [number, number] | null;
+  /** t: saniye; uzaklik: ultrasonik sensörün önündeki engele uzaklığı (cm); dönüş: [sol, sağ] hedef hız ya da null (bu adımda uygulanacak kural yok) */
+  adim(t: number, gozler: [Goz, Goz], uzaklik?: number): [number, number] | null;
   /** programın kendisi durduysa (hata) açıklaması */
   hata?(): string | null;
   /** son uygulanan kuralın sırası (yalnız kural tablosunda) */
@@ -114,7 +143,8 @@ export function calistir(pist: Pist, programYaDaKontrolcu: Kural[] | Kontrolcu, 
     if (dongu <= 1e-9) {
       dongu = kontrol.periyot ?? adim;
       d.gozler = [gozGorur(pist, gozYeri(1)), gozGorur(pist, gozYeri(-1))];
-      const h = kontrol.adim(t, d.gozler);
+      if (pist.koridor) d.uzaklik = ultrasonikOlc(pist, d.x, d.y, d.a);
+      const h = kontrol.adim(t, d.gozler, d.uzaklik);
       const hata = kontrol.hata?.();
       if (hata) { hataMesaji = hata; return bitir("hata"); }
       d.kural = kuralli ? kontrol.kural ?? -1 : 0;
@@ -135,7 +165,15 @@ export function calistir(pist: Pist, programYaDaKontrolcu: Kural[] | Kontrolcu, 
     const yakin = enYakin(pist, ön);
     if (yakin.uzaklik < 4) enIleri = Math.max(enIleri, yakin.boyunca);
     const yari = pist.koridor ? pist.koridor / 2 : 0;
-    if (pist.koridor) {
+    if (pist.koridor && pist.hedefDur) {
+      /* tünel: gövde duvara değerse çarptı; sonuna yaklaşıp göçüğün önünde durursa tamam */
+      if (yakin.uzaklik < yari) enIleri = Math.max(enIleri, yakin.boyunca);
+      const kenar = [[MBOT.gozOnde + 1, 0], [-7, 6], [-7, -6], [MBOT.gozOnde, 5.5], [MBOT.gozOnde, -5.5]].some(([fx, fy]) => !koridordaMi(pist, [d.x + Math.cos(d.a) * fx - Math.sin(d.a) * fy, d.y + Math.sin(d.a) * fx + Math.cos(d.a) * fy]));
+      if (kenar) return bitir("carpti");
+      const duruyor = Math.hypot(d.vx, d.vy) < 0.3 && Math.abs(w) < 0.05;
+      if (duruyor && enIleri > uz - yari - 40) { const onu = ultrasonikOlc(pist, d.x, d.y, d.a); if (onu < pist.hedefDur[0] || onu > pist.hedefDur[1]) { durgun += adim; if (durgun > 3) return bitir("durdu"); continue; } }
+      if (duruyor && enIleri > uz - yari - 40) { durgun += adim; if (durgun > 1) return bitir("tamam"); continue; }
+    } else if (pist.koridor) {
       /* koridorda: duvara değmeden varış odasına girmek yeter */
       if (yakin.uzaklik < yari) enIleri = Math.max(enIleri, yakin.boyunca);
       if (enIleri > uz - 5 && yakin.uzaklik < yari) return bitir("tamam");
@@ -162,8 +200,23 @@ export const YAYLA_PISTI = pistCiz([0, 0], Math.PI / 2, [
   { donus: 60, yaricap: 24 }, { donus: -75, yaricap: 22 }, { duz: 40 }, { kesik: 3.5 }, { duz: 30 }, { donus: -40, yaricap: 30 }, { duz: 50 }
 ]);
 
+/** Koridor pisti: düz parçalar ve yerinde 90°'lik dönemeçler; yol yalnız köşelerden oluşur (ultrasonik ölçüm hızlı olsun) */
+export function koridorCiz(bas: Nokta, aci: number, parcalar: number[], genislik: number, ek: Partial<Pist> = {}): Pist {
+  /* parcalar: sırayla düz uzunluk (cm), dönüş (+1 sola, -1 sağa), düz, dönüş, … */
+  const yol: Nokta[] = [[...bas]]; let [x, y] = bas, a = aci;
+  for (let i = 0; i < parcalar.length; i++) {
+    if (i % 2 === 0) { x += Math.cos(a) * parcalar[i]; y += Math.sin(a) * parcalar[i]; yol.push([x, y]); }
+    else a += (parcalar[i] * Math.PI) / 2;
+  }
+  return { yol, genislik: 2.2, kesikler: [], baslangicAci: aci, koridor: genislik, ...ek };
+}
+
 /** Kongre Binası'nın müze katı (rehber robot): giriş → sola dön → koridor → sağa dön → kongre salonunun kapısı. Yerde çizgi yok. */
-export const MUZE_PISTI: Pist = { ...pistCiz([0, 0], 0, [{ duz: 60 }, { donus: 90, yaricap: 1 }, { duz: 45 }, { donus: -90, yaricap: 1 }, { duz: 55 }], 2.2), koridor: 26 };
+export const MUZE_PISTI: Pist = { ...pistCiz([0, 0], 0, [{ duz: 60 }, { donus: 90, yaricap: 1 }, { duz: 45 }, { donus: -90, yaricap: 1 }, { duz: 55 }], 2.2), koridor: 26, tema: "muze", etiketler: { bas: "Giriş", son: "Kongre Salonu" } };
+/** Yayladaki kar labirenti (masa ölçeğinde): dört dönemeç, süreyle geçilir */
+export const LABIRENT_PISTI: Pist = koridorCiz([0, 0], 0, [45, 1, 35, -1, 50, -1, 35, 1, 40], 24, { tema: "kar", etiketler: { bas: "Kapı", son: "İstasyon" } });
+/** Maden tünelleri: aynı program üçünde de çalışmalı. Uzunluklar farklı, sonda göçük var: süreyle yazılan program birinde durur, ötekinde göçüğe çarpar. */
+export const TUNEL_PISTLERI: Pist[] = [90, 140, 60].map((L) => koridorCiz([0, 0], 0, [L], 30, { tema: "tunel", hedefDur: [4, 25], etiketler: { bas: "Giriş", son: "Göçük" } }));
 
 export const ORNEK_COZUM: Kural[] = [
   { sol: "siyah", sag: "siyah", hareket: "ileri", hiz: 50 },

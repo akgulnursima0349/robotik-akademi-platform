@@ -12,7 +12,9 @@ export const KISILER: Record<string, Kisi> = {
   makasci: { id: "makasci", ad: "Makasçı Ahmet Usta", renk: "#2a3550" },
   degirmenci: { id: "degirmenci", ad: "Değirmenci Hasan Dayı", renk: "#8a6a44" },
   "cini-ustasi": { id: "cini-ustasi", ad: "Çini ustası Zehra Hanım", renk: "#1f8f8a" },
-  gorevli: { id: "gorevli", ad: "Müze görevlisi Elif Hanım", renk: "#7a2e3e" }
+  gorevli: { id: "gorevli", ad: "Müze görevlisi Elif Hanım", renk: "#7a2e3e" },
+  madenci: { id: "madenci", ad: "Madenci Osman Usta", renk: "#b0701e" },
+  mihmandar: { id: "mihmandar", ad: "Mihmandar Ayşe Hanım", renk: "#3a5236" }
 };
 
 export const KONUSMALAR: Record<string, Konusma[]> = {
@@ -87,12 +89,75 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
     { kisi: "hoca", ifade: "saskin", metin: "Eksi on iki derece! Bu soğukta bere ve atkı olmadan yaylada çok çabuk üşürsün. Al, bunlar senin." },
     { kisi: "hoca", ifade: "gulumse", metin: "Önce Hafik Gölü'ne uğra; iskelenin balıkçısının sana ihtiyacı var. Oradan dolmuşla Sivas'a geç: şehirdeki ustalara yardım edersen robotun için parça verirler. Sonra Divriği trenine bin; maden istasyonunda seni bekliyorum." }
   ],
+  labirent: [
+    { kisi: "hoca", ifade: "gulumse", metin: "Hoş geldin Yıldız Dağı'nın eteğine! Gece tipi vurdu; depoyla istasyonun arasını kar setleri kapattı." },
+    { kisi: "hoca", ifade: "dusunceli", metin: "Çizgi sensörü depoda, küçük mBot'un sırtında. Setlerin arasında dar, dolambaçlı bir geçit kaldı. Yolu bilen sensör yok: süreyle gidecek." },
+    { kisi: "kahraman", metin: "Kongre Binası'ndaki rehber robot gibi: ne kadar ileri, ne zaman dönecek, hepsini ben yazarım." }
+  ],
+  "labirent-tamam": [
+    { kisi: "hoca", ifade: "gulumse", metin: "İşte geldi! Ama yarın kar başka yere yığılırsa bu program işe yaramaz, bunu unutma. Yolu ezbere bilen robot, yol değişince şaşırır." }
+  ],
+  "labirent-cikti": [
+    { kisi: "hoca", ifade: "dusunceli", metin: "Kar setine takıldı. Masaya dönüp süreleri düzeltelim: hangi geçitte çarptığına bak." }
+  ],
   istasyon: [
-    { kisi: "hoca", ifade: "gulumse", metin: "Geldin! Büyük mBot'u madene götürmemiz lazım ama yol karla kapandı. Yalnız yerdeki siyah iz hâlâ görünüyor." },
+    { kisi: "hoca", ifade: "gulumse", metin: "Sensör geldi. Şimdi büyük mBot'u madene götürmemiz lazım ama yol karla kapandı. Yalnız yerdeki siyah iz hâlâ görünüyor." },
     { kisi: "hoca", ifade: "dusunceli", metin: "mBot'a çizgi izlemeyi öğret: iki gözü neyi görürse ne yapacağını kurallarla yaz. Önce masadaki küçük pistte dene." }
   ],
   surus: [
     { kisi: "hoca", ifade: "gulumse", metin: "Programın büyük mBot'a yüklendi. Sıkı tutun!" }
+  ],
+  /* 3. perde: Divriği madeni ve Ulu Camii */
+  madenci: [
+    { kisi: "madenci", ifade: "gulumse", metin: "Hoş geldin evlat! Ben Osman Usta. Büyük mBot'la izden geldiğinizi gördüm; meğer Selim Hoca'nın öğrencisiymişsin." },
+    { kisi: "madenci", ifade: "dusunceli", metin: "Ocağın kenarındaki hatta dün gece toprak kaydı, rayların sonuna bir göçük yığıldı. Dolu vagon inerken önünü göremiyorum; ya geç fren yaparsam?" },
+    { kisi: "kahraman", ifade: "dusunceli", metin: "Arabalardaki park sensörü gibi bir şey yapabilirim: göçük yaklaştıkça bip sıklaşır, iyice yaklaşınca sürekli öter." },
+    { kisi: "madenci", ifade: "gulumse", metin: "Sesle mi ölçüyor? Yarasa gibi! Masada ne lazımsa var; ölçüyü sana bırakıyorum." }
+  ],
+  "vagon-bekle": [
+    { kisi: "madenci", metin: "Sensörü vagonun önüne taktık. Ben frendeyim; sen bipleri dinle. Sürekli ötünce çekerim." }
+  ],
+  "vagon-tamam": [
+    { kisi: "madenci", ifade: "gulumse", metin: "Göçüğün dibinde, bir karış kala durdu! Al bu mesafe sensörünü, bir de buzzer; robotun rakibini bununla görsün." },
+    { kisi: "madenci", ifade: "dusunceli", metin: "Bir derdim daha var. Eski galerilerden birinde de göçük olmuş ama hangisinde, ne kadar içeride, bilen yok. İçerisi karanlık, insan girmesi tehlikeli." }
+  ],
+  "vagon-erken": [
+    { kisi: "madenci", ifade: "dusunceli", metin: "Sensör daha göçük uzaktayken sürekli ötmeye başladı; ben de vagonu yolun ortasında durdurdum. Uzaklıkları masada bir daha dene." }
+  ],
+  "vagon-carpti": [
+    { kisi: "madenci", ifade: "dusunceli", metin: "Hiç sürekli ötmedi; vagon göçüğe dayandı! Neyse ki yavaştık. Göçük 10 cm'den yakınken sürekli ötmeli." }
+  ],
+  tunel: [
+    { kisi: "madenci", metin: "Galerinin uzunluğunu kimse bilmiyor. Süreyle yazarsan robot ya göçüğe çarpar ya da yarı yolda kalır." },
+    { kisi: "kahraman", ifade: "gulumse", metin: "O zaman mBot önüne bakacak: ultrasonik gözüyle uzaklığı ölçüp göçüğün önünde kendisi duracak." }
+  ],
+  "galeri-tamam": [
+    { kisi: "madenci", ifade: "gulumse", metin: "Durduğu yer, galerinin girişinden tam yirmi metre içeride. Kazacağımız yeri biliyoruz artık!" },
+    { kisi: "madenci", metin: "Seni Divriği'ye ben indireyim. Ulu Camii'yi görmeden gitme; Ayşe Hanım da bir pano derdindeydi." }
+  ],
+  "galeri-carpti": [
+    { kisi: "madenci", ifade: "dusunceli", metin: "Robot göçüğe çarptı; neyse ki sağlam. Programı masada üç tünelde de dene: hepsinde göçüğün önünde durmalı." }
+  ],
+  mihmandar: [
+    { kisi: "mihmandar", ifade: "gulumse", metin: "Hoş geldin! Ben Ayşe, bu caminin gönüllü mihmandarıyım. Divriği Ulu Camii ve Darüşşifası: 1228'de Mengücekli Ahmet Şah ve eşi Turan Melek yaptırdı." },
+    { kisi: "mihmandar", metin: "Kapılardaki taş oymalara bak: hiçbiri ötekine benzemez. Mimarı Ahlatlı Hürrem Şah. 1985'te Türkiye'den UNESCO Dünya Mirası Listesi'ne giren ilk eser oldu." },
+    { kisi: "mihmandar", ifade: "dusunceli", metin: "Batı kapısına bir pano kurmak istiyoruz: ziyaretçileri karşılasın, saysın, ikindi vakti kapıda beliren gölgeyi haber versin." },
+    { kisi: "kahraman", ifade: "gulumse", metin: "Mesafe sensörü, ışık sensörü, bir buton ve bir LCD ekran… Hepsini bir arada kullanırım!" }
+  ],
+  "pano-as": [
+    { kisi: "mihmandar", metin: "Panoyu kapının yanına astık. Öğleden ikindiye kadar bekleyelim; ziyaretçiler gelir, güneş batı kapısına döner." }
+  ],
+  "pano-tamam": [
+    { kisi: "mihmandar", ifade: "gulumse", metin: "Ziyaretçiler bayıldı! Al bu LCD ekranı; robotun da kendini anlatsın." }
+  ],
+  "pano-eksik": [
+    { kisi: "mihmandar", ifade: "dusunceli", metin: "Pano bazı şeyleri kaçırdı. Masaya dönüp her durumu tek tek dene: ziyaretçi, güneş ve buton." }
+  ],
+  davet: [
+    { kisi: "mihmandar", metin: "Az önce bir mektup getirdiler, senin adına. Selim Hoca'dan." },
+    { kisi: "anlatici", metin: "\"Sevgili öğrencim, Sivas Robot Sumo Turnuvası bu ay yapılıyor. Topladığın parçalarla kendi sumo robotunu kur, seni Sivas'ta bekliyorum. Karabaş'a da selam. — Selim Hoca\"" },
+    { kisi: "kahraman", ifade: "gulumse", metin: "Karabaş, duydun mu? Turnuvaya gidiyoruz!" },
+    { kisi: "karabas", metin: "Hav!" }
   ],
   /* 2. perde: Sivas şehri */
   makasci: [

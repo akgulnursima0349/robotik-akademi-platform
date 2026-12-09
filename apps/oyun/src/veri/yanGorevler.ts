@@ -38,5 +38,17 @@ export const YAN_GOREVLER: YanGorev[] = [
     asamalar: [{ yer: "simetri", yazi: "Yıldızın simetrisini bul", eylemler: [{ tur: "sinav", id: "simetri" }] }],
     oduller: [{ tur: "kart", id: "cifte-minareli" }],
     odulKarti: { baslik: "Simetriyi buldun!", metin: "Zehra Hanım sana Gök Medrese'nin komşusu Çifte Minareli Medrese'nin kartını verdi." }
+  },
+  {
+    id: "vagon-say", bolge: "maden", ad: "Vagonları say", aciklama: "Osman Usta bir günde kaç vagon cevher çıktığını soruyor.", acilis: "madenci",
+    asamalar: [{ yer: "vagonlar", yazi: "Vagon dizisine bak", eylemler: [{ tur: "sinav", id: "vagon-say" }] }],
+    oduller: [{ tur: "kart", id: "cevher-yolu" }],
+    odulKarti: { baslik: "Doğru hesap!", metin: "Osman Usta sana cevherin yolunu anlatan kartı verdi." }
+  },
+  {
+    id: "golge-saati", bolge: "divrigi", ad: "Gölgenin saati", aciklama: "Batı kapısındaki gölge her gün görünmüyor. Ne zaman belirdiğini bul.", acilis: "mihmandar",
+    asamalar: [{ yer: "golge", yazi: "Kapının gölgesine bak", eylemler: [{ tur: "sinav", id: "golge-saati" }] }],
+    oduller: [{ tur: "kart", id: "tac-kapi-golgesi" }],
+    odulKarti: { baslik: "Gölgenin sırrını buldun!", metin: "Ayşe Hanım sana taç kapıdaki gölgenin kartını verdi." }
   }
 ];

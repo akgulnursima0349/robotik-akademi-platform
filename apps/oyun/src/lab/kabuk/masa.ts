@@ -2,7 +2,7 @@
    çalışırken butona basılır, potansiyometre çevrilir. Devrenin elektrik durumu (LED parlaklığı, yanık LED, buzzer) burada görünür. */
 import { s } from "./dom";
 import type { Devre, DevreSonucu, Kablo } from "../devre/devre";
-import { PARCA_TANIMLARI, bacakDelikleri, ledMi, type ParcaOrnegi, type ParcaTuru } from "../devre/parcalar";
+import { PARCA_TANIMLARI, bacakDelikleri, engelUzakligi, ledMi, type ParcaOrnegi, type ParcaTuru } from "../devre/parcalar";
 import { SATIRLAR, SUTUN, delikAnahtari, type Delik, type PinAdi, type Satir, type Uc } from "../devre/tahta";
 
 /* ---------- yerleşim (SVG birimleri) ---------- */
@@ -28,6 +28,9 @@ const LED_RENK: Partial<Record<ParcaTuru, [string, string, string]>> = {
   "led-kirmizi": ["#c7202c", "#ff5a3c", "#ff4b2b"], "led-sari": ["#d9a400", "#ffe14d", "#ffd21f"], "led-yesil": ["#1e9a4a", "#5df08a", "#3be070"]
 };
 
+/** kaydırıcısı olan parçalar: potansiyometrenin düğmesi, mesafe sensörünün önündeki engel */
+const AYARLI = new Set<ParcaTuru>(["pot", "hcsr04", "su"]);
+export interface LcdGoruntusu { satirlar: string[]; isik: boolean }
 export interface TepsiOgesi { tur: ParcaTuru; adet: number }
 export interface MasaSecenegi { tepsi: TepsiOgesi[]; not: string[] }
 
@@ -49,7 +52,7 @@ export class Masa {
   private halka = s("circle", { r: 9, class: "uc-halka", visibility: "hidden" });
   private sur: null | { tur: "parca"; p: ParcaOrnegi; yeni: boolean; ofs: Nokta; bas: Nokta; g: SVGGElement; onceki: Delik | null; basma: boolean }
     | { tur: "kablo"; bas: { uc: Uc; n: Nokta }; cizgi: SVGPathElement; tiklama: boolean }
-    | { tur: "pot"; p: ParcaOrnegi; basX: number; basAyar: number } = null;
+    | { tur: "pot"; p: ParcaOrnegi; basX: number; basY: number; basAyar: number; dikey: boolean } = null;
 
   constructor(readonly secenek: MasaSecenegi) {
     this.svg = s("svg", { viewBox: "0 0 1000 720", class: "lab-svg", role: "group", "aria-label": "Çalışma masası: Arduino Uno, breadboard ve malzeme tepsisi" });
@@ -88,7 +91,7 @@ export class Masa {
   }
   /** test ve geliştirici için: türüyle parça ekler */
   parcaEkle(tur: ParcaTuru, sutun: number, satir: Satir, yon: 1 | -1 = 1, id = `${tur}-${++this.sayac}`): string | null {
-    const p: ParcaOrnegi = { id, tur, konum: { sutun, satir }, yon, ayar: tur === "pot" ? 0.5 : undefined };
+    const p: ParcaOrnegi = { id, tur, konum: { sutun, satir }, yon, ayar: AYARLI.has(tur) ? 0.5 : undefined };
     if (!this.yerlestir(p, { sutun, satir })) return null;
     this.ciz(); this.degisti(); return id;
   }
@@ -113,7 +116,8 @@ export class Masa {
   yanikLedleriKaldir(ids: Iterable<string>) { const s_ = new Set(ids); this.devre.parcalar = this.devre.parcalar.filter((p) => !s_.has(p.id)); this.ciz(); this.degisti(); }
 
   /** elektrik durumunu gösterir */
-  durumGoster(d: DevreSonucu | null, buzzer: { frekans: number } | null, servolar?: Map<string, number>) { this.sonDurum = d; this.buzzer = buzzer; if (servolar) this.servolar = servolar; this.isiklariCiz(); }
+  durumGoster(d: DevreSonucu | null, buzzer: { frekans: number } | null, servolar?: Map<string, number>, lcd?: LcdGoruntusu | null) { this.sonDurum = d; this.buzzer = buzzer; if (servolar) this.servolar = servolar; this.lcd = d ? lcd ?? null : null; this.isiklariCiz(); }
+  private lcd: LcdGoruntusu | null = null;
   /** servoların kol açısı (derece); program durunca kol olduğu yerde kalır */
   private servolar = new Map<string, number>();
   private buzzer: { frekans: number } | null = null;
@@ -128,8 +132,8 @@ export class Masa {
       const kalan = this.kalan(t.tur);
       if (kalan <= 0) continue;
       const g = parcaCiz({ id: `tepsi-${t.tur}`, tur: t.tur, konum: { sutun: 0, satir: "a" }, yon: 1, ayar: 0.5 });
-      const yer = this.tepsiYeri.get(t.tur)!, gen = genislik(t.tur);
-      g.setAttribute("transform", `translate(${yer.x - gen / 2} ${yer.y})`);
+      const yer = this.tepsiYeri.get(t.tur)!, olc = t.tur === "lcd" ? 0.45 : t.tur === "hcsr04" ? 0.8 : 1, gen = genislik(t.tur) * olc;
+      g.setAttribute("transform", `translate(${yer.x - gen / 2} ${yer.y}) scale(${olc})`);
       g.dataset.tepsi = t.tur;
       g.setAttribute("aria-label", `${PARCA_TANIMLARI[t.tur].ad} (tepside ${kalan}). Sürükleyip breadboard'a bırak.`);
       parca.append(g);
@@ -188,6 +192,11 @@ export class Masa {
         g.querySelector(".servo-kol")?.setAttribute("transform", `translate(${ARALIK} -50) rotate(${aci - 90})`);
         g.querySelector(".servo-aci")!.textContent = `${Math.round(aci)}°`;
       }
+      if (p.tur === "lcd") {
+        const l = this.lcd;
+        g.classList.toggle("lcd-acik", !!l?.isik);
+        g.querySelectorAll<SVGTextElement>(".lcd-satir").forEach((t, i) => { t.textContent = (l?.satirlar[i] ?? "").slice(0, 16).padEnd(16, " ").replace(/ /g, "\u00a0"); });
+      }
       if (p.tur === "buzzer" && this.buzzer) {
         const yer = this.parcaKonumu(p);
         isik.append(s("g", { class: "buzzer-ses", transform: `translate(${yer.x + 22} ${yer.y - 54})` },
@@ -233,7 +242,7 @@ export class Masa {
         e.preventDefault(); svg.setPointerCapture(e.pointerId);
         if (g.dataset.tepsi) {
           const tur = g.dataset.tepsi as ParcaTuru;
-          const yeni: ParcaOrnegi = { id: `${tur}-${++this.sayac}`, tur, konum: { sutun: 0, satir: "a" }, yon: 1, ayar: tur === "pot" ? 0.5 : undefined };
+          const yeni: ParcaOrnegi = { id: `${tur}-${++this.sayac}`, tur, konum: { sutun: 0, satir: "a" }, yon: 1, ayar: AYARLI.has(tur) ? 0.5 : undefined };
           const t = g.transform.baseVal.consolidate()!.matrix;
           this.sur = { tur: "parca", p: yeni, yeni: true, ofs: { x: p.x - t.e, y: p.y - t.f }, bas: p, g, onceki: null, basma: false };
           g.classList.add("tutuluyor");
@@ -241,7 +250,9 @@ export class Masa {
         }
         const parca = this.devre.parcalar.find((x) => x.id === g.dataset.id)!;
         /* potansiyometrenin düğmesi: yana sürükleyince döner */
-        if (parca.tur === "pot" && (e.target as Element).closest(".pot-dugme")) { this.sur = { tur: "pot", p: parca, basX: p.x, basAyar: parca.ayar ?? 0.5 }; return; }
+        if (parca.tur === "pot" && (e.target as Element).closest(".pot-dugme")) { this.sur = { tur: "pot", p: parca, basX: p.x, basY: p.y, basAyar: parca.ayar ?? 0.5, dikey: false }; return; }
+        /* mesafe sensörünün önündeki engel: yukarı çekince uzaklaşır */
+        if ((parca.tur === "hcsr04" || parca.tur === "su") && (e.target as Element).closest(".engel-tutamak")) { this.sur = { tur: "pot", p: parca, basX: p.x, basY: p.y, basAyar: parca.ayar ?? 0.5, dikey: true }; return; }
         const t = g.transform.baseVal.consolidate()!.matrix;
         this.sur = { tur: "parca", p: parca, yeni: false, ofs: { x: p.x - t.e, y: p.y - t.f }, bas: p, g, onceki: parca.konum, basma: parca.tur === "buton" };
         if (parca.tur === "buton") this.bas(parca.id, true);
@@ -256,7 +267,7 @@ export class Masa {
     });
     svg.addEventListener("pointermove", (e) => {
       const p = this.svgNokta(e), sur = this.sur;
-      if (sur?.tur === "pot") { this.ayarla(sur.p.id, sur.basAyar + (p.x - sur.basX) / 160); return; }
+      if (sur?.tur === "pot") { this.ayarla(sur.p.id, sur.dikey ? sur.basAyar - (p.y - sur.basY) / 150 : sur.basAyar + (p.x - sur.basX) / 160); return; }
       if (sur?.tur === "parca") {
         if (Math.hypot(p.x - sur.bas.x, p.y - sur.bas.y) > 6) {
           if (sur.basma) { sur.basma = false; this.bas(sur.p.id, false); }
@@ -303,6 +314,7 @@ export class Masa {
       else if ((e.key === "r" || e.key === "R") && ledMi(p.tur)) { p.yon = p.yon === 1 ? -1 : 1; this.ciz(); this.degisti(); }
       else if (e.key === " " && p.tur === "buton") { e.preventDefault(); this.bas(p.id, true); }
       else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && p.tur === "pot") { e.preventDefault(); this.ayarla(p.id, (p.ayar ?? 0.5) + (e.key === "ArrowRight" ? 0.05 : -0.05)); }
+      else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && (p.tur === "hcsr04" || p.tur === "su")) { e.preventDefault(); this.ayarla(p.id, (p.ayar ?? 0.5) + (e.key === "ArrowUp" ? 0.025 : -0.025)); }
       else return;
       this.svg.querySelector<SVGGElement>(`[data-id="${p.id}"]`)?.focus();
     });
@@ -411,6 +423,60 @@ function parcaCiz(p: ParcaOrnegi): SVGGElement {
         s("circle", { r: 4, fill: "#c9ced4" })),
       s("text", { x: ARALIK + 34, y: -40, class: "pot-yazi servo-aci", "text-anchor": "start" }, "90°"),
       s("rect", { x: -12, y: -84, width: 2 * ARALIK + 24, height: 92, class: "tutamak" })
+    );
+  } else if (p.tur === "hcsr04") {
+    /* mavi kart, iki gümüş göz; önünde (yukarıda) sürüklenebilen engel ve uzaklık yazısı */
+    const cm = engelUzakligi(p.ayar), y = -78 - ((cm - 2) / 198) * 150, tepside = p.id.startsWith("tepsi-");
+    g.append(
+      ...[0, 1, 2, 3].map((i) => s("path", { d: `M${i * ARALIK} 0 V-12`, class: "bacak" })),
+      s("rect", { x: -22, y: -42, width: 3 * ARALIK + 44, height: 30, rx: 3, fill: "#2366b8", stroke: "#164580" }),
+      ...[0, 1].map((i) => s("g", {}, s("circle", { cx: -4 + i * 74, cy: -40, r: 15, fill: "url(#metal)", stroke: "#7b838c" }), s("circle", { cx: -4 + i * 74, cy: -40, r: 10, fill: "#3a3f45" }))),
+      ...["VCC", "Trig", "Echo", "GND"].map((a, i) => s("text", { x: i * ARALIK, y: -15, class: "dht-bacak-yazi", "text-anchor": "middle", fill: "#fff" }, a)),
+      ...(tepside ? [] : [s("path", { d: `M${1.5 * ARALIK} -56 V${y + 12}`, stroke: "#9ec5ff", "stroke-width": 2, "stroke-dasharray": "4 5", class: "mesafe-isini" }),
+      s("g", { class: "engel-tutamak", transform: `translate(${1.5 * ARALIK} ${y})`, "aria-label": `Engel ${cm} cm uzakta; yukarı aşağı sürükle` },
+        s("rect", { x: -46, y: -12, width: 92, height: 22, rx: 4, fill: "#8a7c6b", stroke: "#5e5245" }),
+        s("text", { x: 0, y: 4, class: "pot-yazi", "text-anchor": "middle", fill: "#fff" }, `${cm} cm`),
+        s("rect", { x: -50, y: -18, width: 100, height: 34, class: "tutamak" }))]),
+      s("rect", { x: -26, y: -60, width: 3 * ARALIK + 52, height: 66, class: "tutamak" })
+    );
+  } else if (p.tur === "ir") {
+    /* siyah kubbeli alıcı, üç bacak */
+    g.append(
+      ...[0, 1, 2].map((i) => s("path", { d: `M${i * ARALIK} 0 V-16`, class: "bacak" })),
+      s("rect", { x: -6, y: -40, width: 2 * ARALIK + 12, height: 24, rx: 3, fill: "#1e1e24" }),
+      s("ellipse", { cx: ARALIK, cy: -40, rx: 12, ry: 10, fill: "#2c2c34" }),
+      s("ellipse", { cx: ARALIK - 3, cy: -43, rx: 4, ry: 3, fill: "#55556a" }),
+      ...["OUT", "GND", "VCC"].map((a, i) => s("text", { x: i * ARALIK, y: 10, class: "dht-bacak-yazi", "text-anchor": "middle" }, a)),
+      s("rect", { x: -10, y: -54, width: 2 * ARALIK + 20, height: 60, class: "tutamak" })
+    );
+  } else if (p.tur === "su") {
+    /* su seviyesi sensörü: kırmızı şerit, iletken izler; bardağın suyu sürüklenerek yükselir */
+    const a = Math.min(1, Math.max(0, p.ayar ?? 0.3)), tepside = p.id.startsWith("tepsi-");
+    const ust = -150, alt = -18, suY = alt - (alt - ust) * (0.08 + a * 0.62);
+    g.append(
+      ...[0, 1, 2].map((i) => s("path", { d: `M${i * ARALIK} 0 V-14`, class: "bacak" })),
+      ...(tepside ? [] : [s("rect", { x: -30, y: ust - 10, width: 2 * ARALIK + 60, height: alt - ust + 14, rx: 6, fill: "rgba(200,230,245,.35)", stroke: "#9fc3d6", "stroke-width": 2 }),
+        s("rect", { x: -28, y: suY, width: 2 * ARALIK + 56, height: alt - suY + 2, fill: "rgba(43,181,176,.55)" })]),
+      s("rect", { x: -6, y: ust, width: 2 * ARALIK + 12, height: alt - ust, rx: 3, fill: "#c0392b", stroke: "#8e2a20" }),
+      ...[0, 1, 2, 3, 4].map((i) => s("path", { d: `M${4 + i * 8} ${ust + 8} V${alt - 30}`, stroke: "#e8c46a", "stroke-width": 2.4 })),
+      ...["S", "+", "−"].map((a_, i) => s("text", { x: i * ARALIK, y: 10, class: "dht-bacak-yazi", "text-anchor": "middle" }, a_)),
+      ...(tepside ? [] : [s("g", { class: "engel-tutamak", transform: `translate(${ARALIK} ${suY})`, "aria-label": `Su seviyesi %${Math.round(a * 100)}; yukarı aşağı sürükle` },
+        s("rect", { x: 36, y: -11, width: 52, height: 22, rx: 4, fill: "#2b8f8a" }),
+        s("text", { x: 62, y: 4, class: "pot-yazi", "text-anchor": "middle" }, `%${Math.round(a * 100)}`),
+        s("rect", { x: -40, y: -16, width: 132, height: 32, class: "tutamak" }))]),
+      s("rect", { x: -32, y: ust - 14, width: 2 * ARALIK + 64, height: alt - ust + 20, class: "tutamak" })
+    );
+  } else if (p.tur === "lcd") {
+    /* 16×2 LCD: dört başlık bacağı (GND VCC SDA SCL) tahtanın en alt sırasında, ekran aşağıda sarkar */
+    const x0 = 1.5 * ARALIK - 104;
+    g.append(
+      ...[0, 1, 2, 3].map((i) => s("path", { d: `M${i * ARALIK} 0 V12`, class: "bacak" })),
+      s("rect", { x: x0, y: 10, width: 208, height: 70, rx: 4, fill: "#1d6a3a", stroke: "#124726" }),
+      s("rect", { x: x0 + 10, y: 24, width: 188, height: 46, rx: 3, class: "lcd-cam" }),
+      s("text", { x: x0 + 17, y: 43, class: "lcd-satir" }, ""),
+      s("text", { x: x0 + 17, y: 63, class: "lcd-satir" }, ""),
+      ...["GND", "VCC", "SDA", "SCL"].map((a, i) => s("text", { x: i * ARALIK, y: 20, class: "dht-bacak-yazi", "text-anchor": "middle", fill: "#fff" }, a)),
+      s("rect", { x: x0 - 4, y: -6, width: 216, height: 90, class: "tutamak" })
     );
   } else if (p.tur === "buzzer") {
     g.append(

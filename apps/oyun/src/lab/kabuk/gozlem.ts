@@ -2,7 +2,7 @@
    "LED 2 saniye yandı", "dışarısı donarken LED yanıyor, içerisi sıcakken sönük", "mBot pistin sonuna vardı". */
 import type { Devre, DevreSonucu } from "../devre/devre";
 import { baglantilar } from "../devre/devre";
-import { isikliMi, type ParcaTuru } from "../devre/parcalar";
+import { engelUzakligi, isikliMi, type ParcaTuru } from "../devre/parcalar";
 import type { PinAdi } from "../devre/tahta";
 
 /** bir parça bacağı ya da kart pini */
@@ -40,7 +40,17 @@ export type Olcut =
   /** servonun kolu potansiyometreyi izliyor: düğme kısıkken, ortadayken ve sonuna kadar açıkken kol karşılık gelen açıda (map) */
   | { t: "pot-servo"; sure: number }
   /** RGB LED bu rengi (0–1 oranları) gösteriyor */
-  | { t: "renk"; hedef: [number, number, number]; sure: number; ad?: string };
+  | { t: "renk"; hedef: [number, number, number]; sure: number; ad?: string }
+  /** LCD'nin ışığı açık ve (verilen satırında ya da herhangi bir satırında) bu yazı görünüyor (büyük küçük harf ayrılmaz) */
+  | { t: "lcd"; metin: string; satir?: number; sure: number }
+  /** koşul sağlanırken (ortam, engel uzaklığı, buton) LCD bu yazıyı gösteriyor */
+  | { t: "lcd-kosullu"; kosul: { ortam?: string; mesafe?: [number, number]; buton?: "basili" | "birakik" }; metin: string; sure: number }
+  /** park sensörü: engel uzakken buzzer susar, ortada kesik kesik öter, çok yakında sürekli öter */
+  | { t: "park"; sure: number }
+  /** ziyaretçi sayacı: engel (ziyaretçi) her yaklaşışında LCD'deki sayı bir artar */
+  | { t: "sayac" }
+  /** mBot görevin bütün pistlerini (tünellerini) bitirdi */
+  | { t: "pist-hepsi" };
 
 /** gözlemcinin her karede gördükleri */
 export interface Anlik {
@@ -55,7 +65,17 @@ export interface Anlik {
   pistIlerleme: number;
   /** servoların kol açısı (derece) */
   servolar?: Map<string, number>;
+  /** LCD'nin gösterdiği (LCD yoksa ya da program çalışmıyorsa null) */
+  lcd?: { satirlar: string[]; isik: boolean } | null;
+  /** buzzer şu an ötüyor mu */
+  buzzer?: boolean;
+  /** görevin kaç pisti var, kaçı bitti */
+  pistSayisi?: number;
+  pistTamam?: number;
 }
+/** masadaki mesafe sensörünün önündeki engelin uzaklığı (cm); sensör yoksa null */
+export function engelMesafesi(a: Anlik): number | null { const p = a.devre.parcalar.find((x) => x.tur === "hcsr04"); return p ? engelUzakligi(p.ayar) : null; }
+const lcdGosteriyor = (a: Anlik, metin: string, satir?: number) => !!a.lcd?.isik && a.lcd.satirlar.some((x, i) => (satir === undefined || i === satir) && x.toLocaleLowerCase("tr").includes(metin.toLocaleLowerCase("tr")));
 
 /** RGB LED'in kanallarının oranları (en parlak kanal 1) ve parlaklığı; RGB LED yoksa null */
 export function rgbRengi(a: Anlik): { oran: [number, number, number]; parlaklik: number } | null {
@@ -73,16 +93,17 @@ export class Gozlemci {
   private sure = new Map<number, number>();
   private tutuldu = new Set<number>();
   /** geçmişe bakan ölçütlerin durumu (yanıp sönme sayımı, potansiyometre konumları) */
-  private gecmis = new Map<number, { t: number; son: Map<string, boolean>; degisim: Map<string, number[]>; ikisi: number; kovalar: Map<string, number> }>();
+  private gecmis = new Map<number, { t: number; son: Map<string, boolean>; degisim: Map<string, number[]>; ikisi: number; kovalar: Map<string, number>; sayilar: number[]; yaklasma: number; uzakta: boolean }>();
   constructor(readonly olcutler: Olcut[]) {}
   sifirla() { this.sure.clear(); this.tutuldu.clear(); this.gecmis.clear(); }
   /** dt: milisaniye; dönüş: her ölçütün sağlanıp sağlanmadığı */
   guncelle(a: Anlik, dt: number): boolean[] {
     return this.olcutler.map((o, i) => {
       if (this.tutuldu.has(i)) return true;
-      const anlik = o.t === "sirali-kirpma" || o.t === "pot-servo" ? this.gecmiseBak(i, o, a, dt) : anlikBak(o, a);
+      const anlik = o.t === "sirali-kirpma" || o.t === "pot-servo" || o.t === "park" || o.t === "sayac" ? this.gecmiseBak(i, o, a, dt) : anlikBak(o, a);
       if (anlik === "anlik-evet") return true;
       if (anlik === "anlik-hayir") return false;
+      if (!anlik && !("sure" in o)) return false;
       const sure = anlik ? (this.sure.get(i) ?? 0) + dt : 0;
       this.sure.set(i, sure);
       const gereken = "sure" in o ? o.sure : 0;
@@ -94,7 +115,7 @@ export class Gozlemci {
   /** yanıp sönme ve potansiyometre izleme: son birkaç saniyeye bakar */
   private gecmiseBak(i: number, o: Olcut, a: Anlik, dt: number): boolean | "anlik-evet" {
     let g = this.gecmis.get(i);
-    if (!g) { g = { t: 0, son: new Map(), degisim: new Map(), ikisi: 0, kovalar: new Map() }; this.gecmis.set(i, g); }
+    if (!g) { g = { t: 0, son: new Map(), degisim: new Map(), ikisi: 0, kovalar: new Map(), sayilar: [], yaklasma: 0, uzakta: true }; this.gecmis.set(i, g); }
     g.t += dt;
     if (!a.calisiyor || !a.durum) { g.degisim.clear(); g.kovalar.clear(); return false; }
     if (o.t === "sirali-kirpma") {
@@ -110,6 +131,34 @@ export class Gozlemci {
       g.ikisi = yaniklar.length >= 2 ? g.ikisi + dt : Math.max(0, g.ikisi - dt);
       const kirpan = [...g.degisim.values()].filter((l) => l.length >= 2).length;
       return kirpan >= 2 && g.ikisi < 250;
+    }
+    if (o.t === "park") {
+      const m = engelMesafesi(a);
+      if (m === null) return false;
+      const ses = !!a.buzzer;
+      if (g.son.has("ses") && g.son.get("ses") !== ses) g.degisim.set("ses", [...(g.degisim.get("ses") ?? []), g.t]);
+      g.son.set("ses", ses);
+      g.degisim.set("ses", (g.degisim.get("ses") ?? []).filter((x) => x >= g!.t - 2500));
+      const ekle = (k: string, olur: boolean) => g!.kovalar.set(k, olur ? (g!.kovalar.get(k) ?? 0) + dt : 0);
+      /* her kova kendi koşulu bozulunca sıfırlanır; bir kez dolunca "tamam" olarak işaretlenir */
+      const tamam = (k: string) => { if ((g!.kovalar.get(k) ?? 0) >= o.sure) g!.kovalar.set(`${k}-tamam`, 1); };
+      if (m >= 60) { ekle("uzak", !ses); tamam("uzak"); }
+      else if (m <= 10) { ekle("yakin", ses); tamam("yakin"); }
+      else if (m >= 15 && m <= 45) { ekle("orta", (g.degisim.get("ses")?.length ?? 0) >= 3); tamam("orta"); }
+      return ["uzak", "yakin", "orta"].every((k) => g!.kovalar.has(`${k}-tamam`)) ? "anlik-evet" : false;
+    }
+    if (o.t === "sayac") {
+      const m = engelMesafesi(a);
+      if (m === null) return false;
+      if (m >= 80) g.uzakta = true;
+      else if (m <= 50 && g.uzakta) { g.uzakta = false; g.yaklasma++; }
+      /* yalnız "Ziyaretci: 3" gibi satırlardaki sayı */
+      const sayi = a.lcd?.isik ? a.lcd.satirlar.filter((x) => /ziyaret/i.test(x)).join(" ").match(/\d+/g)?.map(Number) : undefined;
+      if (sayi?.length) { const son = sayi[sayi.length - 1]; if (g.sayilar[g.sayilar.length - 1] !== son) g.sayilar.push(son); }
+      if (g.yaklasma < 2 || g.sayilar.length < 3) return false;
+      const ilk = g.sayilar[0], enSon = g.sayilar[g.sayilar.length - 1];
+      /* sayı her yaklaşışta bir artmalı: döngüde durmadan artan sayaç tutmaz */
+      return enSon - ilk >= 2 && enSon - ilk <= g.yaklasma + 1 ? "anlik-evet" : false;
     }
     if (o.t === "pot-servo") {
       const pot = a.devre.parcalar.find((p) => p.tur === "pot"), servo = a.devre.parcalar.find((p) => p.tur === "servo");
@@ -183,6 +232,16 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
       const r = a.calisiyor ? rgbRengi(a) : null;
       return !!r && r.parlaklik >= 0.35 && renkBenzer(r.oran, o.hedef);
     }
-    case "sirali-kirpma": case "pot-servo": return false;
+    case "lcd": return a.calisiyor && lcdGosteriyor(a, o.metin, o.satir);
+    case "lcd-kosullu": {
+      if (!a.calisiyor) return false;
+      const k = o.kosul;
+      if (k.ortam && a.ortam !== k.ortam) return false;
+      if (k.mesafe) { const m = engelMesafesi(a); if (m === null || m < k.mesafe[0] || m > k.mesafe[1]) return false; }
+      if (k.buton) { const b = a.devre.parcalar.filter((p) => p.tur === "buton"); if (!b.length || b.some((p) => !!p.basili) !== (k.buton === "basili")) return false; }
+      return lcdGosteriyor(a, o.metin);
+    }
+    case "pist-hepsi": return evet(!!a.pistSayisi && (a.pistTamam ?? 0) >= a.pistSayisi);
+    case "sirali-kirpma": case "pot-servo": case "park": case "sayac": return false;
   }
 }

@@ -17,7 +17,10 @@ export const PARCALAR: ParcaTanimi[] = [
   { id: "servo", ad: "Servo motor (SG90)", tur: "bilesen", aciklama: "Kolu 0 ile 180 derece arasında istenen açıya döner. Turuncu sinyal, kırmızı 5V, kahverengi GND.", robotaTakilir: true },
   { id: "potansiyometre", ad: "Potansiyometre (10 kΩ)", tur: "bilesen", aciklama: "Çevrilen düğme. Orta bacağı 0 ile 5 V arası bir gerilim verir; analogRead ile okunur.", robotaTakilir: false },
   { id: "rgb-led", ad: "RGB LED", tur: "bilesen", aciklama: "Tek kubbede kırmızı, yeşil ve mavi LED. analogWrite ile karıştırılınca binlerce renk verir.", robotaTakilir: true },
-  { id: "tekerlek", ad: "Tekerlek takımı", tur: "robot", aciklama: "mBot için yedek tekerlekler ve lastikler. Sumo robotunda tutunmayı artırır.", robotaTakilir: true }
+  { id: "tekerlek", ad: "Tekerlek takımı", tur: "robot", aciklama: "mBot için yedek tekerlekler ve lastikler. Sumo robotunda tutunmayı artırır.", robotaTakilir: true },
+  { id: "buzzer", ad: "Buzzer", tur: "bilesen", aciklama: "tone(pin, frekans) ile öter. Frekans büyüdükçe ses incelir.", robotaTakilir: false },
+  { id: "mesafe-sensoru", ad: "Mesafe sensörü (HC-SR04)", tur: "sensor", aciklama: "Ses dalgası gönderip yankısını dinler; pulseIn ile ölçülen süreden uzaklık hesaplanır. Sumo robotu rakibini bununla görür.", robotaTakilir: true },
+  { id: "lcd-ekran", ad: "LCD ekran 16×2 (I2C)", tur: "bilesen", aciklama: "İki satır, on altı sütun. Dört kabloyla bağlanır: GND, VCC, SDA (A4), SCL (A5).", robotaTakilir: true }
 ];
 
 export const AKSESUARLAR: AksesuarTanimi[] = [
@@ -87,6 +90,26 @@ export const KARTLAR: KartTanimi[] = [
     id: "cifte-minareli", ad: "Çifte Minareli Medrese", bolge: "Sivas merkez",
     metin: "Gök Medrese'yle aynı yıl, 1271'de yapıldı; İlhanlı veziri Şemseddin Cüveyni yaptırdı. İkisi aynı yıllarda, birbirine yakın yükseldi; iki devlet adamının yarışı olarak anlatılır.",
     kaynak: "https://www.archnet.org/sites/2083"
+  },
+  {
+    id: "yildiz-dagi", ad: "Yıldız Dağı", bolge: "Karlı yayla",
+    metin: "Sivas merkezine 58 km uzaklıkta, 2552 m yüksekliğinde. Gabro kayalardan oluşan dağın eteklerindeki kayak merkezi 2014–2015 kışından beri açık.",
+    kaynak: "https://kureansiklopedi.com/tr/detay/yildiz-dagi-kayak-merkezi-f2ce7"
+  },
+  {
+    id: "tac-kapi-golgesi", ad: "Taç kapıdaki gölge", bolge: "Divriği",
+    metin: "Mayıs ile eylül arasında ikindi vakti güneş batı taç kapısının oymalarına vurur ve kapıda 4 metrelik, kitap okuyan bir insanı andıran gölge belirir. Taşın biçimi ışığı yönetir.",
+    kaynak: "https://www.dha.com.tr/foto-galeri/tarihin-tasla-yazilmis-saheserinde-golge-turizmi-2936980"
+  },
+  {
+    id: "darussifa", ad: "Darüşşifa", bolge: "Divriği",
+    metin: "Caminin güneyine bitişik hastane; Ahmet Şah'ın eşi Melike Turan Melek yaptırdı. Ortasında, üstü ışık alan fenerli bir kubbeyle örtülü havuz vardır. Cami ile hastane aynı mimarın, Ahlatlı Hürrem Şah'ın elinden çıktı.",
+    kaynak: "https://whc.unesco.org/en/list/358"
+  },
+  {
+    id: "cevher-yolu", ad: "Cevherin yolu", bolge: "Divriği madeni",
+    metin: "Divriği'de Türkiye'nin en büyük demir yataklarından biri var. Çıkan cevher trenle Karabük ve İskenderun'daki demir-çelik fabrikalarına gider; rayların, köprülerin demiri buradan çıkar.",
+    kaynak: "https://acikbilim.yok.gov.tr/handle/20.500.12812/468746"
   },
   {
     id: "divrigi-madeni", ad: "Divriği demir madeni", bolge: "Karlı yayla",
