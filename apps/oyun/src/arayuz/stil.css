@@ -321,3 +321,24 @@ li.simdi .gunluk-isaret { background: var(--sari); border-color: var(--murekkep)
 /* değirmenin kapak düğmesi */
 .kapak-etiket { display: flex; gap: 10px; align-items: center; font-weight: 600; }
 .kapak-dugme { width: min(260px, 60vw); accent-color: var(--sari); }
+
+/* dünyadaki uygulamaların uzun durum satırı */
+.mors-isaretler--yazi { font: 600 1rem/1.4 var(--yazi); letter-spacing: 0; color: #fff; text-align: center; max-width: min(560px, 88vw); }
+.mors .ikinci-dugme { margin-top: 4px; }
+.mors--alt { top: auto; bottom: 24px; }
+
+/* turnuva: sumo robotunu kurma */
+.robot-kur { position: fixed; inset: 0; margin: auto; z-index: 30; width: min(560px, 94vw); height: fit-content; max-height: calc(100dvh - 32px); overflow: auto; background: var(--kagit); color: var(--murekkep); border-radius: 24px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.5); display: grid; gap: 12px; }
+.robot-kur__baslik { margin: 0; font: 800 1.5rem var(--oyun); }
+.robot-kur__ozet { margin: 0; color: var(--soluk); }
+.robot-kur__liste { display: grid; gap: 8px; }
+.robot-kur__parca { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--kum); border: 1px solid var(--cizgi); border-radius: 14px; padding: 10px 12px; }
+.robot-kur__parca > div { display: grid; }
+.robot-kur__parca span { font-size: .88rem; color: var(--soluk); }
+.robot-kur__parca.takili { background: #e3f6ea; border-color: #9fdcb7; }
+
+/* yan bölge: ezgi kutusunun kumandası */
+.kumanda--dunya { position: fixed; right: 22px; bottom: 110px; z-index: 26; display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; background: #22252c; padding: 14px; border-radius: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.kumanda--dunya .kumanda__tus { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #3a3e48; color: #fff; font: 700 1.25rem var(--kod); cursor: pointer; }
+.kumanda--dunya .kumanda__tus:active { background: var(--sari); color: var(--murekkep); }
+@media (max-width: 640px) { .kumanda--dunya { right: 10px; bottom: 90px; grid-template-columns: repeat(3, 48px); } .kumanda--dunya .kumanda__tus { width: 48px; height: 48px; } }

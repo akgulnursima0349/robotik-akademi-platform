@@ -154,3 +154,5 @@
 .kumanda-tus { min-height: 36px; border-radius: 10px; border: 1px solid #3a3f48; background: #2b2f36; color: #f2f4f7; font: 700 15px var(--kod); cursor: pointer; }
 .kumanda-tus:hover { background: #3a3f48; }
 .kumanda-tus.basildi { background: #e03a3a; border-color: #e03a3a; }
+.sumo-skor { position: absolute; left: 14px; top: 10px; padding: 4px 10px; border-radius: 10px; background: rgba(20,20,24,.72); color: #fff; font: 700 14px var(--kod); }
+.sumo-skor:empty { display: none; }

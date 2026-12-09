@@ -72,6 +72,21 @@ export class DunyaDuzenegi {
     const ayar = Math.min(1, Math.max(0, (cm - 2) / 198));
     if (Math.abs((p.ayar ?? 0.5) - ayar) > 1e-4) { p.ayar = ayar; this.kart.bozul(); }
   }
+  /** su seviye sensörünün battığı su (0–1): dünyadaki havuzun seviyesi */
+  su(ayar: number) {
+    const p = this.devre.parcalar.find((x) => x.tur === "su");
+    if (p && Math.abs((p.ayar ?? 0) - ayar) > 1e-4) { p.ayar = ayar; this.kart.bozul(); }
+  }
+  /** kumandadan kızılötesi alıcıya bir tuşun kodu gelir */
+  kumanda(komut: number) { this.kart.irGonder(komut); }
+  /** belirli renkteki LED'in parlaklığı (0–1), ör. "led-yesil"; yoksa 0 */
+  led(tur: string): number {
+    const p = this.devre.parcalar.find((x) => x.tur === tur); if (!p) return 0;
+    const l = this.kart.durum.ledler.get(p.id);
+    return l && !l.yandi ? Math.min(1, l.parlaklik) : 0;
+  }
+  /** seri ekrana yazılan her şey */
+  get seri(): string { return this.kart.seri; }
   /** buzzer ötüyor mu (frekansı); ötmüyorsa null */
   get buzzer(): number | null { return this.kart.buzzerCaliyor()?.frekans ?? null; }
   /** LCD'nin gösterdiği satırlar ve ışığı; LCD yoksa null */

@@ -14,11 +14,13 @@ export interface LabTanimi {
   dosya: string;
   /** görev kartındaki açıklama */
   gorev: string;
-  tur: "devre" | "mbot";
+  tur: "devre" | "mbot" | "sumo";
   tepsi?: TepsiOgesi[];
   /** masadaki sarı not kâğıdı (en çok 6 satır) */
   not?: string[];
   ortam?: Ortam;
+  /** zamanla dalgalanan ortam: [orta, genlik, periyot (sn)] (kaplıca suyu) */
+  ortamDalga?: { sicaklik?: [number, number, number] };
   /** ortamı değiştiren düğme (ör. pencereyi aç/kapat) */
   ortamDugmesi?: OrtamDurumu[];
   seriEkran?: boolean;
@@ -35,6 +37,8 @@ export interface LabTanimi {
   pist?: Pist;
   /** aynı programın sırayla denendiği pistler (tüneller); verilirse pist yerine bunlar kullanılır */
   pistler?: Pist[];
+  /** sumo görevinde her adımın (ilk bitmemiş adım) rakibi */
+  sumoRakipleri?: ("bekleyen" | "arayan" | "kacan" | "saldiran")[];
   /** örnek çözümün devresi: geliştirici atlamasında dünyadaki düzenek bununla kurulur */
   ornekDevre?: Devre;
 }

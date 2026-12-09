@@ -1,7 +1,7 @@
 /* Görev verisinin biçimi. Görevler ve konuşmalar veri/ klasöründe; bu dosya yalnız türleri tanımlar. */
 import type { BolgeAdi } from "../bolge/bolge";
 
-export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano";
+export type LabAdi = "fener" | "sicaklik" | "cizgi" | "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano" | "sumo" | "sumo-arkadas" | "seviye" | "kaplica" | "ezgi";
 
 /** Bir adımın tamamlanması için olması gereken olay */
 export type Kosul =
@@ -13,7 +13,7 @@ export type Kosul =
   /** dünyadaki uygulama (ör. Mors cevabı) doğru bitti */
   | { tur: "uygulama"; id: UygulamaAdi };
 
-export type UygulamaAdi = "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano";
+export type UygulamaAdi = "mors" | "iskele" | "gar" | "degirmen" | "medrese" | "kongre" | "labirent" | "park" | "tunel" | "pano" | "robot" | "sumo-1" | "sumo-2" | "sumo-3" | "dostluk" | "seviye" | "kaplica" | "ezgi";
 
 /** Oyunun yapacağı iş: konuşma, laboratuvar, bölge değişimi… */
 export type Eylem =
@@ -29,7 +29,9 @@ export type Eylem =
   /** dünyadaki uygulamayı başlat (oyuncunun programı dünyada çalışır) */
   | { tur: "uygulama"; id: UygulamaAdi }
   /** küçük sınav (veri/sinavlar.ts) */
-  | { tur: "sinav"; id: string };
+  | { tur: "sinav"; id: string }
+  /** Sivas minibüs durağında yan bölge seçimi */
+  | { tur: "yanYolculuk" };
 
 export type Odul =
   | { tur: "parca"; id: string; adet?: number }
@@ -69,7 +71,7 @@ export interface YanGorev {
   aciklama: string;
   /** bu ana adım bitince açılır */
   acilis: string;
-  asamalar: { yer: string; yazi: string; eylemler: Eylem[]; /** bu aşama geçilince gizlenen nesne */ gizle?: string }[];
+  asamalar: { yer: string; yazi: string; eylemler: Eylem[]; /** bu aşama geçilince gizlenen nesne */ gizle?: string; /** aşama yalnız bu olursa geçilir (laboratuvarı ya da dünyadaki düzeneği başarıyla bitirmek) */ bekle?: { tur: "lab"; lab: LabAdi } | { tur: "uygulama"; id: UygulamaAdi } }[];
   oduller: Odul[];
   odulKarti: { baslik: string; metin: string };
 }

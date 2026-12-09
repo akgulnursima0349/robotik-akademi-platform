@@ -13,5 +13,9 @@ import { LABIRENT } from "./labirent";
 import { PARK } from "./park";
 import { TUNEL } from "./tunel";
 import { PANO } from "./pano";
+import { SUMO, SUMO_ARKADAS } from "./sumo";
+import { SEVIYE } from "./seviye";
+import { KAPLICA } from "./kaplica";
+import { EZGI } from "./ezgi";
 
-export const LABLAR: Record<LabAdi, LabTanimi> = { fener: FENER, sicaklik: SICAKLIK, cizgi: CIZGI, mors: MORS, iskele: ISKELE, gar: GAR, degirmen: DEGIRMEN, medrese: MEDRESE, kongre: KONGRE, labirent: LABIRENT, park: PARK, tunel: TUNEL, pano: PANO };
+export const LABLAR: Record<LabAdi, LabTanimi> = { fener: FENER, sicaklik: SICAKLIK, cizgi: CIZGI, mors: MORS, iskele: ISKELE, gar: GAR, degirmen: DEGIRMEN, medrese: MEDRESE, kongre: KONGRE, labirent: LABIRENT, park: PARK, tunel: TUNEL, pano: PANO, sumo: SUMO, "sumo-arkadas": SUMO_ARKADAS, seviye: SEVIYE, kaplica: KAPLICA, ezgi: EZGI };

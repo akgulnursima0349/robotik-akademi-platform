@@ -288,7 +288,7 @@ describe("küçük sınav", () => {
 
 describe("yan görevler", () => {
   it("her yeni bölgede bir yan görev; açılış adımı, yerleri, konuşmaları ve kartı tanımlı", () => {
-    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["divrigi", "egri-kopru", "hafik", "kangal", "maden", "sivas-gar", "sivas-merkez"]);
+    expect(YAN_GOREVLER.map((g) => g.bolge).sort()).toEqual(["divrigi", "egri-kopru", "gokpinar", "hafik", "kangal", "kaplica", "maden", "sarkisla", "sivas-gar", "sivas-merkez", "sivas-merkez"]);
     const adimlar = GOREVLER.flatMap((g) => g.adimlar.map((a) => a.id));
     for (const g of YAN_GOREVLER) {
       expect(adimlar).toContain(g.acilis);
@@ -304,9 +304,9 @@ describe("yan görevler", () => {
       for (const d of g.oduller) if (d.tur === "kart") expect(KARTLAR.find((k) => k.id === d.id)).toBeTruthy();
     }
   });
-  it("dört bölgenin kartları: Kangal, Eğri Köprü, Hafik yan görevden; ana hikâyede de kart var", () => {
+  it("dört bölgenin kartları: Kangal, Eğri Köprü, Hafik yan görevden; ana hikâyede de kart var; üç yan ilçenin kartı", () => {
     const yan = YAN_GOREVLER.flatMap((g) => g.oduller).filter((d) => d.tur === "kart").map((d) => d.id);
-    expect(yan.sort()).toEqual(["cevher-yolu", "cifte-minareli", "demiryolu", "egri-kopru", "hafik-golu", "koy-evleri", "tac-kapi-golgesi"]);
+    expect(yan.sort()).toEqual(["asik-veysel", "balikli-kaplica", "cevher-yolu", "cifte-minareli", "demiryolu", "egri-kopru", "gokpinar-golu", "hafik-golu", "koy-evleri", "tac-kapi-golgesi"]);
   });
 });
 
@@ -338,9 +338,9 @@ describe("hikâye verisi ve eski kayıtlar", () => {
       if (a.atlama.giris === `${e.yer}-onu`) expect(Math.hypot(g[0] - y[0], g[1] - y[1]), `${a.id}: ${a.atlama.giris}`).toBeLessThan(e.yaricap - 0.2);
     }
   });
-  it("hikâyenin sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → Sivas Garı → değirmen → Sivas merkez → (Divriği treniyle) yayla", () => {
+  it("hikâyenin sırası: Kangal → Eğri Köprü → orman ve kulübe → Hafik → Sivas Garı → değirmen → Sivas merkez → (Divriği treniyle) yayla → maden → Divriği → turnuva", () => {
     const bolgeler = adimlar.map((a) => a.bolge).filter((b, i, l) => b !== l[i - 1]);
-    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla", "maden", "divrigi"]);
+    expect(bolgeler).toEqual(["kangal", "egri-kopru", "kizilirmak", "hafik", "sivas-gar", "degirmen", "sivas-merkez", "yayla", "maden", "divrigi", "sivas-merkez"]);
   });
   it("eski kayıt (ormanda kalmış): araya eklenen adımlar bitmiş sayılır, ödülleri verilir; oyuncu kaldığı adımda kalır", () => {
     const m = new GorevMotoru(GOREVLER, { gorev: "kizilirmak", adim: "orman", biten: ["karabas", "sandik", "cadir"], bitti: false });

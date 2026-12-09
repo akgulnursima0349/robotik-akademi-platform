@@ -20,14 +20,17 @@ export const PARCALAR: ParcaTanimi[] = [
   { id: "tekerlek", ad: "Tekerlek takımı", tur: "robot", aciklama: "mBot için yedek tekerlekler ve lastikler. Sumo robotunda tutunmayı artırır.", robotaTakilir: true },
   { id: "buzzer", ad: "Buzzer", tur: "bilesen", aciklama: "tone(pin, frekans) ile öter. Frekans büyüdükçe ses incelir.", robotaTakilir: false },
   { id: "mesafe-sensoru", ad: "Mesafe sensörü (HC-SR04)", tur: "sensor", aciklama: "Ses dalgası gönderip yankısını dinler; pulseIn ile ölçülen süreden uzaklık hesaplanır. Sumo robotu rakibini bununla görür.", robotaTakilir: true },
-  { id: "lcd-ekran", ad: "LCD ekran 16×2 (I2C)", tur: "bilesen", aciklama: "İki satır, on altı sütun. Dört kabloyla bağlanır: GND, VCC, SDA (A4), SCL (A5).", robotaTakilir: true }
+  { id: "lcd-ekran", ad: "LCD ekran 16×2 (I2C)", tur: "bilesen", aciklama: "İki satır, on altı sütun. Dört kabloyla bağlanır: GND, VCC, SDA (A4), SCL (A5).", robotaTakilir: true },
+  { id: "su-sensoru", ad: "Su seviye sensörü", tur: "sensor", aciklama: "Suya batan çizgiler arasındaki iletkenliği ölçer; su yükseldikçe analogRead değeri büyür. Bacakları S, +, −.", robotaTakilir: false },
+  { id: "kizilotesi", ad: "Kızılötesi alıcı ve kumanda", tur: "sensor", aciklama: "Kumandanın her tuşu ayrı bir kod gönderir; alıcı (OUT, GND, VCC) bu kodu IRremote kitaplığıyla okur.", robotaTakilir: false }
 ];
 
 export const AKSESUARLAR: AksesuarTanimi[] = [
   { id: "gozluk", ad: "Gözlük", yer: "yuz", aciklama: "Sandıktan çıktı. Çalışma masasında küçük parçaları görmeye yarar." },
   { id: "el-feneri", ad: "El feneri", yer: "el", aciklama: "Kendi kurduğun LED devresi. Karanlık ormanda yolu aydınlatır." },
   { id: "bere", ad: "Bere", yer: "bas", aciklama: "Yün bere. Yaylada üşümeni yavaşlatır." },
-  { id: "atki", ad: "Atkı", yer: "boyun", aciklama: "Yün atkı. Bereyle birlikte takınca soğuk neredeyse işlemez." }
+  { id: "atki", ad: "Atkı", yer: "boyun", aciklama: "Yün atkı. Bereyle birlikte takınca soğuk neredeyse işlemez." },
+  { id: "madalya", ad: "Şampiyonluk madalyası", yer: "boyun", aciklama: "Sivas Robot Sumo Turnuvası'nın birincilik madalyası. Robotun üç maçı da kazandı." }
 ];
 
 export const KARTLAR: KartTanimi[] = [
@@ -115,6 +118,21 @@ export const KARTLAR: KartTanimi[] = [
     id: "divrigi-madeni", ad: "Divriği demir madeni", bolge: "Karlı yayla",
     metin: "1937'de bulundu, 19 Mayıs 1938'de işletilmeye başlandı. Cumhuriyetin ilk yıllarından beri Türkiye'nin demir-çelik sanayisine cevher veriyor.",
     kaynak: "https://acikbilim.yok.gov.tr/handle/20.500.12812/608690"
+  },
+  {
+    id: "gokpinar-golu", ad: "Gökpınar Gölü", bolge: "Gürün",
+    metin: "Gürün'e 10, Sivas'a 146 km uzakta. Dibindeki kayaların arasından kaynayan suyla beslenen karstik bir göl; suyu yaz kış 10–11 °C olduğu için en soğuk kışta bile yüzeyi donmaz. Küçük Göl'den çıkan su alabalık havuzlarına akar.",
+    kaynak: "https://kureansiklopedi.com/tr/detay/gokpinar-golu-7013a"
+  },
+  {
+    id: "balikli-kaplica", ad: "Balıklı Kaplıca", bolge: "Kangal",
+    metin: "Kangal'a 13 km uzakta. Kaplıcanın suyu bütün yıl 35 ± 0,5 °C; sıcaklığı ve içindeki tuzlar mevsimle pek değişmez. Bu sıcak suda iki küçük balık türü yaşar: Garra rufa ve Cyprinion macrostomus.",
+    kaynak: "https://sivas.ktb.gov.tr/Eklenti/135212,kangal-balikli-kaplicapdf.pdf"
+  },
+  {
+    id: "asik-veysel", ad: "Âşık Veysel", bolge: "Şarkışla, Sivrialan",
+    metin: "Halk ozanı Veysel Şatıroğlu 1894 güzünde Sivrialan köyünde doğdu, 21 Mart 1973'te yine burada öldü. Çocukken çiçek hastalığından gözlerini kaybetti; bağlamasıyla Anadolu'yu dolaştı. Köydeki evi 1982'de müze olarak açıldı; sazı bugün orada sergileniyor.",
+    kaynak: "https://ataturkansiklopedisi.gov.tr/bilgi/asik-veysel-satiroglu-1894-1973/"
   }
 ];
 

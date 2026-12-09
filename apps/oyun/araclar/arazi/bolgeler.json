@@ -230,5 +230,86 @@
         "building=apartments"
       ]
     }
+  },
+  "gokpinar": {
+    "ad": "Gürün, Gökpınar Gölü",
+    "merkez": [
+      37.3044,
+      38.656
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream",
+        "waterway=canal"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=unclassified"
+      ]
+    },
+    "akarsuGenislik": 4
+  },
+  "kaplica": {
+    "ad": "Kangal, Balıklı Kaplıca",
+    "merkez": [
+      37.4685,
+      39.3139
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=unclassified",
+        "highway=tertiary"
+      ],
+      "yapi": [
+        "building=yes"
+      ]
+    },
+    "akarsuGenislik": 3
+  },
+  "sarkisla": {
+    "ad": "Şarkışla, Sivrialan köyü",
+    "merkez": [
+      36.1664,
+      39.4595
+    ],
+    "km": 1.0,
+    "oyunBoyut": 400,
+    "dikeyAbartma": 1.2,
+    "cozunurluk": 513,
+    "ortuCozunurluk": 512,
+    "cizgiler": {
+      "nehir": [
+        "waterway=river",
+        "waterway=stream"
+      ],
+      "patika": [
+        "highway=track",
+        "highway=path",
+        "highway=unclassified",
+        "highway=residential"
+      ],
+      "yapi": [
+        "building=yes",
+        "building=house"
+      ]
+    }
   }
 }

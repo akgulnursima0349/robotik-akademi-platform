@@ -14,7 +14,12 @@ export const KISILER: Record<string, Kisi> = {
   "cini-ustasi": { id: "cini-ustasi", ad: "Çini ustası Zehra Hanım", renk: "#1f8f8a" },
   gorevli: { id: "gorevli", ad: "Müze görevlisi Elif Hanım", renk: "#7a2e3e" },
   madenci: { id: "madenci", ad: "Madenci Osman Usta", renk: "#b0701e" },
-  mihmandar: { id: "mihmandar", ad: "Mihmandar Ayşe Hanım", renk: "#3a5236" }
+  mihmandar: { id: "mihmandar", ad: "Mihmandar Ayşe Hanım", renk: "#3a5236" },
+  hakem: { id: "hakem", ad: "Hakem Zeynep Hanım", renk: "#2b2b33" },
+  alabalikci: { id: "alabalikci", ad: "Alabalıkçı Mehmet Amca", renk: "#3d6b5a" },
+  kaplici: { id: "kaplici", ad: "Kaplıca görevlisi Mustafa Bey", renk: "#4a6b8a" },
+  muzeci: { id: "muzeci", ad: "Müze görevlisi Fatma Hanım", renk: "#2f5f4f" },
+  arkadas: { id: "arkadas", ad: "Arkadaşın", renk: "#d63a3a" }
 };
 
 export const KONUSMALAR: Record<string, Konusma[]> = {
@@ -158,6 +163,71 @@ export const KONUSMALAR: Record<string, Konusma[]> = {
     { kisi: "anlatici", metin: "\"Sevgili öğrencim, Sivas Robot Sumo Turnuvası bu ay yapılıyor. Topladığın parçalarla kendi sumo robotunu kur, seni Sivas'ta bekliyorum. Karabaş'a da selam. — Selim Hoca\"" },
     { kisi: "kahraman", ifade: "gulumse", metin: "Karabaş, duydun mu? Turnuvaya gidiyoruz!" },
     { kisi: "karabas", metin: "Hav!" }
+  ],
+  /* 4. perde: Robot Sumo Turnuvası */
+  "turnuva-hoca": [
+    { kisi: "hoca", ifade: "gulumse", metin: "Geldin demek! Karabaş da burada, ne güzel. Kangal'dan Divriği'ye kadar topladığın parçalar çantanda, değil mi?" },
+    { kisi: "kahraman", metin: "Hepsi burada Hocam: tekerlekler, çizgi sensörü, mesafe sensörü, LCD…" },
+    { kisi: "hoca", metin: "O zaman masaya geç, hepsini mBot'a tak. Sumo robotunun iki gözü olacak: önde ultrasonik göz rakibi görür, altta çizgi sensörü ringin beyaz kenarını." },
+    { kisi: "hoca", ifade: "dusunceli", metin: "Sumoda kural basit: rakibini ringin dışına iten kazanır, düşen kaybeder. Ama önce kendin düşmemeyi öğreneceksin." }
+  ],
+  hakem: [
+    { kisi: "hakem", ifade: "gulumse", metin: "Merhaba, ben Zeynep, bu turnuvanın hakemiyim. Robotunu kaydedeyim: mBot, ultrasonik ve çizgi sensörlü. Tamam." },
+    { kisi: "hakem", metin: "Kurallar: ring 77 santimetre çapında, kenarında beyaz bir şerit var. Her raunt en çok 10 saniye. Ringden düşen raundu kaybeder; ikisi de kalırsa raunt berabere." },
+    { kisi: "hakem", metin: "Üç rauntta ikiyi alan maçı kazanır. Robotlar her raunt farklı dizilir: karşı karşıya, yan yana, sırt sırta." },
+    { kisi: "hakem", ifade: "dusunceli", metin: "Rakiplerin bilgisayarın hazır robotları: önce Dönerek arayan, sonra Kaçan, finalde Saldıran. Kaybedersen masaya dönüp programını değiştirebilirsin; maç yeniden oynanır." },
+    { kisi: "hakem", ifade: "gulumse", metin: "Hazır olunca robotunu ringe getir. Bol şans!" }
+  ],
+  "sumo-kaybetti": [
+    { kisi: "hakem", ifade: "dusunceli", metin: "Bu maç rakibin oldu. Masada maçı tekrar izleyebilir, programını değiştirip yeniden gelebilirsin." },
+    { kisi: "hoca", metin: "Robotun hangi raundu neden kaybetti, ona bak: kenardan mı düştü, rakibi mi kaçırdı? Laboratuvarda \"Rakip\" seçeneğinden aynı robotu seçip dene." }
+  ],
+  sampiyon: [
+    { kisi: "hakem", ifade: "gulumse", metin: "Ve final bitti! Sivas Robot Sumo Turnuvası'nın şampiyonu… senin robotun!" },
+    { kisi: "hoca", ifade: "gulumse", metin: "Kangal'da ilk LED'ini yaktığın günü hatırlıyor musun? Bak şimdi: kenarı gören, rakibini arayan, kendi kararını veren bir robot yazdın." },
+    { kisi: "kahraman", ifade: "gulumse", metin: "Teşekkürler Hocam. Ve sana da Karabaş, hep yanımdaydın." },
+    { kisi: "karabas", metin: "Hav! Hav!" },
+    { kisi: "hoca", metin: "Sivas'ın daha görmediğin köşeleri var. Minibüs durağından Gökpınar Gölü'ne, Balıklı Kaplıca'ya, Âşık Veysel'in köyüne gidebilirsin. Her yerde bir derdi olan biri seni bekliyor." }
+  ],
+  "dostluk-bitti": [
+    { kisi: "arkadas", ifade: "gulumse", metin: "İyi maçtı! Bir dahaki sefere robotumu daha hızlı döndüreceğim." }
+  ],
+  /* Sivas'tan yan yolculuklar */
+  alabalikci: [
+    { kisi: "alabalikci", ifade: "gulumse", metin: "Hoş geldin! Ben Mehmet. Gölün suyu bu havuzlara akar, alabalıklar burada büyür. Göl yaz kış 10–11 derece; balıklar soğuk, temiz suyu sever." },
+    { kisi: "alabalikci", ifade: "dusunceli", metin: "Derdim şu: kanalın kapağı tıkanınca havuzun suyu azalıyor, ben de fark etmeyebiliyorum. Havuzun kenarına bir lamba olsa: su doluyken yeşil, azalınca sarı, çok azalınca kırmızı." },
+    { kisi: "kahraman", metin: "Su seviye sensörüyle yapabiliriz. Suya ne kadar batarsa analogRead o kadar büyük okur." },
+    { kisi: "alabalikci", ifade: "gulumse", metin: "Masam şurada, sensör de üstünde. Kolay gelsin!" }
+  ],
+  "seviye-tamam": [
+    { kisi: "alabalikci", ifade: "gulumse", metin: "Su azalınca lamba sarıya döndü, ben de kapağı açtım. Artık evin penceresinden bile görürüm." }
+  ],
+  "seviye-cikti": [
+    { kisi: "alabalikci", ifade: "dusunceli", metin: "Lamba suyun durumunu doğru göstermedi. Masada bardağı doldurup boşaltarak üç durumu da dene." }
+  ],
+  kaplici: [
+    { kisi: "kaplici", ifade: "gulumse", metin: "Hoş geldin, ben Mustafa. Bu havuzlardaki su yerden 35 derece çıkar; içindeki küçük balıklar bu sıcak suya alışmış." },
+    { kisi: "kaplici", ifade: "dusunceli", metin: "Her gün suyun sıcaklığını kaydediyoruz. Ama tek bir ölçüm yanıltıcı: biri 36 der, öbürü 34. Bize on ölçümün ortalaması lazım." },
+    { kisi: "kahraman", metin: "On ölçümü bir dizide saklarım, sonra toplayıp ona bölerim." },
+    { kisi: "kaplici", ifade: "gulumse", metin: "Tam olarak bu. Sensörü masaya koydum." }
+  ],
+  "kaplica-tamam": [
+    { kisi: "kaplici", ifade: "gulumse", metin: "Ortalama 35 derece. Ölçümler inip çıksa da ortalama hep aynı yerde: su sağlıklı." }
+  ],
+  "kaplica-cikti": [
+    { kisi: "kaplici", ifade: "dusunceli", metin: "Panoya ortalama gelmedi. Masada on ölçümü topla, ona böl ve \"Ortalama: \" diye yaz." }
+  ],
+  muzeci: [
+    { kisi: "muzeci", ifade: "gulumse", metin: "Hoş geldin! Ben Fatma, bu müzenin görevlisiyim. Şu ev Âşık Veysel'in eviydi; sazı hâlâ içeride duruyor." },
+    { kisi: "muzeci", metin: "Avluya bir ezgi kutusu koyduk: içinde bir buzzer, önünde bir kumanda. Çocuklar tuşlara basınca nota çalsın istiyoruz; 1 do, 2 re, 3 mi… 7 si." },
+    { kisi: "kahraman", metin: "Kızılötesi alıcı kumandanın gönderdiği kodu okur; her kodu bir frekansla eşlerim." },
+    { kisi: "muzeci", ifade: "gulumse", metin: "Masam şurada. Bitince avludaki kutuda kendin bir ezgi çal." }
+  ],
+  "ezgi-tamam": [
+    { kisi: "muzeci", ifade: "gulumse", metin: "Ne güzel çaldı! Çocuklar bütün gün bununla kendi ezgilerini çalacak." }
+  ],
+  "ezgi-cikti": [
+    { kisi: "muzeci", ifade: "dusunceli", metin: "Kutu bazı tuşlarda yanlış notayı çaldı. Masada her tuşu tek tek dene." }
   ],
   /* 2. perde: Sivas şehri */
   makasci: [

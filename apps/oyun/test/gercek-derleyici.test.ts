@@ -15,7 +15,7 @@ describe.skipIf(!CLI)("gerçek Arduino derleyicisi (arduino:avr:uno)", () => {
   bloklariTanimla();
   const taslaklar: [string, string][] = [
     ...Object.values(LABLAR).map((t) => [`cozum_${t.id}`, t.cozum] as [string, string]),
-    ...Object.values(LABLAR).map((t) => [`baslangic_${t.id}`, jsondanKod(t.baslangic.bloklar!)] as [string, string]),
+    ...Object.values(LABLAR).map((t) => [`baslangic_${t.id}`, t.baslangic.bloklar ? jsondanKod(t.baslangic.bloklar) : t.baslangic.kod] as [string, string]),
     ...Object.entries(BLOK_COZUMLERI).map(([ad, j]) => [`blok_${ad}`, jsondanKod(j)] as [string, string])
   ];
   const kok = mkdtempSync(join(tmpdir(), "taslak-"));

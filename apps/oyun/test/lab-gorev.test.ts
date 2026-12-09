@@ -175,7 +175,7 @@ describe("çizgi izleme görevi", () => {
     bloklariTanimla();
     for (const t of Object.values(LABLAR)) {
       expect(() => derle(t.cozum), t.id).not.toThrow();
-      expect(() => derle(jsondanKod(t.baslangic.bloklar!)), t.id).not.toThrow();
+      expect(() => derle(t.baslangic.bloklar ? jsondanKod(t.baslangic.bloklar) : t.baslangic.kod), t.id).not.toThrow();
     }
   });
 });

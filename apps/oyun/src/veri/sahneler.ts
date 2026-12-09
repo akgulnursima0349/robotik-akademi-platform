@@ -433,6 +433,59 @@ export const SAHNELER: Record<string, Sahne> = {
     ]
   },
 
+  "turnuva-varis": {
+    id: "turnuva-varis",
+    yedek: "Sivas Robot Sumo Turnuvası, şehrin ortasında, caddenin kenarında kurulan açık hava sahnesinde. Okullardan, kurslardan robotlar gelmiş.",
+    adimlar: [
+      { t: "kamera", konum: yer(30, 40, 16), bak: yer(-6, 58, 2), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(10, 50, 6), bak: yer(-6, 58, 2), sure: 5000 },
+        { t: "altyazi", metin: "Sivas Robot Sumo Turnuvası, şehrin ortasında, caddenin kenarına kurulan açık hava sahnesinde. Okullardan, kurslardan robotlar gelmiş.", sure: 5400 }
+      ] },
+      { t: "kamera", konum: yer(13, 64, 3), bak: yer(6, 59, 1.4), sure: 1400 }
+    ]
+  },
+  "gokpinar-varis": {
+    id: "gokpinar-varis",
+    yedek: "Gökpınar Gölü: bozkırın ortasında, dibinden kaynayan suyuyla turkuaz bir göl. Su o kadar berrak ki dipteki kayalar görünüyor.",
+    adimlar: [
+      { t: "kamera", konum: yer(40, -30, 22), bak: yer(5, 0, 0), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(-10, 40, 9), bak: yer(5, 0, 0), sure: 5000 },
+        { t: "altyazi", metin: "Gökpınar Gölü: bozkırın ortasında, dibinden kaynayan suyuyla turkuaz bir göl. Su o kadar berrak ki dipteki kayalar görünüyor.", sure: 5400 }
+      ] },
+      { t: "kamera", konum: yer(-36, 42, 3), bak: yer(-42, 36, 1.4), sure: 1400 }
+    ]
+  },
+  "kaplica-varis": {
+    id: "kaplica-varis",
+    yedek: "Balıklı Kaplıca: Kangal'ın güneyinde, sıcak su havuzları. Havuzlarda küçük balıklar yüzüyor; su bütün yıl aynı sıcaklıkta.",
+    adimlar: [
+      { t: "kamera", konum: yer(30, 40, 18), bak: yer(2, 14, 0), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(16, 0, 6), bak: yer(2, 14, 0), sure: 5000 },
+        { t: "altyazi", metin: "Balıklı Kaplıca: Kangal'ın güneyinde, sıcak su havuzları. Havuzlarda küçük balıklar yüzüyor; su bütün yıl aynı sıcaklıkta.", sure: 5400 }
+      ] },
+      { t: "kamera", konum: yer(-12, -10, 3), bak: yer(-17, -6, 1.4), sure: 1400 }
+    ]
+  },
+  "sarkisla-varis": {
+    id: "sarkisla-varis",
+    yedek: "Sivrialan, Şarkışla'nın bir bozkır köyü. Halk ozanı Âşık Veysel burada doğdu; evi bugün müze.",
+    adimlar: [
+      { t: "kamera", konum: yer(30, -30, 18), bak: yer(-4, 6, 2), sure: 0 },
+      { t: "karart", acik: true, sure: 900 },
+      { t: "birlikte", adimlar: [
+        { t: "kamera", konum: yer(12, -10, 5), bak: yer(-4, 6, 2), sure: 5000 },
+        { t: "altyazi", metin: "Sivrialan, Şarkışla'nın bir bozkır köyü. Halk ozanı Âşık Veysel burada doğdu; evi bugün müze.", sure: 5400 }
+      ] },
+      { t: "kamera", konum: yer(22, -2, 3), bak: yer(18, -6, 1.4), sure: 1400 }
+    ]
+  },
+
   /* 16. mBot'a biniş: kahraman mBot'un yanına yürür, Karabaş arkasına zıplar */
   "mbot-binis": {
     id: "mbot-binis",

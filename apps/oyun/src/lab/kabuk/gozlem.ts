@@ -50,7 +50,15 @@ export type Olcut =
   /** ziyaretçi sayacı: engel (ziyaretçi) her yaklaşışında LCD'deki sayı bir artar */
   | { t: "sayac" }
   /** mBot görevin bütün pistlerini (tünellerini) bitirdi */
-  | { t: "pist-hepsi" };
+  | { t: "pist-hepsi" }
+  /** su seviyesi lambası: su yüksekken yalnız yeşil, ortadayken yalnız sarı, azken yalnız kırmızı yanar */
+  | { t: "seviye"; sure: number }
+  /** seri ekranda "Ortalama: x" satırı, hemen önündeki on ölçümün ortalamasına uyuyor */
+  | { t: "ortalama" }
+  /** kumandanın bu tuşlarına basılınca buzzer karşılık gelen notayı çaldı (1: do … 7: si) */
+  | { t: "tus-nota"; tuslar: string[] }
+  /** sumo: bu rakibe karşı ringden hiç düşmedi (kal), en az bir raunt kazandı (yen) ya da maçı kazandı (mac) */
+  | { t: "sumo"; olcut: "kal" | "yen" | "mac"; rakip: string };
 
 /** gözlemcinin her karede gördükleri */
 export interface Anlik {
@@ -72,6 +80,25 @@ export interface Anlik {
   /** görevin kaç pisti var, kaçı bitti */
   pistSayisi?: number;
   pistTamam?: number;
+  /** sumo sonuçları: "mac:arayan" gibi anahtarlar */
+  sumo?: Set<string>;
+  /** buzzer'ın çaldığı frekans (Hz) */
+  buzzerFrekans?: number | null;
+  /** kumandada son basılan tuş ve sıra numarası */
+  sonTus?: { tus: string; n: number } | null;
+}
+/** kumandanın 1–7 tuşlarının notaları (Hz) */
+export const TUS_NOTALARI: Record<string, number> = { "1": 262, "2": 294, "3": 330, "4": 349, "5": 392, "6": 440, "7": 494 };
+/** seri ekrandaki son "Ortalama" satırı ve önündeki ölçümler */
+export function ortalamaBul(seri: string): { yazilan: number; olcumler: number[] } | null {
+  const satirlar = seri.split("\n").map((x) => x.trim()).filter(Boolean);
+  for (let i = satirlar.length - 1; i >= 0; i--) {
+    const m = satirlar[i].match(/ortalama\D*(-?\d+(?:\.\d+)?)/i); if (!m) continue;
+    const olcumler: number[] = [];
+    for (let j = i - 1; j >= 0 && olcumler.length < 10; j--) { if (/ortalama/i.test(satirlar[j])) break; if (/^-?\d+(\.\d+)?$/.test(satirlar[j])) olcumler.unshift(Number(satirlar[j])); }
+    return { yazilan: Number(m[1]), olcumler };
+  }
+  return null;
 }
 /** masadaki mesafe sensörünün önündeki engelin uzaklığı (cm); sensör yoksa null */
 export function engelMesafesi(a: Anlik): number | null { const p = a.devre.parcalar.find((x) => x.tur === "hcsr04"); return p ? engelUzakligi(p.ayar) : null; }
@@ -100,7 +127,7 @@ export class Gozlemci {
   guncelle(a: Anlik, dt: number): boolean[] {
     return this.olcutler.map((o, i) => {
       if (this.tutuldu.has(i)) return true;
-      const anlik = o.t === "sirali-kirpma" || o.t === "pot-servo" || o.t === "park" || o.t === "sayac" ? this.gecmiseBak(i, o, a, dt) : anlikBak(o, a);
+      const anlik = o.t === "sirali-kirpma" || o.t === "pot-servo" || o.t === "park" || o.t === "sayac" || o.t === "seviye" || o.t === "tus-nota" ? this.gecmiseBak(i, o, a, dt) : anlikBak(o, a);
       if (anlik === "anlik-evet") return true;
       if (anlik === "anlik-hayir") return false;
       if (!anlik && !("sure" in o)) return false;
@@ -146,6 +173,26 @@ export class Gozlemci {
       else if (m <= 10) { ekle("yakin", ses); tamam("yakin"); }
       else if (m >= 15 && m <= 45) { ekle("orta", (g.degisim.get("ses")?.length ?? 0) >= 3); tamam("orta"); }
       return ["uzak", "yakin", "orta"].every((k) => g!.kovalar.has(`${k}-tamam`)) ? "anlik-evet" : false;
+    }
+    if (o.t === "seviye") {
+      const su = a.devre.parcalar.find((p) => p.tur === "su"); if (!su) return false;
+      const yanik = (tur: ParcaTuru) => a.devre.parcalar.some((p) => p.tur === tur && (a.durum!.ledler.get(p.id)?.parlaklik ?? 0) >= 0.5 && !a.durum!.ledler.get(p.id)?.yandi);
+      const s = su.ayar ?? 0.3, [y, sa, k] = [yanik("led-yesil"), yanik("led-sari"), yanik("led-kirmizi")];
+      const kova = s > 0.8 ? "dolu" : s > 0.42 && s < 0.58 ? "orta" : s < 0.25 ? "az" : null;
+      const dogru = kova === "dolu" ? y && !sa && !k : kova === "orta" ? sa && !y && !k : kova === "az" ? k && !y && !sa : false;
+      if (kova) { g.kovalar.set(kova, dogru ? (g.kovalar.get(kova) ?? 0) + dt : 0); if ((g.kovalar.get(kova) ?? 0) >= o.sure) g.kovalar.set(`${kova}-tamam`, 1); }
+      return ["dolu", "orta", "az"].every((x) => g!.kovalar.has(`${x}-tamam`)) ? "anlik-evet" : false;
+    }
+    if (o.t === "tus-nota") {
+      /* basılan tuşun ardından 0,6 sn içinde doğru nota çaldıysa tuş tamam */
+      const t = a.sonTus;
+      if (t && g.yaklasma !== t.n) { g.yaklasma = t.n; g.kovalar.set("bekleyen", Number(t.tus) || 0); g.kovalar.set("bas", g.t); }
+      const bekleyen = g.kovalar.get("bekleyen") ?? 0;
+      if (bekleyen && g.t - (g.kovalar.get("bas") ?? 0) <= 600) {
+        const f = a.buzzerFrekans, hedef = TUS_NOTALARI[String(bekleyen)];
+        if (f && hedef && Math.abs(f - hedef) <= hedef * 0.03) { g.son.set(String(bekleyen), true); g.kovalar.set("bekleyen", 0); }
+      }
+      return o.tuslar.every((x) => g!.son.get(x)) ? "anlik-evet" : false;
     }
     if (o.t === "sayac") {
       const m = engelMesafesi(a);
@@ -242,6 +289,12 @@ function anlikBak(o: Olcut, a: Anlik): "anlik-evet" | "anlik-hayir" | boolean {
       return lcdGosteriyor(a, o.metin);
     }
     case "pist-hepsi": return evet(!!a.pistSayisi && (a.pistTamam ?? 0) >= a.pistSayisi);
-    case "sirali-kirpma": case "pot-servo": case "park": case "sayac": return false;
+    case "sumo": return evet(!!a.sumo?.has(`${o.olcut}:${o.rakip}`));
+    case "ortalama": {
+      const o_ = ortalamaBul(a.seri); if (!o_ || o_.olcumler.length < 10) return evet(false);
+      const ort = o_.olcumler.reduce((x, y) => x + y, 0) / o_.olcumler.length;
+      return evet(Math.abs(ort - o_.yazilan) <= 0.1 && new Set(o_.olcumler).size >= 2);
+    }
+    case "sirali-kirpma": case "pot-servo": case "park": case "sayac": case "seviye": case "tus-nota": return false;
   }
 }

@@ -74,6 +74,8 @@ export interface Yerlesim {
   bosYerler: Record<string, number>;
   /** bölgede duran kişiler (konuşmayan ya da görevde konuşan) */
   kisiler?: { ad: string; model: string; konum: XZ; aci: number }[];
+  /** suyun rengi (Gökpınar'ın turkuazı gibi); yoksa nehir yeşili */
+  suRengi?: number;
   /** sürünün başında bekleyen yetişkin Kangallar */
   kopekler?: { konum: XZ; aci: number; boy: number }[];
   /** otlayan sürüler */

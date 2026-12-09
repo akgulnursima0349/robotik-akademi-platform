@@ -110,7 +110,7 @@ export class VeriBolgesi implements Bolge {
     /* 4. su yüzü */
     if (this.su) {
       this.suDoku = suNormali(); this.suDoku.repeat.set(1, 1);
-      const m = new THREE.MeshStandardMaterial({ color: 0x4a8a94, roughness: 0.12, metalness: 0.05, normalMap: this.suDoku, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 0.88 });
+      const m = new THREE.MeshStandardMaterial({ color: Y.suRengi ?? 0x4a8a94, roughness: 0.12, metalness: 0.05, normalMap: this.suDoku, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 0.88 });
       this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, m));
     }
     if (Y.raylar) this.sahne.add(demiryoluKur(Y.raylar, (x, z) => a.yukseklik(x, z), () => true));

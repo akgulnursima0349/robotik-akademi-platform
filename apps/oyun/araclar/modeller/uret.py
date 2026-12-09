@@ -1377,6 +1377,45 @@ def vagon():
     disari("vagon")
 
 
+def sumo_sahnesi():
+    """Sivas Robot Sumo Turnuvası'nın açık hava sahnesi: ahşap kürsü, ortasında 77 cm'lik ringin 4 kat büyütülmüşü
+    (siyah zemin, beyaz kenar, kahverengi başlangıç çizgileri), iki yanda üçer basamaklı tribün, arkada skor tabelasının
+    çerçevesi, önde bayraklı giriş kemeri. Ön yüz −Y; ringin ortası (0, 0)."""
+    temizle()
+    _malzemeler.clear()
+    ahsap, koyu, beyaz, siyah = malzeme("ahsap", "#9a7650"), malzeme("koyu", "#4a3a2c"), malzeme("beyaz", "#f4f4f2", 0.5), malzeme("siyah", "#151517", 0.6)
+    cizgi, metal, mavi, kirmizi, sari = malzeme("cizgi", "#7a4a2a"), malzeme("metal", "#7d8288", 0.4, 0.6), malzeme("mavi", "#2f80ed"), malzeme("kirmizi", "#d63a3a"), malzeme("sari", "#f2b51f")
+    H = 0.8
+    P = [Parca("kursu", "x", ahsap).kutu((6.4, 6.4, H), (0, 0, H / 2)),
+         Parca("kursu_kenar", "x", koyu).kutu((6.6, 6.6, 0.12), (0, 0, 0.06)),
+         Parca("ring_kenar", "x", beyaz).silindir(1.54, 1.54, 0.05, (0, 0, H + 0.025), kenar=48),
+         Parca("ring", "x", siyah).silindir(1.44, 1.44, 0.05, (0, 0, H + 0.03), kenar=48)]
+    for x in (-0.4, 0.4):
+        P.append(Parca(f"cizgi{x}", "x", cizgi).kutu((0.04, 0.8, 0.01), (x, 0, H + 0.058)))
+    # kürsünün önünde basamaklar
+    for i in range(3):
+        P.append(Parca(f"basamak{i}", "x", ahsap).kutu((2.0, 0.4, H * (i + 1) / 3), (0, -3.4 - (2 - i) * 0.4, H * (i + 1) / 6)))
+    # iki yanda tribün: üç basamak, basamak başına bir oturak
+    for sx in (-1, 1):
+        for i in range(3):
+            P.append(Parca(f"tribun{sx}{i}", "x", ahsap).kutu((0.9, 8.0, 0.45 * (i + 1)), (sx * (6.0 + i * 0.9), 0, 0.225 * (i + 1))))
+            P.append(Parca(f"oturak{sx}{i}", "x", mavi if i % 2 == 0 else kirmizi).kutu((0.5, 7.6, 0.06), (sx * (6.0 + i * 0.9), 0, 0.45 * (i + 1) + 0.03)))
+    # skor tabelası çerçevesi (arka, +Y)
+    for x in (-1.9, 1.9):
+        P.append(Parca(f"tabela_direk{x}", "x", metal).silindir(0.08, 0.08, 4.4, (x, 6.2, 2.2), kenar=8))
+    P.append(Parca("tabela", "x", koyu).kutu((3.6, 0.2, 1.9), (0, 6.25, 3.4)))
+    # giriş kemeri ve bayraklar
+    for x in (-3.2, 3.2):
+        P.append(Parca(f"kemer_direk{x}", "x", metal).silindir(0.1, 0.1, 4.2, (x, -7.5, 2.1), kenar=8))
+    P.append(Parca("kemer", "x", malzeme("pankart", "#2a5a8a")).kutu((6.8, 0.12, 0.8), (0, -7.5, 3.8)))
+    renkler = [kirmizi, sari, mavi, beyaz]
+    for i in range(14):
+        x = -3.0 + i * (6.0 / 13)
+        P.append(Parca(f"bayrak{i}", "x", renkler[i % 4]).kutu((0.28, 0.02, 0.32), (x, -7.42, 3.2 - 0.15 * math.sin(i / 13 * math.pi)), don=(0, 0, 0)))
+    yapi("sumo-sahnesi", P, noktalar=[("ring_orta", (0, 0, H + 0.055)), ("tabela_yuz", (0, 6.14, 3.4)), ("pankart_yuz", (0, -7.57, 3.8))])
+    disari("sumo-sahnesi")
+
+
 # ---------------------------------------------------------------- hepsi
 if __name__ == "__main__":
     YAPILAR = {"koy-evi-1": lambda: koy_evi("koy-evi-1", 6.5, 5.2, 2.8, True, 1), "koy-evi-2": lambda: koy_evi("koy-evi-2", 5.2, 4.6, 2.6, False, 2),
@@ -1385,8 +1424,8 @@ if __name__ == "__main__":
                "ahsap-iskele": ahsap_iskele, "kayik": kayik, "durbun": durbun, "minibus": minibus, "gol-evi": gol_evi,
                "gar-binasi": gar_binasi, "bariyer": bariyer, "gecit-lambasi": gecit_lambasi, "tren": tren, "degirmen": degirmen,
                "gok-medrese": gok_medrese, "cini-panosu": cini_panosu, "kongre-binasi": kongre_binasi,
-               "ulu-camii": ulu_camii, "maden-agzi": maden_agzi, "vagon": vagon}
-    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", "makasci", "degirmenci", "cini-ustasi", "muze-gorevlisi", "madenci", "mihmandar", *KOYLULER, "karabas", "koyun", *YAPILAR]
+               "ulu-camii": ulu_camii, "maden-agzi": maden_agzi, "vagon": vagon, "sumo-sahnesi": sumo_sahnesi}
+    istenen = sys.argv[1:] or ["kahraman-kiz", "kahraman-erkek", "hoca", "coban", "bekci", "usta", "balikci", "makasci", "degirmenci", "cini-ustasi", "muze-gorevlisi", "madenci", "mihmandar", "hakem", "kaplici", "muzeci", *KOYLULER, "karabas", "koyun", *YAPILAR]
     for ad, f in YAPILAR.items():
         if ad in istenen:
             f()
@@ -1426,6 +1465,15 @@ if __name__ == "__main__":
               oran={"bas": 0.11, "kalca": 0.64, "omuz": 0.168, "kol": 0.5})
     if "mihmandar" in istenen:
         insan("mihmandar", 1.64, "#e0b08a", "#2a201a", "#4f6b4a", "#3a3530", "#2a1e16", "kiz", [yemeni("#8a2f3f", "#e8d9b0"), ceket_yakasi("#3a5236")],
+              oran={"bas": 0.112, "kalca": 0.63, "omuz": 0.15, "kol": 0.5})
+    if "hakem" in istenen:
+        insan("hakem", 1.66, "#e3b48e", "#3a2418", "#1d1d22", "#2b2b33", "#f4efe6", "kiz", [ceket_yakasi("#f2f2f2")],
+              oran={"bas": 0.112, "kalca": 0.63, "omuz": 0.15, "kol": 0.5})
+    if "kaplici" in istenen:
+        insan("kaplici", 1.72, "#d39b78", "#2a201a", "#f2f4f6", "#4a6b8a", "#f4efe6", "kasket", [onluk("#ffffff"), biyik("#2a201a")],
+              oran={"bas": 0.11, "kalca": 0.64, "omuz": 0.16, "kol": 0.5})
+    if "muzeci" in istenen:
+        insan("muzeci", 1.62, "#e0b08a", "#5a3a26", "#7a4a2e", "#3a3530", "#2a1e16", "kiz", [yemeni("#2f5f4f", "#f2efe6"), ceket_yakasi("#5a3420")],
               oran={"bas": 0.112, "kalca": 0.63, "omuz": 0.15, "kol": 0.5})
     for ad, f in KOYLULER.items():
         if ad in istenen:

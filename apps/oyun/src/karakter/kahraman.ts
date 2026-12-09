@@ -7,8 +7,8 @@ import { Yuz } from "./yuz";
 export type Cinsiyet = "kiz" | "erkek";
 /** ara sahnelerde el kol hareketleri */
 export type Hareket = "el-salla" | "kapi-cal" | "egil" | "uzan" | "tasi" | "ag";
-export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "balikci" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2" | "makasci" | "degirmenci" | "cini-ustasi" | "muze-gorevlisi" | "madenci" | "mihmandar";
-const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, balikci: 1.7, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7, makasci: 1.74, degirmenci: 1.7, "cini-ustasi": 1.62, "muze-gorevlisi": 1.66, madenci: 1.73, mihmandar: 1.64 };
+export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "balikci" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2" | "makasci" | "degirmenci" | "cini-ustasi" | "muze-gorevlisi" | "madenci" | "mihmandar" | "hakem" | "kaplici" | "muzeci";
+const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, balikci: 1.7, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7, makasci: 1.74, degirmenci: 1.7, "cini-ustasi": 1.62, "muze-gorevlisi": 1.66, madenci: 1.73, mihmandar: 1.64, hakem: 1.66, kaplici: 1.72, muzeci: 1.62 };
 const KEMIKLER = ["Hips", "Torso", "Chest", "Neck", "Head", "UpperArmL", "UpperArmR", "LowerArmL", "LowerArmR", "HandL", "HandR", "UpperLegL", "UpperLegR", "LowerLegL", "LowerLegR", "FootL", "FootR"] as const;
 type Kemik = (typeof KEMIKLER)[number];
 
@@ -181,8 +181,16 @@ export class Karakter {
     const halka = new THREE.Mesh(new THREE.TorusGeometry(0.082, 0.034, 10, 24), kirmizi); halka.rotation.x = Math.PI / 2 - 0.15; atki.add(halka);
     for (const [y, m] of [[-0.06, beyaz], [-0.12, kirmizi], [-0.18, beyaz], [-0.24, kirmizi]] as const) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.02), m); p.position.set(0.045, y, 0.085); p.rotation.z = 0.06; atki.add(p); }
     atki.position.copy(boyun).add(new THREE.Vector3(0, 0.02, 0.01));
-    for (const [g, kemik] of [[bere, bas], [atki, gogus]] as const) { g.traverse((o) => { o.castShadow = true; }); this.kok.add(g); kemik.b.attach(g); g.visible = false; this.kislik.push(g); }
+    /* şampiyonluk madalyası: kırmızı-beyaz kurdele, altın disk göğüste */
+    const madalya = new THREE.Group(), altin = new THREE.MeshStandardMaterial({ color: 0xe6b422, roughness: 0.3, metalness: 0.8 });
+    const kurdele = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.012, 6, 28, Math.PI * 1.2), kirmizi); kurdele.rotation.set(Math.PI / 2 - 0.5, 0, Math.PI * 0.4 + Math.PI); kurdele.position.set(0, -0.02, 0.03); madalya.add(kurdele);
+    const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.012, 20), altin); disk.rotation.x = Math.PI / 2; disk.position.set(0, -0.14, 0.11); madalya.add(disk);
+    const yildiz = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.016, 5), beyaz); yildiz.rotation.x = Math.PI / 2; yildiz.position.set(0, -0.14, 0.115); madalya.add(yildiz);
+    madalya.position.copy(boyun);
+    for (const [g, kemik] of [[bere, bas], [atki, gogus], [madalya, gogus]] as const) { g.traverse((o) => { o.castShadow = true; }); this.kok.add(g); kemik.b.attach(g); g.visible = false; this.kislik.push(g); }
   }
+  /** kislik[2]: turnuvanın madalyası */
+  madalyaTak(v: boolean) { if (this.kislik[2]) this.kislik[2].visible = v; }
   /** kislik[0]: bere, kislik[1]: atkı */
   kislikGiy(bere: boolean, atki = bere) { if (this.kislik[0]) this.kislik[0].visible = bere; if (this.kislik[1]) this.kislik[1].visible = atki; }
   /** gözlük: kafa kemiğine bağlı iki çember ve köprü */

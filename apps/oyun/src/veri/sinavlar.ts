@@ -75,6 +75,17 @@ export const SINAVLAR: Record<string, SinavTanimi> = {
         aciklama: "Bir durumdan ötekine geçişi yakalamak için önceki durumu hatırlamak gerekir. Durum makinelerinin temeli budur." }
     ]
   },
+  sumo: {
+    id: "sumo", baslik: "Sumo robotu: küçük sınav",
+    sorular: [
+      { id: "sumo-1", metin: "Programda kenar kuralı neden en üstte?", secenekler: ["Yazması en kolay olduğu için", "Ringden düşen raundu kaybeder; kenarı gören robot önce kendini kurtarmalı", "Kenar sensörü daha hızlı olduğu için"], dogru: 1,
+        aciklama: "if–else if sırası bir öncelik listesidir: üstteki koşul doğruysa alttakilere hiç bakılmaz. Düşmemek, saldırmaktan önce gelir." },
+      { id: "sumo-2", metin: "Çizgi sensörü \"ikisi siyah\" okumuyorsa robot nerededir?", secenekler: ["Ringin ortasında", "Beyaz kenarın üstünde: en az bir göz ringin dışını görüyor", "Rakibin üstünde"], dogru: 1,
+        aciklama: "Ringin içi siyah, kenarı beyaz. Gözlerden biri beyaz görünce robot kenara gelmiştir." },
+      { id: "sumo-3", metin: "Ultrasonik sensör 400 cm okuyorsa ne yapmalı?", secenekler: ["Tam güçle ileri git", "Rakip görünmüyor: yerinde dönerek ara", "Dur ve bekle"], dogru: 1,
+        aciklama: "Önünde kimse yokken ileri gitmek kenara götürür. Dönerek aramak rakibi sensörün önüne getirir." }
+    ]
+  },
   "vagon-say": {
     id: "vagon-say", baslik: "Vagonları say",
     sorular: [

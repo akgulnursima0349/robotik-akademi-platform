@@ -50,5 +50,45 @@ export const YAN_GOREVLER: YanGorev[] = [
     asamalar: [{ yer: "golge", yazi: "Kapının gölgesine bak", eylemler: [{ tur: "sinav", id: "golge-saati" }] }],
     oduller: [{ tur: "kart", id: "tac-kapi-golgesi" }],
     odulKarti: { baslik: "Gölgenin sırrını buldun!", metin: "Ayşe Hanım sana taç kapıdaki gölgenin kartını verdi." }
+  },
+  /* Sivas'tan yan yolculuklar: turnuvaya gelince minibüs durağından gidilir */
+  {
+    id: "seviye", bolge: "gokpinar", ad: "Havuzun seviye lambası", aciklama: "Alabalık havuzunun suyu azalınca Mehmet Amca'nın uzaktan görmesi gerek.", acilis: "sivas-don",
+    asamalar: [
+      { yer: "alabalikci", yazi: "Alabalıkçı Mehmet Amca'yla konuş", eylemler: [{ tur: "diyalog", id: "alabalikci" }] },
+      { yer: "masa", yazi: "Masada seviye lambasını yap", eylemler: [{ tur: "lab", lab: "seviye" }], bekle: { tur: "lab", lab: "seviye" } },
+      { yer: "seviye", yazi: "Lambayı havuzun kıyısına dik, kanalın kapağını aç", eylemler: [{ tur: "uygulama", id: "seviye" }], bekle: { tur: "uygulama", id: "seviye" } }
+    ],
+    oduller: [{ tur: "parca", id: "su-sensoru" }, { tur: "kart", id: "gokpinar-golu" }],
+    odulKarti: { baslik: "Havuz güvende!", metin: "Su azalınca lamba sarıya, daha da azalınca kırmızıya döndü. Mehmet Amca sana Gökpınar Gölü'nün kartını verdi." }
+  },
+  {
+    id: "kaplica", bolge: "kaplica", ad: "Kaplıcanın sıcaklık günlüğü", aciklama: "Balıkların yaşadığı suyun sıcaklığı her gün kaydedilir.", acilis: "sivas-don",
+    asamalar: [
+      { yer: "kaplici", yazi: "Kaplıca görevlisi Mustafa Bey'le konuş", eylemler: [{ tur: "diyalog", id: "kaplici" }] },
+      { yer: "masa", yazi: "Masada sıcaklık günlüğünü yaz", eylemler: [{ tur: "lab", lab: "kaplica" }], bekle: { tur: "lab", lab: "kaplica" } },
+      { yer: "pano", yazi: "Günlüğü havuzun panosuna bağla", eylemler: [{ tur: "uygulama", id: "kaplica" }], bekle: { tur: "uygulama", id: "kaplica" } }
+    ],
+    oduller: [{ tur: "kart", id: "balikli-kaplica" }],
+    odulKarti: { baslik: "Günlük tutuluyor!", metin: "On ölçümün ortalaması panoda. Mustafa Bey sana Balıklı Kaplıca'nın kartını verdi." }
+  },
+  {
+    id: "ezgi", bolge: "sarkisla", ad: "Kumandalı ezgi kutusu", aciklama: "Müzenin avlusundaki kutu, ziyaretçiler kumandayla çalsın diye bekliyor.", acilis: "sivas-don",
+    asamalar: [
+      { yer: "muzeci", yazi: "Müze görevlisi Fatma Hanım'la konuş", eylemler: [{ tur: "diyalog", id: "muzeci" }] },
+      { yer: "masa", yazi: "Masada kumandalı ezgi kutusunu programla", eylemler: [{ tur: "lab", lab: "ezgi" }], bekle: { tur: "lab", lab: "ezgi" } },
+      { yer: "kutu", yazi: "Avludaki kutuda ezgiyi kumandayla çal", eylemler: [{ tur: "uygulama", id: "ezgi" }], bekle: { tur: "uygulama", id: "ezgi" } }
+    ],
+    oduller: [{ tur: "parca", id: "kizilotesi" }, { tur: "kart", id: "asik-veysel" }],
+    odulKarti: { baslik: "Kutu çalıyor!", metin: "Kumandanın her tuşu bir nota oldu. Fatma Hanım sana Âşık Veysel'in kartını verdi." }
+  },
+  {
+    id: "dostluk", bolge: "sivas-merkez", ad: "Dostluk maçı", aciklama: "Sahnenin yanındaki ikinci masada bir arkadaşın kendi sumo robotunu programlasın; iki robot ringde karşılaşsın.", acilis: "sumo-lab",
+    asamalar: [
+      { yer: "dostluk-masa", yazi: "Arkadaşın ikinci masada robotunu programlasın", eylemler: [{ tur: "lab", lab: "sumo-arkadas" }], bekle: { tur: "lab", lab: "sumo-arkadas" } },
+      { yer: "ring", yazi: "Dostluk maçını başlat", eylemler: [{ tur: "uygulama", id: "dostluk" }], bekle: { tur: "uygulama", id: "dostluk" } }
+    ],
+    oduller: [],
+    odulKarti: { baslik: "Dostluk maçı bitti!", metin: "İki program aynı ringde karşılaştı. Kim kazanırsa kazansın, ikiniz de bir şey öğrendiniz: masaya dönüp yeniden yazabilir, rövanş yapabilirsiniz." }
   }
 ];

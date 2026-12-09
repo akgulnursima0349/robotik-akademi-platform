@@ -13,6 +13,8 @@ import type { Devre } from "../devre/devre";
 import { KUMANDA_TUSLARI, type Ortam } from "../devre/parcalar";
 import { calistir, MASA_PISTI, type Sonuc } from "../cizgi";
 import { kodKontrolcusu } from "../mbot/mbot";
+import { SumoMasasi } from "./sumoMasa";
+import type { HazirRakip } from "@sra/robot-motoru";
 
 /** laboratuvardan oyuna dönen: yazılan program ve kurulan devre (bir dahaki açılışta geri gelir) */
 export interface LabKaydi { kod: KodDurumu; devre?: Devre }
@@ -21,7 +23,8 @@ export interface LabCikisi { basarili: boolean; kayit: LabKaydi }
 const HIZLAR = [0.5, 1, 2, 4];
 
 export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | undefined, bitti: (c: LabCikisi) => void) {
-  const mbot = t.tur === "mbot";
+  const sumo = t.tur === "sumo";
+  const mbot = t.tur === "mbot" || sumo;
   let calisiyor = false, basarili = false;
   let kart: SanalKart | null = null, yorum: Yorumlayici | null = null;
   let pistSonuc: Sonuc | null = null, pistIlerleme = 0, pistBitti = false;
@@ -39,11 +42,15 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   const sonucEl = h("div", "lab-sonuc", { hidden: "" });
 
   /* masa */
-  let masa: Masa | null = null, pist: PistMasasi | null = null;
+  let masa: Masa | null = null, pist: PistMasasi | null = null, sumoMasa: SumoMasasi | null = null;
+  const sumoSonuclari = new Set<string>();
+  const RAKIPLER: [HazirRakip, string][] = [["bekleyen", "Bekleyen kutu"], ["arayan", "Dönerek arayan"], ["kacan", "Kaçan"], ["saldiran", "Saldıran"]];
+  const rakipSec = sumo ? h("select", "lab-hiz", { "aria-label": "Rakip" }, ...RAKIPLER.map(([v, ad]) => h("option", "", { value: v }, `Rakip: ${ad}`))) : null;
   const pistler = t.pistler ?? [t.pist ?? MASA_PISTI];
   let pistSira = 0;
   const pistTamamlar = new Set<number>();
-  if (mbot) pist = new PistMasasi(pistler[0]);
+  if (sumo) sumoMasa = new SumoMasasi();
+  else if (mbot) pist = new PistMasasi(pistler[0]);
   else {
     masa = new Masa({ tepsi: t.tepsi ?? [], not: t.not ?? [] });
     if (onceki?.devre) { for (const p of onceki.devre.parcalar) masa.yerlestir(p, p.konum); for (const k of onceki.devre.kablolar) masa.kabloEkle(k.a, k.b); masa.ciz(); }
@@ -67,15 +74,16 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
 
   /* kızılötesi kumanda: alıcı tepsideyse masanın altında */
   const kumandaVar = !!t.tepsi?.some((x) => x.tur === "ir");
-  const irBas = (tus: string) => { const k = KUMANDA_TUSLARI.find(([a]) => a === tus); if (!k) return; if (kart && calisiyor) kart.irGonder(k[1]); else yaz("Kumandanın sinyali için önce programı karta yükle.", "soluk"); };
+  let sonTus: { tus: string; n: number } | null = null;
+  const irBas = (tus: string) => { const k = KUMANDA_TUSLARI.find(([a]) => a === tus); if (!k) return; if (kart && calisiyor) { kart.irGonder(k[1]); sonTus = { tus, n: (sonTus?.n ?? 0) + 1 }; } else yaz("Kumandanın sinyali için önce programı karta yükle.", "soluk"); };
   const kumanda = kumandaVar ? h("section", "lab-kart lab-kart--kumanda", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Kumanda")),
     h("div", "kumanda-tuslar", { role: "group", "aria-label": "Kızılötesi kumanda" }, ...KUMANDA_TUSLARI.map(([a]) => { const d = h("button", "kumanda-tus", { type: "button", "aria-label": `Kumanda: ${a}` }, a); d.addEventListener("click", () => { irBas(a); d.classList.add("basildi"); setTimeout(() => d.classList.remove("basildi"), 160); }); return d; }))) : null;
   const gorevKart = h("section", "lab-kart lab-kart--gorev", {}, h("div", "lab-etiket", {}, "GÖREV"), h("p", "lab-gorev", {}, t.gorev), adimListe, h("div", "lab-satir", {}, ipucuD), ipucuKutu);
-  const kontrol = h("div", "lab-satir lab-kontrol", {}, yukleD, durdurD, hizSec);
+  const kontrol = h("div", "lab-satir lab-kontrol", {}, yukleD, durdurD, hizSec, rakipSec);
   const kok = h("div", `lab lab--yeni${mbot ? " lab--mbot" : ""}`, { role: "dialog", "aria-modal": "true", "aria-label": `${t.baslik} laboratuvarı` },
     h("header", "lab-ust", {}, h("span", "lab-etiket lab-etiket--sari", {}, "LAB"), h("h2", "", {}, t.baslik),
       h("span", "lab-bilgi", {}, mbot ? "Bloklarla programla · Yükle · Robotu izle" : "Parçaları sürükle · LED'e tıkla: çevir · Kabloya tıkla: sök · Butona bas: basılı tut"), kalk),
-    h("div", "lab-sol", {}, h("div", "lab-masa", {}, mbot ? null : h("p", "lab-kaydir", {}, "Masayı yana kaydırabilirsin. Kablo için önce pine, sonra deliğe dokun."), mbot ? pist!.kok : masa!.svg), kumanda, seriKart, h("section", "lab-kart lab-kart--konsol", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Mesajlar")), konsol)),
+    h("div", "lab-sol", {}, h("div", "lab-masa", {}, mbot ? null : h("p", "lab-kaydir", {}, "Masayı yana kaydırabilirsin. Kablo için önce pine, sonra deliğe dokun."), sumo ? sumoMasa!.kok : mbot ? pist!.kok : masa!.svg), kumanda, seriKart, h("section", "lab-kart lab-kart--konsol", {}, h("div", "lab-kod-ust", {}, h("span", "lab-dosya", {}, "Mesajlar")), konsol)),
     h("div", "lab-sag", {}, gorevKart, kod.kok, kontrol, sonucEl));
   kap.replaceChildren(kok);
   kok.addEventListener("keydown", (e) => e.stopPropagation());
@@ -93,7 +101,8 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     ortam: t.ortamDugmesi ? t.ortamDugmesi[ortamSirasi].id : null, sicaklik: ortam.sicaklik, seri: kart?.seri ?? "", pistBitti, pistIlerleme,
     servolar: kart && calisiyor ? kart.servolar() : undefined,
     lcd: kart && calisiyor ? kart.lcdGoruntu() : null, buzzer: !!(kart && calisiyor && kart.buzzerCaliyor()),
-    pistSayisi: mbot ? pistler.length : 0, pistTamam: pistTamamlar.size
+    buzzerFrekans: kart && calisiyor ? kart.buzzerCaliyor()?.frekans ?? null : null, sonTus,
+    pistSayisi: mbot && !sumo ? pistler.length : 0, pistTamam: pistTamamlar.size, sumo: sumoSonuclari
   });
   let simdikiAdim = 0;
   const adimlariGuncelle = (dt: number) => {
@@ -104,8 +113,12 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     const ilk = tamam.findIndex((x) => !x);
     adimEl.forEach((li, i) => { li.classList.toggle("tamam", tamam[i] || basarili); li.classList.toggle("simdi", !basarili && i === ilk); });
     simdikiAdim = ilk < 0 ? t.adimlar.length - 1 : ilk;
+    /* sumo: rakip seçimi, oyuncu değiştirmediyse adımın rakibini izler */
+    if (rakipSec && !rakipSecildi && t.sumoRakipleri) rakipSec.value = t.sumoRakipleri[Math.min(simdikiAdim, t.sumoRakipleri.length - 1)];
     if (!basarili && basariGozlem.guncelle(a, dt).every(Boolean)) basar();
   };
+  let rakipSecildi = false;
+  rakipSec?.addEventListener("change", () => { rakipSecildi = true; });
   ipucuD.addEventListener("click", () => { ipucuKutu.textContent = t.adimlar[simdikiAdim].ipucu; });
 
   /* ---------- devre değişince ---------- */
@@ -142,7 +155,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       masa?.yukleniyor(true); await bekle(600); masa?.yukleniyor(false);
       yaz("Yükleme tamamlandı.", "yesil");
       adimGozlem.sifirla(); if (!basarili) basariGozlem.sifirla();
-      if (mbot) pistBaslat(); else devreBaslat(derleme.program);
+      if (sumo) await sumoBaslat(); else if (mbot) pistBaslat(); else devreBaslat(derleme.program);
     } finally { yukleniyor = false; yukleD.disabled = false; }
   }
   yukleD.addEventListener("click", () => void yukle());
@@ -168,6 +181,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     const dt = Math.min(100, simdi - sonKare); sonKare = simdi;
     if (calisiyor && yorum && kart) {
       const hiz = Number(hizSec.value);
+      if (t.ortamDalga?.sicaklik) { const [orta, genlik, periyot] = t.ortamDalga.sicaklik; ortam.sicaklik = orta + genlik * Math.sin((2 * Math.PI * yorum.zaman) / 1e6 / periyot); }
       yorum.calistir(yorum.zaman + dt * 1000 * hiz, 150000);
       if (yorum.durum === "hata" && yorum.hata) { yaz(`${yorum.hata.satir}. satırda çalışma hatası: ${yorum.hata.message}`, "kirmizi"); kod.hataGoster(yorum.hata.satir); durdur(); }
       const d = kart.durum;
@@ -254,6 +268,49 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     return "Robot çok yavaş ilerledi ya da yerinde döndü. Hareket bloklarını kontrol et.";
   }
 
+  /* ---------- sumo ---------- */
+  async function sumoBaslat() {
+    const { mbotSumoBeyni, rakipBeyni, sumoMaciOyna } = await import("../mbot/sumo");
+    let beyin;
+    try { beyin = mbotSumoBeyni(kod.kod); }
+    catch (h_) { yaz(h_ instanceof Error ? h_.message : String(h_), "kirmizi"); return; }
+    const rakip = (rakipSec!.value as HazirRakip), rakipAd = RAKIPLER.find(([v]) => v === rakip)![1];
+    yaz(`Maç hesaplanıyor: senin robotun – ${rakipAd}…`, "soluk");
+    await bekle(30);
+    const m = sumoMaciOyna(beyin, () => rakipBeyni(rakip));
+    calisiyor = true; durdurD.disabled = false;
+    kareIptal(dongu);
+    const sebep = (r: (typeof m.rauntlar)[number]) => r.kazanan === null ? (r.sebep === "ikisi_dustu" ? "ikisi birden düştü" : "süre bitti, berabere") : r.kazanan === 0 ? `${rakipAd} ringden düştü` : "senin robotun ringden düştü";
+    let ri = 0, t0 = performance.now();
+    const kare = (zaman: number) => {
+      if (!calisiyor) return;
+      const r = m.rauntlar[ri], tt = ((zaman - t0) / 1000) * Number(hizSec.value), i = Math.min(r.kareler.length - 1, Math.floor(tt / 0.02));
+      sumoMasa!.kare = r.kareler[i]; sumoMasa!.ciz();
+      sumoMasa!.skorYaz(`Raunt ${ri + 1} · ${(i * 0.02).toFixed(1)} sn · Skor ${m.rauntlar.slice(0, ri).filter((x) => x.kazanan === 0).length}–${m.rauntlar.slice(0, ri).filter((x) => x.kazanan === 1).length}`);
+      if (i >= r.kareler.length - 1) {
+        yaz(`Raunt ${ri + 1}: ${sebep(r)}.`, r.kazanan === 0 ? "yesil" : r.kazanan === 1 ? "kirmizi" : "soluk");
+        const hata = r.hatalar[0];
+        if (hata) { yaz(`Program hata verdi: ${hata}`, "kirmizi"); }
+        ri++; t0 = zaman + 700 / Number(hizSec.value);
+        if (ri >= m.rauntlar.length) { sumoBitir(); return; }
+      }
+      dongu = sonrakiKare(kare);
+    };
+    const sumoBitir = () => {
+      calisiyor = false; durdurD.disabled = true;
+      const dustu = m.rauntlar.some((r) => r.kazanan === 1 && r.sebep === "dustu");
+      if (!dustu && !m.rauntlar.some((r) => r.hatalar[0])) sumoSonuclari.add(`kal:${rakip}`);
+      if (m.raunt[0] > 0) sumoSonuclari.add(`yen:${rakip}`);
+      if (m.kazanan === 0) sumoSonuclari.add(`mac:${rakip}`);
+      sumoMasa!.skorYaz(`Maç bitti: ${m.raunt[0]}–${m.raunt[1]}`);
+      yaz(m.kazanan === 0 ? `Maçı kazandın: ${m.raunt[0]}–${m.raunt[1]}!` : m.kazanan === 1 ? `Maçı ${rakipAd} kazandı: ${m.raunt[0]}–${m.raunt[1]}.` : `Maç berabere: ${m.raunt[0]}–${m.raunt[1]}.`, m.kazanan === 0 ? "yesil" : "sari");
+      if (dustu) yaz("Robotun ringden düştü. Çizgi sensörü beyaz kenarı görünce (\"ikisi de siyah\" değilse) geri çekilip dön.", "sari");
+      else if (m.kazanan !== 0) yaz("Rakibi ringden çıkaramadın. Ultrasonik sensör rakibi görünce (uzaklık 50'den küçük) tam güçle ileri git; görmüyorsan yerinde dönerek ara.", "sari");
+      adimlariGuncelle(0);
+    };
+    dongu = sonrakiKare((z) => { t0 = z; kare(z); });
+  }
+
   /* ---------- başarı ---------- */
   function basar() {
     basarili = true;
@@ -268,12 +325,13 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
   function kapat(b: boolean) {
     kareIptal(dongu); calisiyor = false; sesDurdur(); clearTimeout(yanikTemizle);
     const kayit: LabKaydi = { kod: kod.durum(), devre: masa ? structuredClone(masa.devre) : undefined };
-    kod.yokEt(); pist?.yokEt();
+    kod.yokEt(); pist?.yokEt(); sumoMasa?.yokEt();
     delete (window as unknown as { __lab?: unknown }).__lab;
     bitti({ basarili: b, kayit });
   }
   kalk.addEventListener("click", () => kapat(false));
   if (!mbot) dongu = sonrakiKare(devreKare); else adimlariGuncelle(0);
+  sumoMasa?.ciz();
 
   /* uçtan uca testler için */
   (window as unknown as { __lab: unknown }).__lab = {
@@ -288,6 +346,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     ortam: (sira: number) => { ortamSirasi = sira; ortamCiz(); },
     hiz: (x: number) => { hizSec.value = String(x); },
     ir: (tus: string) => irBas(tus),
+    rakip: (r: string) => { if (rakipSec) { rakipSec.value = r; rakipSecildi = true; } },
     /** görevin örnek devresini kurar ve örnek çözümü kod paneline yazar; dönüş: örnek devredeki kimlik → masadaki kimlik */
     ornek: () => {
       const kimlik: Record<string, string> = {};
@@ -299,7 +358,8 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     durum: () => ({
       calisiyor, basarili, adim: simdikiAdim, seri: kart?.seri ?? "", konsol: konsol.textContent ?? "", kip: kod.kip,
       ledler: kart && calisiyor ? [...kart.durum.ledler.values()].map((l) => ({ parlaklik: l.parlaklik, yandi: l.yandi })) : [],
-      pist: pistSonuc && { sonuc: pistSonuc.sonuc, ilerleme: pistSonuc.ilerleme }
+      pist: pistSonuc && { sonuc: pistSonuc.sonuc, ilerleme: pistSonuc.ilerleme },
+      sumo: [...sumoSonuclari]
     })
   };
 }

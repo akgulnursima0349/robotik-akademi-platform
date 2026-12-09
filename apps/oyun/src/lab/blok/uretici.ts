@@ -140,6 +140,23 @@ const KURALLAR: Record<string, Kural> = {
     ].join("\n"));
     return [`mesafeOlc(${trig}, ${echo})`, O.SONEK];
   },
+  ard_kumanda_oku: (b, g) => {
+    g.ekler.add("IRremote.hpp");
+    g.kurulum.set("ir", `IrReceiver.begin(${alan(b, "PIN")});`);
+    g.yardimcilar.set("tusOku", [
+      "// kızılötesi kumanda: yeni bir tuşa basıldıysa kodu, basılmadıysa -1",
+      "int tusOku() {",
+      "  if (IrReceiver.decode()) {",
+      "    int komut = IrReceiver.decodedIRData.command;",
+      "    IrReceiver.resume();",
+      "    return komut;",
+      "  }",
+      "  return -1;",
+      "}"
+    ].join("\n"));
+    return ["tusOku()", O.SONEK];
+  },
+  ard_kumanda_tusu: (b) => [alan(b, "TUS"), O.ATOM],
   ard_lcd_yaz: (b, g) => {
     lcdKur(g);
     /* bloklardaki değişkenler ondalıklı (float): LCD'de "3.00" yerine "3" görünsün diye sayılar tam sayıya çevrilir */

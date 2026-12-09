@@ -24,7 +24,8 @@ export const DIVRIGI_BOLGESI: Yerlesim = {
   girisler: {
     varis: { konum: onunde(18, 8), bakis: 1.0 },
     "masa-onu": { konum: onunde(8.5, 6.5), bakis: 0.6 },
-    "pano-onu": { konum: onunde(6, 1), bakis: 1.1 }
+    "pano-onu": { konum: onunde(6, 1), bakis: 1.1 },
+    durak: { konum: onunde(20, 13), bakis: 2.98 }
   },
   yerler: {
     mihmandar: onunde(5.5, 4),
@@ -32,13 +33,15 @@ export const DIVRIGI_BOLGESI: Yerlesim = {
     pano: onunde(4, 0),
     golge: onunde(2.6, -3),
     cami: CAMI,
-    giris: onunde(18, 8)
+    giris: onunde(18, 8),
+    durak: onunde(21, 16)
   },
   etkilesimler: [
     { ad: "mihmandar", yer: "mihmandar", yaricap: 3.2 },
     { ad: "masa", yer: "masa", yaricap: 3 },
     { ad: "pano", yer: "pano", yaricap: 3.5 },
-    { ad: "golge", yer: "golge", yaricap: 3 }
+    { ad: "golge", yer: "golge", yaricap: 3 },
+    { ad: "durak", yer: "durak", yaricap: 4 }
   ],
   haritaYerleri: [
     { yer: "cami", etiket: "Ulu Camii ve Darüşşifası", renk: "#c9a77c" },
@@ -52,14 +55,15 @@ export const DIVRIGI_BOLGESI: Yerlesim = {
   binalar: { kat: [1, 3], katYuksekligi: 2.7, renkler: ["#e3d6bf", "#d8c4a4", "#cfc1ab", "#e8dfcf", "#c9b18f", "#b9a58a", "#f0e6d4"], bosluk: [{ konum: [12, -8], r: 34 }, { konum: onunde(10, 4), r: 14 }] },
   nesneler: [
     { ad: "ulu-camii", model: "sra/ulu-camii", konum: CAMI, boy: 14.5, aci: CAMI_ACI, engel: 0 },
-    { model: "sra/masa", konum: onunde(6.5, 7), boy: 0.8, aci: 1.6, engel: 0.8 }
+    { model: "sra/masa", konum: onunde(6.5, 7), boy: 0.8, aci: 1.6, engel: 0.8 },
+    { ad: "sivas-minibus", model: "sra/minibus", konum: onunde(23, 18), boy: 2.25, aci: 0.4, engel: 2.2 }
   ],
   isiklar: [],
   bitkiler: [
     { ad: "divrigi-agac", modeller: ["kavak", "sogut"], siniflar: [ORTU.agac, ORTU.tarla], siklik: 0.8, boy: [7, 11], engel: 0.4 },
     { ad: "divrigi-ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.cali], siklik: 1.4, boy: [0.3, 0.5], golge: false, yakin: 20 }
   ],
-  bosYerler: { mihmandar: 5, masa: 4, pano: 5, golge: 4, cami: 26, giris: 6 },
+  bosYerler: { durak: 7, mihmandar: 5, masa: 4, pano: 5, golge: 4, cami: 26, giris: 6 },
   kisiler: [
     { ad: "mihmandar", model: "mihmandar", konum: onunde(5.5, 4), aci: -2.0 }
   ]

@@ -18,7 +18,7 @@ import { konusmaSuresi } from "./karakter/yuz";
 import { ses } from "./ses/ses";
 import type { Konusma } from "./gorev/tipler";
 import { GorevMotoru, type Ilerleme, type OyunOlayi } from "./gorev/motor";
-import type { Adim, Eylem, Odul } from "./gorev/tipler";
+import type { Adim, Eylem, LabAdi, Odul } from "./gorev/tipler";
 import { Envanter, bosEnvanter } from "./envanter/envanter";
 import { KayitDefteri, KAYIT_SURUMU, type Kayit } from "./kayit/kayit";
 import { ayarOku, ayarYaz, type Ayarlar } from "./ayar/ayar";
@@ -52,7 +52,9 @@ import { sinavGoster } from "./arayuz/sinav";
 import { SINAVLAR } from "./veri/sinavlar";
 import { YAN_GOREVLER } from "./veri/yanGorevler";
 import type { YanGorev } from "./gorev/tipler";
-import { DivrigiYolu } from "./uygulama/divrigiYolu";
+import { DivrigiYolu, type UygulamaBaglami } from "./uygulama/divrigiYolu";
+import { Turnuva } from "./uygulama/turnuva";
+import { YanBolgeler } from "./uygulama/yanBolgeler";
 
 type Yakin = { yer: string; yazi: string; eylemler: Eylem[]; adim: boolean; yan?: string };
 /** kendiliğinden kayıt aralığı (saniye) */
@@ -417,8 +419,11 @@ export class Oyun {
     this.bekleyen++;
     this.sira = this.sira.then(f).catch((h: unknown) => this.hud.bildir("Hata: " + (h instanceof Error ? h.message : String(h)), "uyari", 10000)).finally(() => this.bekleyen--);
   }
+  /** yan görevin aşaması sürerken olan olaylar (aşama ancak beklenen olay olursa geçilir) */
+  private yanOlaylari: OyunOlayi[] | null = null;
   private olay(ol: OyunOlayi) {
     const o = this.o; if (!o) return;
+    this.yanOlaylari?.push(ol);
     const il = o.motor.olay(ol);
     if (il) this.siraya(() => this.ilerlemeIsle(il));
   }
@@ -464,7 +469,9 @@ export class Oyun {
   private async oyunBitti() {
     const g = GOREVLER[GOREVLER.length - 1];
     this.hud.hedef(null);
-    const s = await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: `${g.etiket.toUpperCase()} TAMAM` }, baslik: g.bitisKarti.baslik, metin: g.bitisKarti.metin, siradaki: g.bitisKarti.siradaki,
+    const kart = this.o ? KARTLAR.filter((k) => this.o!.envanter.kartVar(k.id)).length : 0;
+    const metin = `${g.bitisKarti.metin} Topladığın Sivas kartı: ${kart} / ${KARTLAR.length}.`;
+    const s = await this.kilitliyken(() => kartGoster(this.ekran, { etiket: { yazi: `${g.etiket.toUpperCase()} TAMAM` }, baslik: g.bitisKarti.baslik, metin, siradaki: g.bitisKarti.siradaki,
       dugmeler: [{ id: "dolas", yazi: "Dolaşmaya devam et", ana: true }, { id: "menu", yazi: "Ana menüye dön" }] }));
     if (s === "menu") this.oturumuKapat();
   }
@@ -516,8 +523,15 @@ export class Oyun {
         else if (e.id === "park") await this.divrigiYolu.vagon();
         else if (e.id === "tunel") await this.divrigiYolu.galeri();
         else if (e.id === "pano") await this.divrigiYolu.pano();
+        else if (e.id === "robot") await this.turnuva.robotKur();
+        else if (e.id === "sumo-1" || e.id === "sumo-2" || e.id === "sumo-3") await this.turnuva.mac(e.id);
+        else if (e.id === "dostluk") await this.turnuva.dostluk();
+        else if (e.id === "seviye") await this.yanBolgeler.seviye();
+        else if (e.id === "kaplica") await this.yanBolgeler.kaplica();
+        else if (e.id === "ezgi") await this.yanBolgeler.ezgi();
         else await this.rehberRobot();
         return;
+      case "yanYolculuk": await this.yanYolculuk(); return;
       case "sinav": {
         const t = SINAVLAR[e.id]; if (!t) return;
         const sonuc = await this.kilitliyken(() => sinavGoster(this.ekran, t));
@@ -611,6 +625,11 @@ export class Oyun {
   /** Selim Hoca: kapıdan geçilene kadar kulübenin kapısında, sonra yayladaki istasyonda bekler */
   private hocaYerlestir() {
     const h = this.hoca, o = this.o; if (!h) return;
+    /* turnuvada Hoca sahnenin önünde */
+    if (o && this.aktif.ad === "sivas-merkez" && (o.motor.adimDurumu("sivas-don") === "bitti" || o.motor.durum.bitti)) {
+      const y = this.aktif.yer("turnuva-hoca");
+      if (y) { h.kok.position.set(y.x, this.aktif.yukseklik(y.x, y.z), y.z); h.kok.rotation.y = Math.PI / 2; h.hiz = 0; if (h.kok.parent !== this.aktif.sahne) this.aktif.sahne.add(h.kok); return; }
+    }
     const yaylada = !!o && (o.motor.adimDurumu("kapi") === "bitti" || o.motor.adimDurumu("divrigi-tren") === "bitti" || o.motor.durum.bitti);
     /* yaylada önce kar labirentinin sonundaki masanın başında, küçük mBot gelince istasyonda */
     const labirentte = yaylada && !!o && o.motor.adimDurumu("labirent-gecis") !== "bitti" && o.motor.adimDurumu("istasyon") !== "bitti";
@@ -727,6 +746,7 @@ export class Oyun {
     const o = this.o; if (!o) return;
     if (o.oyuncu.gozluk) o.oyuncu.gozluk.visible = o.envanter.takili("gozluk");
     o.oyuncu.kislikGiy(o.envanter.takili("bere"), o.envanter.takili("atki"));
+    o.oyuncu.madalyaTak(o.envanter.takili("madalya"));
   }
   /** görevin hedef yazısı; görev başka bölgedeyse oraya dönüş */
   private hedefYaz() {
@@ -774,6 +794,17 @@ export class Oyun {
     if (o.motor.adimDurumu("hafik-yol") === "bitti" || o.motor.durum.bitti) {
       if (this.aktif.ad === "kizilirmak" && yakinda("hafik-yolu")) return { yer: "hafik-yolu", yazi: "Hafik Gölü'ne yürü", eylemler: [{ tur: "bolgeGec", bolge: "hafik", giris: "varis" }], adim: false };
     }
+    /* turnuvaya gelindikten sonra: minibüs durağından yan yolculuklar, yan bölgelerden ve Divriği'den dönüş */
+    if (o.motor.adimDurumu("sivas-don") === "bitti" || o.motor.durum.bitti) {
+      if (this.aktif.ad === "sivas-merkez" && yakinda("otogar")) return { yer: "otogar", yazi: "Minibüse bin: yan yolculuklar", eylemler: [{ tur: "yanYolculuk" }], adim: false };
+      const donus: Partial<Record<BolgeAdi, string>> = { gokpinar: "gokpinar-don", kaplica: "kaplica-don", sarkisla: "sarkisla-don" };
+      const d = donus[this.aktif.ad as BolgeAdi];
+      if (d && yakinda("donus")) return { yer: "donus", yazi: "Minibüsle Sivas'a dön", eylemler: [{ tur: "yolculuk", id: d, bolge: "sivas-merkez", giris: "otogar" }], adim: false };
+      if (this.aktif.ad === "divrigi" && yakinda("durak")) return { yer: "durak", yazi: "Minibüsle Sivas'a dön", eylemler: [{ tur: "yolculuk", id: "divrigi-sivas", bolge: "sivas-merkez", giris: "turnuva" }], adim: false };
+    }
+    /* turnuvada robot programlandıktan sonra masa hep açık (programı değiştirip maçı yeniden oynamak için) */
+    if (this.aktif.ad === "sivas-merkez" && yakinda("arena-masa") && (o.motor.adimDurumu("sumo-lab") === "bitti" || o.motor.durum.bitti))
+      return { yer: "arena-masa", yazi: "Sumo robotunu programla", eylemler: [{ tur: "lab", lab: "sumo" }], adim: false };
     /* isteğe bağlı yan görev */
     const yan = this.yanGorevBul((ad) => yakinda(ad));
     if (yan) return yan;
@@ -794,9 +825,10 @@ export class Oyun {
     this.siraya(async () => {
       try {
         if (y.adim && this.o?.motor.adim?.id !== adimId) return;
+        if (y.yan) this.yanOlaylari = [];
         for (const e of y.eylemler) await this.eylem(e);
         if (y.adim) this.olay({ tur: "etkilesti", yer: y.yer });
-        if (y.yan) await this.yanGorevIlerle(y.yan);
+        if (y.yan) { const olaylar = this.yanOlaylari ?? []; this.yanOlaylari = null; await this.yanGorevIlerle(y.yan, olaylar); }
       } finally { this.etkilesiyor = false; }
     });
   }
@@ -1024,6 +1056,10 @@ export class Oyun {
     const iskele = this.nesne("iskele"); if (iskele) iskele.visible = !bitti("mors-cevap");
     /* maden: rayların sonundaki göçük; Divriği: pano asıldıktan sonra kapının yanında */
     if (this.aktif.ad === "maden") this.divrigiYolu.madenSusle(this.aktif, GOCUK);
+    if (this.aktif.ad === "sivas-merkez") void this.turnuva.susle({ robot: bitti("robot-kur"), kupa: bitti("sumo-3") });
+    if (this.aktif.ad === "gokpinar") this.yanBolgeler.havuzKur();
+    if (this.aktif.ad === "kaplica") this.yanBolgeler.panoKur();
+    if (this.aktif.ad === "sarkisla") this.yanBolgeler.kutuKur();
     if (this.aktif.ad === "divrigi" && bitti("pano")) { const y = this.aktif.yer("pano"); if (y) { this.divrigiYolu.panoKur(this.aktif, y, BATI_KAPI, BATI); this.divrigiYolu.ekranCiz({ satirlar: ["Hos geldiniz", "Ziyaretci: 2"], isik: true }); } }
     /* kapı çalındıktan sonra kulübenin kapısı açık, ocak yanıyor */
     const kapi = this.nesne("kulube")?.getObjectByName("kapi_kanadi");
@@ -1302,6 +1338,25 @@ export class Oyun {
     if (y) await this.sahneOyna(y.sonra);
   }
 
+  /** Sivas minibüs durağı: yan bölgelere yolculuk seçimi */
+  private async yanYolculuk() {
+    const o = this.o; if (!o) return;
+    const durum = (id: string) => { const g = YAN_GOREVLER.find((x) => x.id === id); if (!g) return ""; return (o.yanGorevler[id] ?? 0) >= g.asamalar.length ? " ✓" : ""; };
+    const secim = await this.kilitliyken(() => kartGoster(this.ekran, {
+      etiket: { yazi: "MİNİBÜS DURAĞI" }, baslik: "Nereye gidelim?",
+      metin: "Sivas'ın ilçelerine minibüsler kalkıyor. Her yerde bir derdi olan biri ve bir Sivas kartı seni bekliyor.",
+      dugmeler: [
+        { id: "gokpinar", yazi: "Gökpınar Gölü (Gürün)" + durum("seviye"), ana: true },
+        { id: "kaplica", yazi: "Balıklı Kaplıca (Kangal)" + durum("kaplica") },
+        { id: "sarkisla", yazi: "Sivrialan (Şarkışla)" + durum("ezgi") },
+        { id: "divrigi", yazi: "Divriği" },
+        { id: "vazgec", yazi: "Vazgeç" }
+      ]
+    }));
+    if (secim === "gokpinar" || secim === "kaplica" || secim === "sarkisla") await this.yolculuk(secim, secim, "varis");
+    else if (secim === "divrigi") await this.yolculuk("divrigi-don", "divrigi", "durak");
+  }
+
   /* ---------------- yan görevler ---------------- */
   private yanAcik(g: YanGorev): boolean {
     const o = this.o; if (!o) return false;
@@ -1315,9 +1370,12 @@ export class Oyun {
     }
     return null;
   }
-  private async yanGorevIlerle(id: string) {
+  private async yanGorevIlerle(id: string, olaylar: OyunOlayi[] = []) {
     const o = this.o, g = YAN_GOREVLER.find((x) => x.id === id); if (!o || !g) return;
     const i = o.yanGorevler[id] ?? 0, a = g.asamalar[i]; if (!a) return;
+    /* laboratuvar ya da düzenek başarıyla bitmediyse aşama yerinde kalır */
+    const bk = a.bekle;
+    if (bk && !olaylar.some((x) => bk.tur === "lab" ? x.tur === "lab-bitti" && x.lab === bk.lab : x.tur === "uygulama-bitti" && x.id === bk.id)) return;
     o.yanGorevler[id] = i + 1;
     if (a.gizle) { const n = this.nesne(a.gizle); if (n) n.visible = false; }
     if (i + 1 >= g.asamalar.length) {
@@ -1440,8 +1498,26 @@ export class Oyun {
   private mors: { asama: "usta" | "oyuncu" | "bitti"; okunan: string } | null = null;
   /* ---------------- 3. perde: kar labirenti, maden, Divriği ---------------- */
   private _divrigiYolu: DivrigiYolu | null = null;
-  private get divrigiYolu(): DivrigiYolu {
-    return (this._divrigiYolu ??= new DivrigiYolu({
+  private _turnuva: Turnuva | null = null;
+  private get turnuva(): Turnuva {
+    return (this._turnuva ??= new Turnuva({
+      ...this.uygulamaBaglami(),
+      robotParcalari: () => PARCALAR.filter((p) => p.robotaTakilir && this.o?.envanter.parcaVar(p.id)).map((p) => ({ id: p.id, ad: p.ad, aciklama: p.aciklama })),
+      kod: (lab) => this.labKodu(lab)
+    }));
+  }
+  private _yanBolgeler: YanBolgeler | null = null;
+  private get yanBolgeler(): YanBolgeler { return (this._yanBolgeler ??= new YanBolgeler(this.uygulamaBaglami())); }
+  /** laboratuvar kaydındaki programın Arduino kodu; bloklardan da üretilir */
+  private async labKodu(lab: LabAdi): Promise<string | null> {
+    const k = labKaydiOku(this.o?.programlar[lab]); if (!k) return null;
+    if (k.kod.kod?.trim()) return k.kod.kod;
+    if (k.kod.bloklar) { const { jsondanKod } = await import("./lab/blok/uretici"); return jsondanKod(k.kod.bloklar); }
+    return null;
+  }
+  private get divrigiYolu(): DivrigiYolu { return (this._divrigiYolu ??= new DivrigiYolu(this.uygulamaBaglami())); }
+  private uygulamaBaglami(): UygulamaBaglami {
+    return ({
       aktif: () => this.aktif,
       kok: this.kok,
       bildir: (m) => this.hud.bildir(m, "uyari", 6000),
@@ -1457,7 +1533,7 @@ export class Oyun {
       nesne: (ad) => this.nesne(ad),
       kisi: (m) => Karakter.yukle(m),
       gece: (g) => { const b = this.aktif; if (b instanceof VeriBolgesi) { if (g !== undefined) b.gece = g; return b.gece; } return 0; }
-    }));
+    });
   }
   /* ---------------- 2. perde: dünyada çalışan düzenekler ---------------- */
   /** Kayıttaki programla dünyadaki düzeneği kurar; kurulamazsa oyuncuya söyleyip laboratuvarı açar */
@@ -1816,6 +1892,7 @@ export class Oyun {
     if (!o.programlar.kongre && o.motor.adimDurumu("kongre-lab") === "bitti") o.programlar.kongre = { kod: { kip: "metin", bloklar: null, kod: LABLAR.kongre.cozum } };
     for (const [lab, adimId] of [["park", "park-lab"], ["pano", "pano-lab"]] as const)
       if (!o.programlar[lab] && o.motor.adimDurumu(adimId) === "bitti") o.programlar[lab] = { kod: { kip: "metin", bloklar: null, kod: LABLAR[lab].cozum }, devre: structuredClone(LABLAR[lab].ornekDevre) };
+    if (!o.programlar.sumo && o.motor.adimDurumu("sumo-lab") === "bitti") o.programlar.sumo = { kod: { kip: "metin", bloklar: null, kod: LABLAR.sumo.cozum } };
     for (const [lab, adimId] of [["labirent", "labirent"], ["tunel", "tunel-lab"]] as const)
       if (!o.programlar[lab] && o.motor.adimDurumu(adimId) === "bitti") o.programlar[lab] = { kod: { kip: "metin", bloklar: null, kod: LABLAR[lab].cozum } };
     if (this.aktif instanceof VeriBolgesi) this.aktif.gece = a.ortam?.gece ?? this.aktif.gece;
@@ -1854,6 +1931,7 @@ export class Oyun {
       /** adlı yolun belli bir uzunluktaki noktası (test: pusula ve yürüyüş) */
       yolNoktasi: (ad: string, oran: number) => this.aktif instanceof VeriBolgesi ? this.aktif.yolNoktasi(ad, oran) : null,
       atla: (id: string) => this.siraya(() => this.atla(id)),
+      bolgeGec: (bolge: BolgeAdi, giris: string) => this.siraya(() => this.eylem({ tur: "bolgeGec", bolge, giris })),
       /** köprünün batı ucu (test) */
       kopruBatisi: () => { const b = this.aktif; if (!(b instanceof VeriBolgesi) || !b.kopru) return null; const u = b.kopru.uzunluk / 2, [a, c] = [b.kopruUcu(-u), b.kopruUcu(u)], k = a[0] < c[0] ? a : c; return { x: k[0], z: k[1] }; },
       /** ara sahne ya da Mors cevabı sürüyor */

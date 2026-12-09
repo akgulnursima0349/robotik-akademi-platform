@@ -63,12 +63,17 @@ describe("görev motoru", () => {
   });
   it("son adım bitince oyun biter", () => {
     const m = yeni(); m.adimaAtla("davet");
-    const s = m.olay({ tur: "etkilesti", yer: "mihmandar" })!;
-    expect(s.bitenGorev?.id).toBe("divrigi");
+    const d = m.olay({ tur: "etkilesti", yer: "mihmandar" })!;
+    expect(d.bitenGorev?.id).toBe("divrigi");
+    expect(d.yeni?.id).toBe("sivas-don");
+    m.adimaAtla("sumo-3");
+    const s = m.olay({ tur: "uygulama-bitti", id: "sumo-3" })!;
+    expect(s.bitenGorev?.id).toBe("turnuva");
     expect(s.yeni).toBeNull();
+    expect(s.oduller).toContainEqual({ tur: "aksesuar", id: "madalya", tak: true });
     expect(m.durum.bitti).toBe(true);
     expect(m.adim).toBeNull();
-    expect(m.olay({ tur: "etkilesti", yer: "mihmandar" })).toBeNull();
+    expect(m.olay({ tur: "uygulama-bitti", id: "sumo-3" })).toBeNull();
   });
   it("yaylanın sürüşü bitince 5. bölüm (Divriği) başlar", () => {
     const m = yeni(); m.adimaAtla("surus");
