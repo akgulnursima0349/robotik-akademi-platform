@@ -28,7 +28,8 @@ export const DEGIRMEN_BOLGESI: Yerlesim = {
     kanal: [-35, 2],
     cuval: [-44, 15],
     "sehir-yolu": [34, 76],
-    giris: [-10, 55]
+    giris: [-10, 55],
+    manzara: [-20, 30]
   },
   etkilesimler: [
     { ad: "degirmenci", yer: "degirmenci", yaricap: 3.2 },
@@ -59,7 +60,7 @@ export const DEGIRMEN_BOLGESI: Yerlesim = {
     { ad: "degirmen-ot", modeller: ["ot"], siniflar: [ORTU.cayir, ORTU.tarla, ORTU.cali, ORTU.ciplak], siklik: 3, boy: [0.35, 0.6], golge: false, yakin: 25, su: [1.5, Infinity] },
     { ad: "degirmen-cali", modeller: ["cali"], siniflar: [ORTU.cayir, ORTU.cali], siklik: 0.4, boy: [0.6, 1.1], golge: false, yakin: 60, su: [2, Infinity] }
   ],
-  bosYerler: { degirmen: 10, degirmenci: 4, masa: 4, kanal: 4, cuval: 3, "sehir-yolu": 6, giris: 5 },
+  bosYerler: { degirmen: 10, degirmenci: 4, masa: 4, kanal: 4, cuval: 3, "sehir-yolu": 6, giris: 5, manzara: 9 },
   kisiler: [{ ad: "degirmenci", model: "degirmenci", konum: [-43.5, 5], aci: 1.0 }],
   surular: [{ model: "koyun", merkez: [30, -30], yaricap: 10, adet: 6 }]
 };

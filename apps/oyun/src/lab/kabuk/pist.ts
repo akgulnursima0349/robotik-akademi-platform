@@ -85,11 +85,12 @@ export class PistMasasi {
     c.fillStyle = "#1c5fc2"; yuvarlakDikdortgen(c, -6.5, -4.5, 9, 9, 1.4); c.fill();
     c.fillStyle = "#e9eef5"; c.beginPath(); c.arc(-2, 0, 2.4, 0, Math.PI * 2); c.fill();
     c.fillStyle = "#14532d"; c.fillRect(MBOT.gozOnde - 1.2, -2.4, 2.4, 4.8);
-    ([[1, r.gozler[0]], [-1, r.gozler[1]]] as const).forEach(([yan, g]) => {
+    if (!P.koridor) ([[1, r.gozler[0]], [-1, r.gozler[1]]] as const).forEach(([yan, g]) => {
       c.beginPath(); c.arc(MBOT.gozOnde, (-yan * MBOT.gozAraligi) / 2, 0.75, 0, Math.PI * 2);
       c.fillStyle = g === "siyah" ? "#4cc3ff" : "#25313c"; c.fill(); c.lineWidth = 0.25; c.strokeStyle = "#fff"; c.stroke();
     });
     c.restore();
+    if (P.koridor) { this.gozGostergesi.replaceChildren(); return; }
     this.gozGostergesi.replaceChildren(h("span", `goz-nokta goz-nokta--${r.gozler[0]}`), h("span", "", {}, `sol: ${r.gozler[0]}`), h("span", `goz-nokta goz-nokta--${r.gozler[1]}`), h("span", "", {}, `sağ: ${r.gozler[1]}`));
   }
 }

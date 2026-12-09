@@ -149,7 +149,8 @@ export function kapiKur(): THREE.Group {
 }
 
 /** demiryolu: balast üstünde iki ray ve traversler, arazinin üstünde */
-export function demiryoluKur(noktalar: [number, number][], y: (x: number, z: number) => number, icinde: (x: number, z: number) => boolean): THREE.Group {
+/** demiryolu hatları: bütün hatlar iki ağda (balast ve raylar) birleşir; çizim çağrısı hat sayısından bağımsız */
+export function demiryoluKur(hatlar: [number, number][][], y: (x: number, z: number) => number, icinde: (x: number, z: number) => boolean): THREE.Group {
   const g = new THREE.Group(); g.name = "demiryolu";
   const balast: number[] = [], ray: number[] = [];
   const kutu = (dizi: number[], x0: number, z0: number, x1: number, z1: number, yari: number, y0: number, y1: number, kalin: number) => {
@@ -157,7 +158,7 @@ export function demiryoluKur(noktalar: [number, number][], y: (x: number, z: num
     const a = [x0 + nx, y0 + kalin, z0 + nz], b = [x0 - nx, y0 + kalin, z0 - nz], c = [x1 - nx, y1 + kalin, z1 - nz], d = [x1 + nx, y1 + kalin, z1 + nz];
     dizi.push(...a, ...b, ...c, ...a, ...c, ...d);
   };
-  for (let i = 1; i < noktalar.length; i++) {
+  for (const noktalar of hatlar) for (let i = 1; i < noktalar.length; i++) {
     const [x0, z0] = noktalar[i - 1], [x1, z1] = noktalar[i];
     const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(l / 2));
     for (let k = 0; k < n; k++) {

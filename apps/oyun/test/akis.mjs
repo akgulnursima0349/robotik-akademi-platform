@@ -532,7 +532,7 @@ try {
     await tikla(".odul .ana-dugme"); await kare(2);
     dogrula((await t()).bitti && (await t()).envanter.kartlar.length === 11, "oyun tamamlandı, on bir Sivas kartı");
     /* ara sahneler: hepsi bir kez görüldü; masaüstünde sonuna kadar izlendi ve hiçbiri 15 saniyeyi geçmedi */
-    { const gorulen = new Set(izlenen.map((x) => x.id)); const eksik = ["acilis", "sandik", "fener-as", "minibus-binis", "minibus-inis", "mors-dogru", "bati-yuruyus", "kulube-isigi", "kulube", "sabah-cikis", "hafik-varis", "iskele-as", "kuzu-al", "kuzu-ver", "kemer-dogru", "durbun", "gar-varis", "degirmen-varis", "medrese-varis", "yayla-varis", "mbot-binis"].filter((x) => !gorulen.has(x));
+    { const gorulen = new Set(izlenen.map((x) => x.id)); const eksik = ["acilis", "sandik", "fener-as", "minibus-binis", "minibus-inis", "mors-dogru", "bati-yuruyus", "kulube-isigi", "kulube", "sabah-cikis", "hafik-varis", "iskele-as", "kuzu-al", "kuzu-ver", "kemer-dogru", "durbun", "hafik-dolmus", "gar-varis", "degirmen-varis", "medrese-varis", "divrigi-binis", "yayla-varis", "mbot-binis"].filter((x) => !gorulen.has(x));
       dogrula(!eksik.length, "bütün ara sahneler oynadı" + (eksik.length ? ` (eksik: ${eksik.join(", ")})` : ""));
       if (ad === "masaustu") { const uzun = izlenen.filter((x) => x.sure > 15000); dogrula(!uzun.length, "hiçbir ara sahne 15 saniyeyi geçmiyor" + (uzun.length ? ` (${uzun.map((x) => `${x.id} ${(x.sure / 1000).toFixed(1)} sn`).join(", ")})` : "")); } }
     /* duraklatma: kaydet ve ana menü */

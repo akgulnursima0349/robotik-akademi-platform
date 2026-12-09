@@ -113,7 +113,7 @@ export class VeriBolgesi implements Bolge {
       const m = new THREE.MeshStandardMaterial({ color: 0x4a8a94, roughness: 0.12, metalness: 0.05, normalMap: this.suDoku, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 0.88 });
       this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, m));
     }
-    if (Y.demiryolu) for (const c of kaynak.dosya.cizgiler.demiryolu ?? []) this.sahne.add(demiryoluKur(c.noktalar, (x, z) => a.yukseklik(x, z), (x, z) => a.icinde(x, z, 2) && a.suUzakligi(x, z) > 1));
+    if (Y.demiryolu) this.sahne.add(demiryoluKur((kaynak.dosya.cizgiler.demiryolu ?? []).map((c) => c.noktalar), (x, z) => a.yukseklik(x, z), (x, z) => a.icinde(x, z, 2) && a.suUzakligi(x, z) > 1));
 
     /* 5. etkileşimler ve ışıklar */
     for (const e of Y.etkilesimler) { const p = Y.yerler[e.yer]; this.etkilesimler.push({ ad: e.ad, konum: new THREE.Vector3(p[0], 0, p[1]), yaricap: e.yaricap }); }
