@@ -109,6 +109,16 @@ try {
       const enCok = Math.max(...ks.slice(1).map((k, i) => Math.hypot(k.x - ks[i].x, k.y - ks[i].y, k.z - ks[i].z) + Math.hypot(k.dx - ks[i].dx, k.dy - ks[i].dy, k.dz - ks[i].dz)));
       dogrula(enCok < 0.0008, `${ne} kamera sabit (karede en çok ${(enCok * 1000).toFixed(2)} binde)`);
     };
+    /** etkileşim düğmesinin yazısı: düğme gelene kadar oyunu ilerletir; gelmezse durumu yazıp hata verir */
+    const etkilesimMetni = async () => {
+      for (let i = 0; i < 60; i++) {
+        const m = await p.$eval(".etkilesim", (e) => e.textContent).catch(() => null);
+        if (m !== null) return m;
+        await kare(4); await p.waitForTimeout(250);
+      }
+      const o = await p.evaluate(() => ({ hud: document.querySelector(".hud")?.className, bosta: window.__oyun.test.bosta, sahne: window.__oyun.test.sahne, adim: window.__oyun.test.adim, odul: !!document.querySelector(".odul"), diyalog: !!document.querySelector(".diyalog") }));
+      throw new Error("etkileşim düğmesi gelmedi: " + JSON.stringify(o));
+    };
     const kartKapat = async () => { await p.waitForSelector(".odul", { timeout: 10000 }); await tikla(".odul .ana-dugme"); await kare(2); };
     /** bölgeler arası yolculuk: il haritası görünür, "Geç" ile atlanır, yeni bölge yüklenir, anlatıcı konuşur */
     const yolculuk = async (bolge) => {
@@ -170,7 +180,7 @@ try {
     dogrula((await t()).envanter.takili.includes("gozluk"), "gözlük takılı");
     /* yan görev: Halil Dayı'nın kaçan kuzusu */
     await gitYer("halil", 1.2, 1.2); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Halil"), "yan görev: Halil Dayı'yla konuş");
+    dogrula((await etkilesimMetni()).includes("Halil"), "yan görev: Halil Dayı'yla konuş");
     await etkiles(); await konusmaGec();
     await gitYer("kuzu", 1.2, 1); await kare(2);
     await etkiles(); await konusmaGec();
@@ -181,7 +191,7 @@ try {
     dogrula((await t()).envanter.kartlar.includes("koy-evleri") && (await t()).yanGorevler.kuzu === 3, "köy evleri kartı çantada");
     /* çadır ve fener laboratuvarı */
     await gitGiris("cadir-onu"); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("masa"), "çadırda 'masaya otur'");
+    dogrula((await etkilesimMetni()).includes("masa"), "çadırda 'masaya otur'");
     await etkiles(); await konusmaGec();
     await p.waitForSelector(".lab-svg");
     await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
@@ -231,7 +241,7 @@ try {
     await ekran("kamp-feneri");
     /* minibüsle Sivas'a: il haritasında yolculuk */
     await gitYer("durak", 1, 1); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Minibüs"), "durakta 'Minibüse bin'");
+    dogrula((await etkilesimMetni()).includes("Minibüs"), "durakta 'Minibüse bin'");
     dogrula((await yolculuk("egri-kopru")).includes("Kangal → Sivas"), "yolculuk haritası: Kangal → Sivas");
     dogrula(izlenen.some((x) => x.id === "minibus-binis") && izlenen.some((x) => x.id === "minibus-inis"), "minibüse biniş ve Eğri Köprü'de iniş sahneleri oynar");
     dogrula((await p.evaluate(() => window.__oyun.test.nesneYer("minibus")))?.gorunur === false, "minibüs gidince görünmez");
@@ -251,7 +261,7 @@ try {
     dogrula((await t()).adim === "mors-lab" && (await t()).envanter.kartlar.includes("kizilirmak"), "bekçiyle konuşunca Mors laboratuvarı, Kızılırmak kartı");
     /* yan görev: kemerleri say (tek soruluk sınav) */
     await gitYer("bekci", 1.2, 1.2); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("köprüyü sor"), "yan görev: bekçiye köprüyü sor");
+    dogrula((await etkilesimMetni()).includes("köprüyü sor"), "yan görev: bekçiye köprüyü sor");
     await etkiles(); await konusmaGec();
     await gitYer("seyir", 1, 1); await kare(2);
     await etkiles(); await sinavCoz([1]); await sira(); await konusmaGec();
@@ -260,7 +270,7 @@ try {
     dogrula((await t()).envanter.kartlar.includes("egri-kopru"), "Eğri Köprü kartı çantada");
     /* Mors laboratuvarı: buton, INPUT_PULLUP, if */
     await gitYer("masa", 1.2, 1.5); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("masa"), "bekçinin masasında 'masaya otur'");
+    dogrula((await etkilesimMetni()).includes("masa"), "bekçinin masasında 'masaya otur'");
     await etkiles();
     await p.waitForSelector(".lab-svg"); await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
     const buton = await p.evaluate(() => { const l = window.__lab; l.hiz(4); l.parca("led-kirmizi", 5, "c"); l.parca("r220", 6, "d"); return l.parca("buton", 14, "e"); });
@@ -363,7 +373,7 @@ try {
     dogrula(e2.adim === "hafik-yol" && e2.envanter.takili.includes("bere") && e2.envanter.takili.includes("atki"), "bere ve atkı takılı, Hafik yolu görevi");
     /* Hafik Gölü: balıkçı, iskele feneri laboratuvarı, akşam */
     await gitYer("hafik-yolu", 0, 3); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Hafik"), "kulübenin kuzeyinde Hafik yolu");
+    dogrula((await etkilesimMetni()).includes("Hafik"), "kulübenin kuzeyinde Hafik yolu");
     dogrula((await yolculuk("hafik")).includes("Hafik Gölü"), "yolculuk haritası: Hafik Gölü");
     await konusmaGec(); await kare(2);
     dogrula((await t()).adim === "balikci" && (await t()).bolge === "hafik", "Hafik Gölü'nde balıkçı görevi");
@@ -372,7 +382,7 @@ try {
     dogrula((await t()).adim === "iskele-lab", "balıkçıyla konuşunca iskele feneri laboratuvarı");
     /* yan görev: dürbünle Pılır Höyük */
     { const g = await giris("durbun"); await git(g.x, g.z); } await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Dürbün"), "yan görev: dürbünle höyüğe bak");
+    dogrula((await etkilesimMetni()).includes("Dürbün"), "yan görev: dürbünle höyüğe bak");
     await etkiles(); await konusmaGec();
     dogrula((await p.textContent(".odul")).includes("YAN GÖREV"), "yan görev kartı");
     await kartKapat();
@@ -424,7 +434,7 @@ try {
     const labBitir = async (cevaplar) => { await tikla(".lab-sonuc button"); await sira(); await konusmaGec(); await sinavCoz(cevaplar); await kartKapat(); await konusmaGec(); };
     const uygulamaBekle = async (kaydir) => { for (let i = 0; i < 500 && !(await p.$(".odul")); i++) { if (await p.$(".diyalog")) { await p.keyboard.press("Space"); await kare(2); continue; } if (kaydir) await kaydir(); await kare(6); } };
     await gitYer("durak", 1, 1); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Sivas dolmuşu"), "Hafik'te dolmuş durağı");
+    dogrula((await etkilesimMetni()).includes("Sivas dolmuşu"), "Hafik'te dolmuş durağı");
     dogrula((await yolculuk("sivas-gar")).includes("Sivas Garı"), "yolculuk haritası: Hafik → Sivas Garı");
     await sira(); await konusmaGec();
     dogrula((await t()).adim === "makasci" && (await t()).bolge === "sivas-gar", "Sivas Garı'nda makasçı görevi");
@@ -489,7 +499,7 @@ try {
     await kartKapat(); await konusmaGec();
     dogrula((await t()).envanter.kartlar.includes("kongre-binasi"), "Kongre Binası kartı çantada");
     await gitYer("gar-yolu", 1, 1); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("Divriği"), "Divriği treni düğmesi");
+    dogrula((await etkilesimMetni()).includes("Divriği"), "Divriği treni düğmesi");
     dogrula((await yolculuk("yayla")).includes("Divriği"), "yolculuk haritası: Sivas → Divriği");
     for (let i = 0; i < 30 && !(await p.$(".odul")); i++) { await konusmaGec(); await kare(5); }
     dogrula((await p.textContent(".odul")).includes("3. BÖLÜM TAMAM"), "yaylaya varınca 3. bölüm biter");
@@ -510,7 +520,7 @@ try {
     /* istasyon: çizgi izleme */
     const ist = (await t()).yerler.istasyon;
     await git(ist.x, ist.z - 1.5); await kare(2);
-    dogrula((await p.textContent(".etkilesim")).includes("İstasyon"), "istasyon masası düğmesi");
+    dogrula((await etkilesimMetni()).includes("İstasyon"), "istasyon masası düğmesi");
     await etkiles(); await konusmaGec();
     await p.waitForSelector(".cizgi-tuval");
     await p.waitForSelector(".blocklyMainBackground", { timeout: 30000 });
