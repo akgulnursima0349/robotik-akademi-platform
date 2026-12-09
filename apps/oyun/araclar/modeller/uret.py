@@ -497,29 +497,29 @@ def kangal():
                          (f"{on}Alt{yan}", (i * 0.105, y + (0.03 if on == "Arka" else 0.0), H * 0.42), (i * 0.105, y, 0.04), f"{on}Ust{yan}")]
     arm = iskelet("Karabas", kemikler)
     P = []
-    P.append(Parca("govde", "Govde", post).kure(0.21, (0, 0.13, G + 0.01), (0.84, 1.42, 0.8), u=12, v=8))
-    P.append(Parca("gogus", "Gogus", post).kure(0.215, (0, -0.1, G + 0.03), (0.9, 1.05, 0.95), u=12, v=8))
+    P.append(Parca("govde", "Govde", post).kure(0.21, (0, 0.13, G + 0.01), (0.78, 1.5, 0.78), u=12, v=8))
+    P.append(Parca("gogus", "Gogus", post).kure(0.215, (0, -0.1, G + 0.03), (0.84, 1.05, 0.98), u=12, v=8))
     P.append(Parca("gogus_acik", "Gogus", acik).kure(0.12, (0, -0.25, G - 0.06), (0.85, 0.55, 1.15), u=8, v=6))
     P.append(Parca("boyun", "Boyun", post).kure(0.125, (0, -0.27, G + 0.14), (1.0, 1.05, 1.15), u=10, v=7))
-    P.append(Parca("kafa", "Bas", post).kure(0.115, (0, -0.37, G + 0.25), (1.0, 1.05, 0.92), u=12, v=8))
-    P.append(Parca("maske", "Bas", siyah).kure(0.09, (0, -0.43, G + 0.23), (0.88, 0.85, 0.8), u=10, v=7))
-    P.append(Parca("agiz_ust", "Bas", siyah).kure(0.07, (0, -0.49, G + 0.2), (0.9, 1.0, 0.78), u=10, v=7))
-    P.append(Parca("burun", "Bas", burun).kure(0.026, (0, -0.555, G + 0.22), (1.2, 0.8, 0.8), u=8, v=5))
-    P.append(Parca("cene", "Cene", siyah).kure(0.052, (0, -0.48, G + 0.14), (0.85, 1.1, 0.5), u=8, v=6))
+    P.append(Parca("kafa", "Bas", post).kure(0.118, (0, -0.37, G + 0.255), (1.0, 1.12, 0.88), u=12, v=8))
+    P.append(Parca("maske", "Bas", siyah).kure(0.085, (0, -0.445, G + 0.232), (0.82, 0.95, 0.78), u=10, v=7))
+    P.append(Parca("agiz_ust", "Bas", siyah).kure(0.066, (0, -0.505, G + 0.205), (0.82, 1.3, 0.72), u=10, v=7))
+    P.append(Parca("burun", "Bas", burun).kure(0.026, (0, -0.585, G + 0.225), (1.2, 0.8, 0.8), u=8, v=5))
+    P.append(Parca("cene", "Cene", siyah).kure(0.05, (0, -0.5, G + 0.145), (0.8, 1.3, 0.5), u=8, v=6))
     P.append(Parca("dil", "Cene", dil).kure(0.026, (0, -0.51, G + 0.145), (0.8, 1.2, 0.3), u=6, v=4))
     for yan, i in (("L", 1), ("R", -1)):
         P.append(Parca(f"goz{yan}", "Bas", goz_m).kure(0.017, (i * 0.05, -0.47, G + 0.28), (1, 0.6, 1), u=8, v=5))
         P.append(Parca(f"kas{yan}", "Bas", acik).kure(0.013, (i * 0.052, -0.465, G + 0.305), (1.2, 0.6, 0.6), u=6, v=4))
         P.append(Parca(f"kulak{yan}", f"Kulak{yan}", siyah).kure(0.058, (i * 0.11, -0.36, G + 0.23), (0.4, 0.8, 1.2), u=8, v=6, don=(0, i * 0.35, 0)))
         for on, y in (("On", -0.18), ("Arka", 0.25)):
-            P.append(Parca(f"{on}ust{yan}", f"{on}Ust{yan}", post).kure(0.088 if on == "Arka" else 0.075, (i * 0.105, y + 0.01, (G + H * 0.42) / 2), (0.8, 1.0 if on == "On" else 1.25, 1.9), u=8, v=6))
-            P.append(Parca(f"{on}alt{yan}", f"{on}Alt{yan}", post).silindir(0.052, 0.044, H * 0.4, (i * 0.105, y + 0.01, H * 0.23), kenar=7))
+            P.append(Parca(f"{on}ust{yan}", f"{on}Ust{yan}", post).kure(0.076 if on == "Arka" else 0.064, (i * 0.105, y + 0.01, (G + H * 0.42) / 2), (0.78, 1.0 if on == "On" else 1.2, 1.8), u=8, v=6))
+            P.append(Parca(f"{on}alt{yan}", f"{on}Alt{yan}", post).silindir(0.047, 0.04, H * 0.4, (i * 0.105, y + 0.01, H * 0.23), kenar=7))
             P.append(Parca(f"{on}pati{yan}", f"{on}Alt{yan}", acik).kure(0.047, (i * 0.105, y - 0.02, 0.03), (0.9, 1.3, 0.6), u=8, v=5))
     P.append(Parca("kuyruk1", "Kuyruk1", post).silindir(0.048, 0.042, 0.22, (0, 0.375, G + 0.14), kenar=7, don=(-0.45, 0, 0)))
     P.append(Parca("kuyruk2", "Kuyruk2", post).silindir(0.042, 0.03, 0.18, (0, 0.38, G + 0.3), kenar=7, don=(0.55, 0, 0)))
     P.append(Parca("kuyruk_uc", "Kuyruk2", acik).kure(0.035, (0, 0.33, G + 0.38), u=7, v=5))
     birlestir("Karabas_govde", P, arm)
-    bos_nokta("goz_noktasi", arm, "Bas", (0, -0.52, G + 0.27))
+    bos_nokta("goz_noktasi", arm, "Bas", (0, -0.55, G + 0.27))
     yur = {}
     for k in range(4):
         f = k / 4 * 2 * math.pi

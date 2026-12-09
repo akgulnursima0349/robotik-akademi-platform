@@ -234,6 +234,10 @@ export class YanBolgeler {
       t.addEventListener("click", () => bas(tus)); kumanda.append(t);
     }
     const tusla = (e: KeyboardEvent) => { if (/^Digit[1-7]$/.test(e.code) || /^Numpad[1-7]$/.test(e.code)) { e.preventDefault(); e.stopPropagation(); if (!e.repeat) bas(e.code.slice(-1)); } };
+    let vazgecildi = false;
+    const vazgec = el("button", "ikinci-dugme", { type: "button" }, "Vazgeç");
+    vazgec.addEventListener("click", () => { vazgecildi = true; });
+    panel.append(vazgec);
     b.kok.append(kumanda);
     let basarili = false;
     try {
@@ -258,13 +262,13 @@ export class YanBolgeler {
           }
           ek.textContent = EZGI_DIZISI.map((x, i) => (i < sira ? `[${x}]` : x)).join(" ") + (hata ? "  ·  " + hata : "");
           if (sira >= EZGI_DIZISI.length) { basarili = true; return true; }
-          return zaman > 180000;
+          return vazgecildi || zaman > 300000;
         });
-        durum.textContent = basarili ? "Ezgi tamam!" : "Süre doldu.";
+        durum.textContent = basarili ? "Ezgi tamam!" : vazgecildi ? "Kutu kapandı." : "Süre doldu.";
         await b.kareKare((dt, t) => { d.ilerlet(dt * 1000); ses.cal(d.buzzer); return t > 900; });
       });
     } finally { ses.dur(); panel.remove(); kumanda.remove(); removeEventListener("keydown", tusla, true); b.kameraBirak(); }
     if (basarili) { await b.diyalog("ezgi-tamam"); b.bitti("ezgi"); return; }
-    await b.diyalog("ezgi-cikti");
+    if (!vazgecildi) await b.diyalog("ezgi-cikti");
   }
 }

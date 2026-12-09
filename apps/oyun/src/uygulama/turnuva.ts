@@ -197,7 +197,7 @@ export class Turnuva {
     const skor: [number, number] = [0, 0];
     try {
       await b.kilitliyken(async () => {
-        const kam = nokta(0, 5.6, 2.9), bak = ring.clone().add(new THREE.Vector3(0, -0.35, 0));
+        const kam = nokta(0, 5.8, 2.5), bak = ring.clone().add(new THREE.Vector3(0, 0.25, 0));
         await b.kamera(kam, bak);
         for (let i = 0; i < sonuc.rauntlar.length; i++) {
           const r = sonuc.rauntlar[i], son = r.kareler.length - 1;

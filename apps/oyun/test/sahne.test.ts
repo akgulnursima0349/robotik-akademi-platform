@@ -374,6 +374,12 @@ describe("hikâye verisi ve eski kayıtlar", () => {
     expect(m.durum.adim).toBe("maden-yol");
     expect(m.durum.biten).toHaveLength(adimlar.findIndex((a) => a.id === "maden-yol"));
   });
+  it("Divriği'de bitmiş eski kayıt: turnuva eklendiği için 6. bölümün başından sürer", () => {
+    const m = new GorevMotoru(GOREVLER, { gorev: "divrigi", adim: "davet", biten: [], bitti: true });
+    m.eksikleriTamamla();
+    expect(m.durum.bitti).toBe(false);
+    expect(m.durum.adim).toBe("sivas-don");
+  });
   it("hikâyenin gerçek sonu: son adım bitmiş kayıt bitmiş kalır", () => {
     const son = adimlar[adimlar.length - 1];
     const m = new GorevMotoru(GOREVLER, { gorev: "divrigi", adim: son.id, biten: [], bitti: true });
