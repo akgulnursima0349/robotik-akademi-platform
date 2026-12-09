@@ -150,8 +150,8 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     oncekiUyari = 0; calisiyor = true; durdurD.disabled = false;
     seri.textContent = "";
     sonKare = performance.now();
-    cancelAnimationFrame(dongu);
-    dongu = requestAnimationFrame(devreKare);
+    kareIptal(dongu);
+    dongu = sonrakiKare(devreKare);
   }
   let yanikTemizle = 0;
   function devreKare(simdi: number) {
@@ -170,7 +170,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       }
       adimlariGuncelle(dt * hiz);
     } else adimlariGuncelle(0);
-    dongu = requestAnimationFrame(devreKare);
+    dongu = sonrakiKare(devreKare);
   }
   baudSec.addEventListener("change", () => { if (kart) { kart.ekranBaud = Number(baudSec.value); kart.seri = ""; } });
 
@@ -199,7 +199,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     pist!.iz = []; pist!.robot = s.iz[0];
     calisiyor = true; durdurD.disabled = false;
     let t0 = performance.now(), i = 0;
-    cancelAnimationFrame(dongu);
+    kareIptal(dongu);
     const kare = (zaman: number) => {
       if (!calisiyor) return;
       const tt = ((zaman - t0) / 1000) * Number(hizSec.value);
@@ -208,10 +208,10 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       pistIlerleme = s.ilerleme * (i / Math.max(1, s.iz.length - 1));
       pist!.sure(i * 0.04); pist!.ciz();
       adimlariGuncelle(16);
-      if (i < s.iz.length - 1) { dongu = requestAnimationFrame(kare); return; }
+      if (i < s.iz.length - 1) { dongu = sonrakiKare(kare); return; }
       pistBitir(s);
     };
-    dongu = requestAnimationFrame((z) => { t0 = z; kare(z); });
+    dongu = sonrakiKare((z) => { t0 = z; kare(z); });
   }
   function pistBitir(s: Sonuc) {
     calisiyor = false; durdurD.disabled = true;
@@ -246,14 +246,14 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     al.focus();
   }
   function kapat(b: boolean) {
-    cancelAnimationFrame(dongu); calisiyor = false; sesDurdur(); clearTimeout(yanikTemizle);
+    kareIptal(dongu); calisiyor = false; sesDurdur(); clearTimeout(yanikTemizle);
     const kayit: LabKaydi = { kod: kod.durum(), devre: masa ? structuredClone(masa.devre) : undefined };
     kod.yokEt(); pist?.yokEt();
     delete (window as unknown as { __lab?: unknown }).__lab;
     bitti({ basarili: b, kayit });
   }
   kalk.addEventListener("click", () => kapat(false));
-  if (!mbot) dongu = requestAnimationFrame(devreKare); else adimlariGuncelle(0);
+  if (!mbot) dongu = sonrakiKare(devreKare); else adimlariGuncelle(0);
 
   /* uçtan uca testler için */
   (window as unknown as { __lab: unknown }).__lab = {
@@ -282,3 +282,14 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
     })
   };
 }
+
+/** Sıradaki kare: tarayıcı kare çizmeyi bekletse de (arka planda, ağır 3B çizimde) benzetim kısa bir zamanlayıcıyla sürer. */
+function sonrakiKare(f: (t: number) => void): number {
+  let bitti = false;
+  const r = requestAnimationFrame((t) => { if (bitti) return; bitti = true; clearTimeout(z); bekleyenKareler.delete(r); f(t); });
+  const z = window.setTimeout(() => { if (bitti) return; bitti = true; cancelAnimationFrame(r); bekleyenKareler.delete(r); f(performance.now()); }, 80);
+  bekleyenKareler.set(r, z);
+  return r;
+}
+const bekleyenKareler = new Map<number, number>();
+function kareIptal(r: number) { cancelAnimationFrame(r); const z = bekleyenKareler.get(r); if (z !== undefined) clearTimeout(z); bekleyenKareler.delete(r); }
