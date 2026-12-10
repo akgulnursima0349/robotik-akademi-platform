@@ -109,3 +109,13 @@ describe("sumo robotu (mBot kodu, mini sumo motoru)", () => {
     expect(mac(t.cozum, "saldiran").raunt).toEqual(mac(t.cozum, "saldiran").raunt);
   });
 });
+
+describe("çıkış yapılmış pini okumak", () => {
+  it("buton pini OUTPUT yapılırsa uyarı verir, LED butonu izlemez", () => {
+    const t = LABLAR.mors;
+    const kod = "void setup() {\n  pinMode(2, OUTPUT);\n}\n\nvoid loop() {\n  if (digitalRead(2) == LOW) {\n    pinMode(13, OUTPUT);\n    digitalWrite(13, HIGH);\n  }\n}\n";
+    const r = oyna(t, t.ornekDevre!, kod, { saniye: 2 });
+    expect(r.kart.uyarilar.map((u) => u.mesaj).join(" ")).toMatch(/ÇIKIŞ \(OUTPUT\) yaptın ama okuyorsun/);
+    expect(oyna(t, t.ornekDevre!, t.cozum, { saniye: 2 }).kart.uyarilar.map((u) => u.mesaj).join(" ")).not.toMatch(/okuyorsun/);
+  });
+});

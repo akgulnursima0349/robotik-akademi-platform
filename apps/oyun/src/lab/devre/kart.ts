@@ -77,9 +77,14 @@ export class SanalKart implements Kart {
     else this.surus.set(ad, { mod: "cikis", v: deger ? 5 : 0 });
     this.bozul();
   }
+  private cikisOkumaUyarisi = new Set<number>();
   digitalRead(pin: number): number {
     const ad = pinAdi(pin), s = this.surus.get(ad);
-    if (s?.mod === "cikis") return s.v > 2.5 ? 1 : 0;
+    if (s?.mod === "cikis") {
+      /* çıkış yapılmış pin okununca kartın kendi yazdığı değer döner: buton hiç okunmaz */
+      if (!this.cikisOkumaUyarisi.has(pin)) { this.cikisOkumaUyarisi.add(pin); this.uyari(`${ad}. pini ÇIKIŞ (OUTPUT) yaptın ama okuyorsun: kart butonu değil kendi yazdığı değeri okur. Buton için bu pinin modunu "GİRİŞ (iç direnç)" (INPUT_PULLUP) yap.`, 0); }
+      return s.v > 2.5 ? 1 : 0;
+    }
     const d = this.durum;
     if (d.havada(ad)) {
       if (!this.havaUyarisi.has(pin)) { this.havaUyarisi.add(pin); this.uyari(`${ad}. pin havada: hiçbir yere bağlı değilken rastgele okunur. Butonla birlikte 10 kΩ direnç kullan ya da INPUT_PULLUP yaz.`, 0); }
