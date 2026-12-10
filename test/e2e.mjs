@@ -528,7 +528,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await tasmasiz(), "sensör görüşünde taşma yok");
   /* 4. ders: itme deneyi */
   await kayit({ "itme-fizigi": { anlat: { adim: 2, bitti: true } } });
-  await ac("itme-fizigi", "dene");
+  await ac("itme-fizigi/klasik", "dene");
   const it = async () => { await p.click("#it-oyna"); await p.waitForFunction(() => !document.querySelector("#it-oyna").disabled && document.querySelector('[data-deney="itme-deneyi"]').dataset.sonuc, null, { timeout: 20000 }); return p.getAttribute('[data-deney="itme-deneyi"]', "data-sonuc"); };
   const s1 = await it();
   await p.evaluate(() => { const g = document.querySelector(".it-ayarlar input"); g.value = "500"; g.dispatchEvent(new Event("input")); });
@@ -1564,6 +1564,30 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p2.click("#sra-platform-don"); await p2.waitForSelector("body[data-hazir]");
   ok(/\/$/.test(new URL(p2.url()).pathname) && !/ortaokul/.test(p2.url()), "düğme portala döndü");
   await ctx2.close();
+}
+
+/* ---------------- Masa görünümü (Faz 3): İtme fiziği dersi 3D çalışma masasında ---------------- */
+for (const [ad, g, y] of BOYUTLAR) {
+  console.log(`\nmasa görünümü · ${ad}`);
+  const { ctx, p, hatalar } = await sayfaAc(g, y, {});
+  await p.goto(ADRES + "#ders/itme-fizigi"); await p.waitForSelector(".masa-dersi .tuval", { timeout: 60000 });
+  await p.waitForTimeout(1500);
+  ok(await p.isVisible(".masa-dersi .panel") && (await p.$$(".masa-dersi .sekme")).length === 4, "masa ve dört bölümlü panel açıldı");
+  ok(await tasmaYok(p), "masa görünümünde taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `masa-anlat-${ad}.png`) });
+  await p.click(".masa-dersi .anlat .ana-dugme"); await p.waitForTimeout(600);
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem("sra-ders-v1")).dersler["itme-fizigi"].anlat.adim)) === 1, "anlatımda ilerleme ders kaydına yazılıyor");
+  await p.click("#sekme-gercek"); await p.waitForSelector(".masa-dersi .adimlar input");
+  for (const c of await p.$$(".masa-dersi .adimlar input")) await c.check();
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem("sra-ders-v1")).dersler["itme-fizigi"].gercek?.ogrenci)) === true && await p.isVisible("#sekme-gercek.tamam"), "gerçek robotta adımları işaretlenince bölüm tamam");
+  if (await p.isVisible(".masa-dersi .ders-seridi")) await p.click(".masa-dersi .ders-kart[href='#ders/sumo-strateji']");
+  else await p.evaluate(() => { location.hash = "#ders/sumo-strateji"; });
+  await p.waitForSelector(".dr-govde");
+  ok(!(await p.$(".masa-dersi")), "başka derse geçilince masa kapanıyor");
+  await p.goto(ADRES + "#ders/itme-fizigi/klasik"); await p.waitForSelector(".dr-govde");
+  ok(true, "klasik görünüm adresi eski ders sayfasını açıyor");
+  ok(hatalar.length === 0, "konsol hatası yok");
+  await ctx.close();
 }
 
 /* ---------------- Arduino Atölyesi: portaldan oyunun laboratuvar masasına ---------------- */

@@ -111,9 +111,13 @@ const STIL = `
 
 let klavye: ((e: KeyboardEvent) => void) | null = null;
 
-export function dersSayfasi(root: HTMLElement, kimlik: string): boolean {
+/** masa görünümü (Faz 3) olan dersler; "<kimlik>/klasik" adresi bu sayfayı açar */
+const MASA_DERSLERI = new Set(["itme-fizigi"]);
+export function dersSayfasi(root: HTMLElement, adres: string): boolean {
+  const klasik = adres.endsWith("/klasik"), kimlik = klasik ? adres.slice(0, -"/klasik".length) : adres;
   const d = dersBul(kimlik);
   if (!d) return false;
+  if (!klasik && MASA_DERSLERI.has(d.kimlik)) { void import("./masa-dersi").then((m) => m.masaDersi(root, d)); return true; }
   stilEkle();
   if (!document.getElementById("dr-stil")) document.head.append(el("style", "", { id: "dr-stil" }, STIL));
   const k = uygulama.kullanici, ogretmen = k instanceof Ogretmen;

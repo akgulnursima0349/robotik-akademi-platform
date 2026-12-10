@@ -10,8 +10,17 @@
     "./rizbot": "./src/rizbot.ts",
     "./mbot": "./src/mbot.ts",
     "./mbot2": "./src/mbot2.ts",
-    "./an": "./src/an.ts"
+    "./an": "./src/an.ts",
+    "./masa": "./src/masa.ts",
+    "./masa-arena": "./src/masa-arena.ts",
+    "./kenshin-ayrintili": "./src/kenshin-ayrintili.ts"
   },
-  "dependencies": { "three": "^0.187.0", "@sra/robot-motoru": "*" },
-  "devDependencies": { "@types/three": "^0.187.0" }
+  "dependencies": {
+    "three": "^0.187.0",
+    "@sra/robot-motoru": "*",
+    "@sra/fizik": "*"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0"
+  }
 }
