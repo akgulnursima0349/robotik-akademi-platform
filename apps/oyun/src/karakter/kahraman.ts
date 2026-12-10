@@ -6,7 +6,7 @@ import { Yuz } from "./yuz";
 
 export type Cinsiyet = "kiz" | "erkek";
 /** ara sahnelerde el kol hareketleri */
-export type Hareket = "el-salla" | "kapi-cal" | "egil" | "uzan" | "tasi" | "ag";
+export type Hareket = "el-salla" | "kapi-cal" | "egil" | "uzan" | "tasi" | "ag" | "anlat" | "dinle";
 export type KarakterModeli = "kahraman-kiz" | "kahraman-erkek" | "hoca" | "coban" | "bekci" | "usta" | "balikci" | "koylu-kadin-1" | "koylu-kadin-2" | "koylu-erkek-1" | "koylu-erkek-2" | "makasci" | "degirmenci" | "cini-ustasi" | "muze-gorevlisi" | "madenci" | "mihmandar" | "hakem" | "kaplici" | "muzeci";
 const BOY: Record<KarakterModeli, number> = { "kahraman-kiz": 1.45, "kahraman-erkek": 1.48, hoca: 1.72, coban: 1.7, bekci: 1.68, usta: 1.72, balikci: 1.7, "koylu-kadin-1": 1.6, "koylu-kadin-2": 1.56, "koylu-erkek-1": 1.74, "koylu-erkek-2": 1.7, makasci: 1.74, degirmenci: 1.7, "cini-ustasi": 1.62, "muze-gorevlisi": 1.66, madenci: 1.73, mihmandar: 1.64, hakem: 1.66, kaplici: 1.72, muzeci: 1.62 };
 const KEMIKLER = ["Hips", "Torso", "Chest", "Neck", "Head", "UpperArmL", "UpperArmR", "LowerArmL", "LowerArmR", "HandL", "HandR", "UpperLegL", "UpperLegR", "LowerLegL", "LowerLegR", "FootL", "FootR"] as const;
@@ -24,6 +24,10 @@ export class Karakter {
   private hareketAgirlik = 0;
   private hareketSon: Hareket | null = null;
   private hareketZaman = 0;
+  /** konuşma jesti kalan süre (sn): bitince anlatma dinlemeye döner */
+  private jestSure = 0;
+  /** konuşma çeşitliliği: her karakter jestlerini biraz farklı yapar */
+  private jestTohum = Math.random() * 10;
   gozluk?: THREE.Group;
   fener?: THREE.Group;
   feneriIsigi?: THREE.SpotLight;
@@ -116,8 +120,15 @@ export class Karakter {
     this.model.position.y = this.tabanY + (Math.abs(c) * 0.05 - 0.025) * adim;
     this.hareketUygula(dt);
   }
+  /** konuşmada: konuşan süre boyunca el kol hareketiyle anlatır, sonra dinler */
+  konusmaJesti(sure: number) { if (this.hareket && this.hareket !== "anlat" && this.hareket !== "dinle") return; this.hareket = "anlat"; this.jestSure = sure; }
+  /** konuşmada dinleyen: arada başını sallar */
+  dinle() { if (this.hareket && this.hareket !== "anlat" && this.hareket !== "dinle") return; if (this.hareket !== "anlat" || this.jestSure <= 0) this.hareket = "dinle"; }
+  /** konuşma bitti: jestler yumuşakça söner (ara sahne hareketine dokunmaz) */
+  jestBitir() { if (this.hareket === "anlat" || this.hareket === "dinle") this.hareket = null; this.jestSure = 0; }
   /** ara sahne hareketi: yürüme duruşunun üstüne, ağırlıkla karışarak */
   private hareketUygula(dt: number) {
+    if (this.hareket === "anlat") { this.jestSure -= dt; if (this.jestSure <= 0) this.hareket = "dinle"; }
     if (this.hareket) { if (this.hareket !== this.hareketSon) this.hareketZaman = 0; this.hareketSon = this.hareket; }
     this.hareketAgirlik += ((this.hareket ? 1 : 0) - this.hareketAgirlik) * (1 - Math.exp(-dt * 7));
     if (this.hareketAgirlik < 0.01 || !this.hareketSon) return;
@@ -150,6 +161,23 @@ export class Karakter {
       }
       case "tasi": {
         karis("UpperArmL", 0.75); karis("UpperArmR", 0.75); karis("LowerArmL", 1.15); karis("LowerArmR", 1.15); break;
+      }
+      case "anlat": {
+        /* konuşurken eller önde, iki farklı ritimde; baş ve gövde hafifçe eşlik eder */
+        const u = t + this.jestTohum, vurgu = Math.max(0, Math.sin(u * 1.9)) ** 2;
+        karis("UpperArmR", 0.5 + 0.22 * Math.sin(u * 2.3) + vurgu * 0.18, -0.12 * Math.sin(u * 1.4));
+        karis("LowerArmR", 1.05 + 0.35 * Math.sin(u * 3.1 + 1));
+        karis("UpperArmL", 0.3 + 0.16 * Math.sin(u * 1.7 + 2), 0.08 * Math.sin(u * 1.1));
+        karis("LowerArmL", 0.75 + 0.25 * Math.sin(u * 2.6));
+        karis("Head", 0.05 * Math.sin(u * 2.9) - vurgu * 0.05, 0.06 * Math.sin(u * 0.9));
+        karis("Chest", 0.03 * Math.sin(u * 1.3) + vurgu * 0.03);
+        break;
+      }
+      case "dinle": {
+        /* dinleyen: birkaç saniyede bir iki kez başını sallar */
+        const u = (t + this.jestTohum) % 3.6, sal = u < 1.1 ? Math.sin(u * Math.PI * 2 / 0.55) * 0.09 * Math.sin(u / 1.1 * Math.PI) : 0;
+        karis("Head", 0.04 + Math.max(0, sal) * 1.2);
+        break;
       }
       case "ag": {
         const c = Math.sin(t * 3);

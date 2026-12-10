@@ -647,12 +647,12 @@ export class Oyun {
     if (h.kok.parent !== b.sahne) b.sahne.add(h.kok);
   }
   /** konuşan kişinin yüzü ve modeli */
-  private konusanKim(kisi: string): { yuz: Karakter["yuz"] | null; goz: THREE.Object3D | null; kok: THREE.Object3D } | null {
+  private konusanKim(kisi: string): { yuz: Karakter["yuz"] | null; goz: THREE.Object3D | null; kok: THREE.Object3D; karakter: Karakter | null } | null {
     const o = this.o; if (!o) return null;
-    if (kisi === "kahraman") return { yuz: o.oyuncu.yuz, goz: o.oyuncu.gozNoktasi, kok: o.oyuncu.kok };
-    if (kisi === "karabas") return { yuz: null, goz: o.kopek.gozNoktasi, kok: o.kopek.kok };
+    if (kisi === "kahraman") return { yuz: o.oyuncu.yuz, goz: o.oyuncu.gozNoktasi, kok: o.oyuncu.kok, karakter: o.oyuncu };
+    if (kisi === "karabas") return { yuz: null, goz: o.kopek.gozNoktasi, kok: o.kopek.kok, karakter: null };
     const k = kisi === "hoca" ? this.hoca : this.kisiler.get(kisi);
-    if (k && k.kok.parent === this.aktif.sahne) return { yuz: k.yuz, goz: k.gozNoktasi, kok: k.kok };
+    if (k && k.kok.parent === this.aktif.sahne) return { yuz: k.yuz, goz: k.gozNoktasi, kok: k.kok, karakter: k };
     return null;
   }
   private satirBasladi(s: Konusma, n: number) {
@@ -671,6 +671,9 @@ export class Oyun {
     o.kopek.hedef.copy(o.kopek.kok.position);
     kim.yuz?.konus(konusmaSuresi(s.metin));
     kim.yuz?.ifade(s.ifade ?? null);
+    /* el kol: konuşan anlatır, ötekiler dinler */
+    if (!this.azHareket) for (const k of [o.oyuncu, this.hoca, ...this.kisiler.values()]) if (k && k !== kim.karakter && k.kok.parent === this.aktif.sahne && k.kok.position.distanceTo(kim.kok.position) < 8) k.dinle();
+    if (!this.azHareket) kim.karakter?.konusmaJesti(konusmaSuresi(s.metin) + 0.4);
     if (s.kisi === "karabas") { o.kopek.havliyor = 0.7; o.kopek.sevincli = 3; }
     /* konuşan ve kahraman birbirine döner */
     if (s.kisi !== "kahraman" && s.kisi !== "karabas") {
@@ -684,7 +687,7 @@ export class Oyun {
     this.konusan = null;
     this.donusler.clear();
     const o = this.o; if (!o) return;
-    for (const k of [o.oyuncu, this.hoca, ...this.kisiler.values()]) { k?.yuz?.sus(); k?.yuz?.ifade(null); }
+    for (const k of [o.oyuncu, this.hoca, ...this.kisiler.values()]) { k?.yuz?.sus(); k?.yuz?.ifade(null); k?.jestBitir(); }
     /* oyun kamerası kameranın şu anki yerinden devam eder: konuşma bitince sıçrama olmaz */
     const kam = this.goruntu.kamera.position, p = o.oyuncu.kok.position;
     this.kontrol.yaw = Math.atan2(kam.x - p.x, kam.z - p.z);
