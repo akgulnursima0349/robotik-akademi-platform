@@ -152,7 +152,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["ilkokul", 2], ilkokul: ["ilkokul,junior,lab", 1], ortaokul: ["ortaokul,lab", 2], lise: ["ortaokul,lab", 2] };
+  const beklenen = { "okul-oncesi": ["ilkokul", 2], ilkokul: ["ilkokul,junior,lab", 1], ortaokul: ["ortaokul,lab,lab", 1], lise: ["ortaokul,lab,lab", 1] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
@@ -1564,6 +1564,30 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p2.click("#sra-platform-don"); await p2.waitForSelector("body[data-hazir]");
   ok(/\/$/.test(new URL(p2.url()).pathname) && !/ortaokul/.test(p2.url()), "düğme portala döndü");
   await ctx2.close();
+}
+
+/* ---------------- Arduino Atölyesi: portaldan oyunun laboratuvar masasına ---------------- */
+for (const [ad, g, y] of BOYUTLAR) {
+  console.log(`\nArduino Atölyesi · ${ad}`);
+  const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
+  await p.goto(ADRES + "#atolye/arduino"); await p.waitForSelector("#at-ozet");
+  ok((await p.textContent("#at-ozet")).includes("17"), "atölye sayfası 17 dersi sayıyor");
+  ok(await tasmaYok(p), "atölye sayfasında taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `arduino-atolye-${ad}.png`), fullPage: true });
+  await p.click("#at-devam"); await p.waitForSelector("#atolye-basla", { timeout: 30000 });
+  ok(/oyun\/atolye\.html#fener$/.test(p.url()), "Başla ilk dersi (LED ve direnç) açıyor");
+  ok(await tasmaYok(p), "ders girişinde taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `arduino-ders-${ad}.png`) });
+  await p.click("#atolye-basla"); await p.waitForSelector(".lab", { timeout: 60000 });
+  await p.evaluate(() => window.__lab.ornek()); await p.evaluate(() => window.__lab.yukle());
+  await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 90000 });
+  await p.screenshot({ path: resolve(EKRAN, `arduino-masa-${ad}.png`) });
+  await p.click(".lab-sonuc button"); await p.waitForSelector("#atolye-basla", { timeout: 30000 });
+  ok(/#mors$/.test(p.url()) && (await p.evaluate(() => window.__atolye.kayitOku().gorevler.fener?.yildiz)) === 3, "ders bitince 3 yıldız saklanıyor, sıradaki ders (Buton ve Mors) açılıyor");
+  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  ok((await p.textContent("#at-ozet")).includes("1 / 17") || (await p.textContent("#at-ozet")).includes("1/17"), "atölye sayfasında 1 ders bitti görünüyor");
+  ok(hatalar.length === 0, "konsol hatası yok");
+  await ctx.close();
 }
 
 /* tasarım sistemi örnek sayfası */

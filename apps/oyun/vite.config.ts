@@ -7,5 +7,5 @@ export default defineConfig({
   define: { "import.meta.env.VITE_GOMULU": JSON.stringify(gomulu ? "1" : "") },
   /* gömülü derlemede .glb yerine base64 modüller sunulur */
   publicDir: gomulu ? "gomulu" : "public",
-  build: { outDir: "dist", assetsInlineLimit: 0, chunkSizeWarningLimit: 1500 }
+  build: { outDir: "dist", assetsInlineLimit: 0, chunkSizeWarningLimit: 1500, rollupOptions: { input: { oyun: "index.html", atolye: "atolye.html" } } }
 });

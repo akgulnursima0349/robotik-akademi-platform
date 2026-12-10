@@ -12,7 +12,8 @@
     "@sra/sahne": "*",
     "blockly": "^13.5.0",
     "three": "^0.187.0",
-    "@sra/robot-motoru": "*"
+    "@sra/robot-motoru": "*",
+    "@sra/mufredat": "*"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

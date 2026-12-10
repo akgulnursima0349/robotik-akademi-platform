@@ -1,0 +1,23 @@
+/* Arduino Atölyesi ders girişi: açık, sade kart; masa açılınca laboratuvar bütün ekranı kaplar */
+html, body.atolye-govde { background: #f3efe6; color: var(--murekkep); overflow: auto; }
+.atolye { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 18px clamp(14px, 4vw, 40px) 40px; gap: 18px; }
+.atolye[hidden] { display: none; }
+.atolye-ust { width: min(760px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.atolye-geri { color: var(--mor); font-weight: 700; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+.atolye-geri:hover, .atolye-geri:focus-visible { text-decoration: underline; }
+.atolye-modul { color: var(--soluk); font-weight: 600; }
+.atolye-kart { width: min(760px, 100%); background: var(--kagit); border-radius: 24px; padding: clamp(18px, 4vw, 32px); box-shadow: 0 10px 30px rgba(23,20,74,.08); display: grid; gap: 10px; }
+.atolye-kart h1 { margin: 0; font: 800 clamp(1.7rem, 4vw, 2.3rem)/1.15 var(--oyun); }
+.atolye-kart h2 { margin: 8px 0 0; font: 700 1.1rem var(--oyun); }
+.atolye-etiket { margin: 0; color: var(--mor); font: 700 .85rem var(--kod); letter-spacing: .02em; }
+.atolye-gorev { margin: 0; font-size: 1.08rem; }
+.atolye-yildiz { font-size: 1.4rem; letter-spacing: .1em; color: #d8d2c4; }
+.atolye-yildiz .dolu { color: var(--sari); }
+.atolye-maddeler { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.atolye-ipucu { margin: 4px 0 0; color: var(--soluk); background: var(--kum); border-radius: 14px; padding: 10px 14px; }
+.atolye-ipucu--kilit { color: var(--murekkep); background: #fff1c7; }
+.atolye-dugmeler { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.atolye-dugme { min-height: 48px; padding: 0 22px; border-radius: 999px; border: 2px solid var(--cizgi); background: #fff; color: var(--murekkep); font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
+.atolye-dugme--ana { background: var(--mor); border-color: var(--mor); color: #fff; box-shadow: 0 4px 0 #4b2fc0; }
+.atolye-dugme[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }
+.atolye-dugme:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }

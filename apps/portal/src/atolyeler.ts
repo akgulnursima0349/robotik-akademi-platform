@@ -17,6 +17,8 @@ const JUNIOR: Hedef = { kurs: "junior", yol: "#atolye/python" };
 const PYTHON: Hedef = { kurs: "ortaokul", yol: "#atolye/python" };
 /** Robotik atölyesinin kendi sayfası (modüller, dersler, ilerleme); görevler Lab'da açılır */
 const LAB: Hedef = { kurs: "lab", yol: "#atolye/robotik" };
+/** Arduino atölyesi: dersler oyunun laboratuvar masasında açılır */
+const ARDUINO: Hedef = { kurs: "lab", yol: "#atolye/arduino" };
 
 const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef): Atolye => ({ kimlik, ad, aciklama, hedef });
 
@@ -36,14 +38,14 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
   ortaokul: [
     a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON),
     a("robotik", "Robotik", "Kenshin'i kodla, sumo liginde yarıştır.", LAB),
-    a("cpp", "C++", "Derslerde kullandığımız dil.", null),
-    a("arduino", "Arduino", "LED, sensör, motor: devre kur.", null)
+    a("arduino", "Arduino", "LED, sensör, motor: devre kur, kodla.", ARDUINO),
+    a("cpp", "C++", "Derslerde kullandığımız dil.", null)
   ],
   lise: [
     a("python", "Python", "Gerçek Python ve makine öğrenmesi.", PYTHON),
     a("robotik", "Robotik", "Gerçek fizikle robot tasarla ve yarıştır.", LAB),
-    a("cpp", "C++", "Nesneler, algoritmalar, gömülü sistemler.", null),
-    a("arduino", "Arduino", "Sensörler, haberleşme, proje.", null)
+    a("arduino", "Arduino", "Sensörler, LCD, kumanda ve mBot.", ARDUINO),
+    a("cpp", "C++", "Nesneler, algoritmalar, gömülü sistemler.", null)
   ]
 };
 

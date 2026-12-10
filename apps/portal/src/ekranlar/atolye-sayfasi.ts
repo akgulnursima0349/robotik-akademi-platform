@@ -3,7 +3,7 @@
    modüller önce. İlerleme atölyenin bugünkü kaydından okunur (Robotik: Lab'ın kaydı); dersler bugünkü ekranlarda açılır. */
 import { dugme, el, hap, ikon, kok, parcaliIlerleme, yildizlar } from "@sra/tasarim/v2";
 import { Ogrenci, Ogretmen } from "@sra/bulut";
-import { atolyeOzeti, BLOK_KAYIT_ANAHTARI, blokKaydiOku, kaldigiYer, kayitOku, KODLA_OYNA, LAB_KAYIT_ANAHTARI, modulIlerlemeleri, PYTHON, ROBOTIK, seviyeSirasi, type Atolye, type IlerlemeKaydi, type Modul } from "@sra/mufredat";
+import { ARDUINO, ARDUINO_KAYIT_ANAHTARI, arduinoKaydiOku, atolyeOzeti, BLOK_KAYIT_ANAHTARI, blokKaydiOku, kaldigiYer, kayitOku, KODLA_OYNA, LAB_KAYIT_ANAHTARI, modulIlerlemeleri, PYTHON, ROBOTIK, seviyeSirasi, type Atolye, type IlerlemeKaydi, type Modul } from "@sra/mufredat";
 import { uygulama } from "../uygulama";
 import { acilisSeviyesi, SEVIYE_ADLARI } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
@@ -13,7 +13,8 @@ const oku = (anahtar: string) => { try { return localStorage.getItem(anahtar); }
 const ATOLYELER: Record<string, { atolye: Atolye; kayit: () => IlerlemeKaydi }> = {
   robotik: { atolye: ROBOTIK, kayit: () => ({ ...kayitOku(oku(LAB_KAYIT_ANAHTARI)), dersler: dersDeposu().veri().dersler }) },
   "kodla-oyna": { atolye: KODLA_OYNA, kayit: () => blokKaydiOku(oku(BLOK_KAYIT_ANAHTARI)) },
-  python: { atolye: PYTHON, kayit: () => kayitOku(null) }
+  python: { atolye: PYTHON, kayit: () => kayitOku(null) },
+  arduino: { atolye: ARDUINO, kayit: () => arduinoKaydiOku(oku(ARDUINO_KAYIT_ANAHTARI)) }
 };
 function kursDugmesi(ad: string, ek: string, kendi: boolean, href: string, kurs: string) {
   const d = dugme({ metin: ad, ek, tur: kendi ? "ana" : "ikincil", ikon: "ileri", ikonSonda: true, href });

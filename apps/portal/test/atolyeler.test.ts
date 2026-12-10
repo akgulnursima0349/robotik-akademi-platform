@@ -14,10 +14,10 @@ describe("seviye → atölye eşlemesi", () => {
     expect(acik("ilkokul")).toEqual(["blok:ilkokul", "python:junior", "robotik:lab"]);
     expect(yakinda("ilkokul")).toEqual(["bilgisayar"]);
   });
-  it("ortaokul ve lise: Python (Python Atölyesi) ve Robotik açık; C++ ve Arduino yakında", () => {
+  it("ortaokul ve lise: Python (Python Atölyesi), Robotik ve Arduino açık; C++ yakında", () => {
     for (const s of ["ortaokul", "lise"] as const) {
-      expect(acik(s)).toEqual(["python:ortaokul", "robotik:lab"]);
-      expect(yakinda(s)).toEqual(["arduino", "cpp"]);
+      expect(acik(s)).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab"]);
+      expect(yakinda(s)).toEqual(["cpp"]);
     }
   });
   it("her seviyede açık atölyeler kilitlilerden önce", () => {
