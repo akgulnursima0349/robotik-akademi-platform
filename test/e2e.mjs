@@ -498,7 +498,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.goto(ADRES + "#atolye/robotik"); await p.waitForSelector("#at-ozet");
   ok((await Promise.all(dersler.map((k) => p.$(`[data-ders="${k}"]`)))).every(Boolean), "atölye sayfasında Mini Sumo'nun altı dersi");
   const kayit = (k) => p.evaluate((k) => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: k })), k);
-  const ac = async (ders, bolum) => { await p.goto(ADRES + "#ders/" + ders); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click(`[data-bolum="${bolum}"]`); await p.waitForSelector(".dr-kart [data-deney]"); };
+  /* deneylerin davranışı klasik görünümde sınanır; masa düzeni ayrı bölümde */
+  const ac = async (ders, bolum) => { await p.goto(ADRES + "#ders/" + ders.replace(/\/klasik$/, "") + "/klasik"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click(`[data-bolum="${bolum}"]`); await p.waitForSelector(".dr-kart [data-deney]"); };
   const kart = (d, h) => p.selectOption(`.dr-kart .sk-sec[data-durum="${d}"]`, h);
   const sonucBekle = (n) => p.waitForFunction((n) => document.querySelector('[data-deney="ring-simulasyonu"]')?.dataset.raunt === String(n) && !document.querySelector("#rs-oyna").disabled, n, { timeout: 20000 });
   /* 1. ders: kurallar; ring simülasyonu → strateji görevi */
@@ -548,13 +549,13 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.click("#kk-gonder"); await p.waitForURL(/\/lab\/#lig$/); await p.waitForSelector("#l-turnuva");
     ok(/Strateji kartlarından gelen robotun/.test(await p.textContent(".l-cikti")) && /Strateji kartlarından üretildi/.test(await p.inputValue("textarea.e-alan")), "Lab'daki lige gitti: kartlardan gelen kod editörde");
     await p.click("#l-turnuva"); await p.waitForSelector(".l-tablo tbody tr", { timeout: 60000 });
-    await p.goto(ADRES + "#ders/sumo-lig"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]');
+    await p.goto(ADRES + "#ders/sumo-lig/klasik"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]');
     ok(/ligde kayıtlı/.test(await p.textContent("#dr-gorev-yildiz")) && await p.isVisible("#dr-bitti"), "turnuva oynandı: robot ligde kayıtlı, ders bitti");
   }
   /* bütün anlatımlar görselli */
   for (const k of dersler) {
     await kayit({});
-    await p.goto(ADRES + "#ders/" + k); await p.reload(); await p.waitForSelector(".dr-anlat");
+    await p.goto(ADRES + "#ders/" + k + "/klasik"); await p.reload(); await p.waitForSelector(".dr-anlat");
     let adimlar = 0;
     for (;;) {
       await p.waitForSelector(".dr-gorsel--dolu");
@@ -1585,7 +1586,15 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.waitForSelector(".dr-govde");
   ok(!(await p.$(".masa-dersi")), "başka derse geçilince masa kapanıyor");
   await p.goto(ADRES + "#ders/itme-fizigi/klasik"); await p.waitForSelector(".dr-govde");
-  ok(true, "klasik görünüm adresi eski ders sayfasını açıyor");
+  ok(!(await p.$(".dr-masa")), "klasik görünüm adresi eski ders sayfasını açıyor");
+  /* Mini Sumo'nun öteki dersleri: solda masa, anlatımın sahne anı kamerayı ve vurguyu yönetiyor, çizim masanın üstünde kart */
+  await p.evaluate(() => localStorage.removeItem("sra-ders-v1"));
+  await p.goto(ADRES + "#ders/sumo-kurallari"); await p.reload(); await p.waitForSelector(".dr-masa__sahne canvas", { timeout: 60000 });
+  ok(await p.isVisible(".dr-masa__kart svg") && await p.isVisible(".dr-govde"), "sumo kuralları: masa solda, ilk adımın çizimi masanın üstünde, ders sağda");
+  await p.click("#dr-ileri"); await p.waitForTimeout(800);
+  ok(!(await p.isVisible(".dr-masa__kart svg")) && /dohyonun ortasında/.test(await p.textContent(".dr-masa__aciklama")), "sahne anlı adımda çizim kalkıyor, masanın açıklaması değişiyor");
+  ok(await tasmaYok(p), "masa düzeninde taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `masa-duzen-${ad}.png`), timeout: 120000 });
   ok(hatalar.length === 0, "konsol hatası yok");
   await ctx.close();
 }

@@ -5,7 +5,7 @@
 import { bildirim, dugme, el, hap, ikon, kok, konusmaBalonu, maskot, parcaliIlerleme, sesServisi, seviyeGostergesi, yildizlar } from "@sra/tasarim/v2";
 import { IlerlemeEsitleyici, Ogrenci, Ogretmen } from "@sra/bulut";
 import {
-  bolumAcik, DERS_BOLUMLERI, DersDeposu, dersBul, dersDurumu, DERSLER, dersXp, ilkBolum, kayitOku, LAB_KAYIT_ANAHTARI, labGorevYildizi, PARCALAR, ROBOTIK,
+  bolumAcik, DERS_BOLUMLERI, DersDeposu, dersBul, dersDurumu, DERSLER, dersXp, ilkBolum, kayitOku, LAB_KAYIT_ANAHTARI, labGorevYildizi, PARCALAR, ROBOTIK, SAHNE_ANLARI,
   seviyeHesapla, XP, type DersBolumu, type DersTanimi
 } from "@sra/mufredat";
 import { uygulama } from "../uygulama";
@@ -101,6 +101,20 @@ const STIL = `
 .dr-son{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .dr-bitti{display:flex;flex-direction:column;gap:16px;background:var(--sra2-lavanta) !important}
 .dr-bitti .s2-dugme{max-width:100%;white-space:normal;text-align:left;height:auto}
+.dr-masa{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100dvh;background:#f1ede4}
+.dr-masa__sol{position:sticky;top:0;height:100dvh;overflow:hidden}
+.dr-masa__sahne{position:absolute;inset:0}
+.dr-masa__sahne canvas{display:block;width:100%;height:100%;touch-action:none}
+.dr-masa__kart{position:absolute;left:16px;top:16px;width:min(440px,calc(100% - 32px));z-index:3;border-radius:var(--sra2-kose-3);overflow:hidden;box-shadow:0 10px 30px -12px rgba(23,20,74,.35);background:#fff}
+.dr-masa__kart:empty{display:none}
+.dr-masa__aciklama{position:absolute;left:16px;right:16px;bottom:12px;margin:0;z-index:2;font-weight:700;font-size:var(--sra2-boy-1);color:var(--sra2-murekkep-2);background:rgba(255,253,248,.85);border-radius:12px;padding:8px 12px}
+.dr-masa__sag{min-width:0;background:var(--sra2-krem,#fffaf0)}
+.dr-masa .dr-anlat{grid-template-columns:1fr}
+.dr-masa__sag .as-menu{display:none}
+.dr-masa .dr-gorsel--masa{display:none}
+.dr-masa__klasik{position:absolute;right:12px;top:12px;z-index:3;font:700 12px var(--sra2-yazi);background:#fff;border-radius:999px;padding:6px 12px;color:var(--sra2-mor-taban);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.dr-masa .etiket-katmani { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .dr-masa .etiket { position: absolute; left: 0; top: 0; width: 0; height: 0; } .dr-masa .etiket-nokta { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #e3262f; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); } .dr-masa .etiket-cizgi { position: absolute; left: 0; top: -0.5px; height: 1.5px; background: #17144a; transform-origin: 0 50%; opacity: .7; } .dr-masa .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 11px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: #17144a; border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); } .dr-masa .etiket-yazi:hover { background: #17144a; color: #fff; }
+@media (max-width:900px){.dr-masa{grid-template-columns:1fr}.dr-masa__sol{position:relative;height:46svh}}
 @media (max-width:900px){.dr-anlat{grid-template-columns:1fr}.dr-gorsel{aspect-ratio:16/9}.dr-gorsel--dolu[data-tur=cizim]{aspect-ratio:auto}}
 @media print{
   .as-ust,.as-alt,.dr-bolumler,.dr-yazdirma,.dr-bitti,.no-print{display:none !important}
@@ -118,6 +132,8 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const d = dersBul(kimlik);
   if (!d) return false;
   if (!klasik && MASA_DERSLERI.has(d.kimlik)) { void import("./masa-dersi").then((m) => m.masaDersi(root, d)); return true; }
+  /* Mini Sumo'nun öteki dersleri: solda canlı masa, sağda dersin bölümleri */
+  const masaModu = !klasik && d.modul === "sumo";
   stilEkle();
   if (!document.getElementById("dr-stil")) document.head.append(el("style", "", { id: "dr-stil" }, STIL));
   const k = uygulama.kullanici, ogretmen = k instanceof Ogretmen;
@@ -148,7 +164,27 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
       xpYeri),
     bolumNav);
   sayfa.append(ust, icerik, el("footer", "as-alt", {}, el("div", "", {}, el("span", "", {}, "© Sivas Robotik Akademi"), el("span", "", {}, `${d.sure} dakika · ${d.robot ?? ""}`))));
-  root.replaceChildren(sayfa);
+  /* masa düzeni: 3D masa ayrı parça olarak yüklenir; sayfadan çıkılınca kapanır */
+  let masa: import("../gorsel/masa-zemini").MasaZemini | null = null;
+  const masaKart = el("div", "dr-masa__kart");
+  if (masaModu) {
+    const sol = el("div", "dr-masa__sol", {}, el("a", "dr-masa__klasik", { href: `#ders/${d.kimlik}/klasik` }, "Klasik görünüm"), masaKart);
+    root.replaceChildren(el("div", "dr-masa", {}, sol, el("div", "dr-masa__sag", {}, sayfa)));
+    void import("../gorsel/masa-zemini").then(({ MasaZemini }) => {
+      if (!sol.isConnected) return;
+      masa = new MasaZemini(); sol.prepend(masa.kap); sol.append(masa.aciklama);
+      masaAniUygula();
+      const ayril = () => { if (!sol.isConnected || location.hash !== `#ders/${d.kimlik}`) { masa?.kapat(); masa = null; removeEventListener("hashchange", ayril); } };
+      addEventListener("hashchange", ayril);
+    });
+  } else root.replaceChildren(sayfa);
+  /** anlatımın şimdiki adımı masada: sahne anıysa kamera ve vurgu, çizimse masanın üstünde kart */
+  let masaAni: { tur: "sahne" | "cizim"; ad: string } | null = null;
+  const masaAniUygula = () => {
+    if (!masa) return;
+    if (masaAni?.tur === "sahne" && SAHNE_ANLARI[masaAni.ad]) masa.an(SAHNE_ANLARI[masaAni.ad]);
+    else masa.genel();
+  };
   document.title = `${d.ad} · Sivas Robotik Akademi`;
 
   /** XP göstergesi ve bölüm düğmeleri (içerik yeniden kurulmadan da güncellenebilir) */
@@ -169,6 +205,7 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const ciz = () => {
     ses.durdur();
     aktifGorsel?.kapat?.(); aktifGorsel = null;
+    if (masaModu && bolum !== "anlat") { masaAni = null; masaKart.replaceChildren(); masaAniUygula(); }
     const s = durum();
     ustBolum();
     const parcalar: Node[] = [];
@@ -182,8 +219,15 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   /* ---------- Anlat ---------- */
   const anlatim = () => {
     const a = d.anlat[adim], son = adim === d.anlat.length - 1;
+    if (masaModu) {
+      masaAni = a.gorsel ? { tur: a.gorsel.tur, ad: a.gorsel.ad } : null;
+      masaKart.replaceChildren();
+      aktifGorsel = a.gorsel?.tur === "cizim" && GORSELLER.cizim ? GORSELLER.cizim(a.gorsel.ad, a.gorsel.ayar) : null;
+      if (aktifGorsel) masaKart.append(aktifGorsel.kap);
+      masaAniUygula();
+    } else
     aktifGorsel = a.gorsel && GORSELLER[a.gorsel.tur] ? GORSELLER[a.gorsel.tur]!(a.gorsel.ad, a.gorsel.ayar) : null;
-    const gorsel = aktifGorsel
+    const gorsel = aktifGorsel && !masaModu
       ? el("div", "dr-gorsel dr-gorsel--dolu", { "data-gorsel": a.gorsel!.ad, "data-tur": a.gorsel!.tur }, aktifGorsel.kap)
       : el("figure", "dr-gorsel", { style: "margin:0", "data-gorsel": a.gorsel?.ad ?? "" },
           el("figcaption", "", {}, el("b", "", {}, a.gorsel ? (a.gorsel.tur === "sahne" ? "3D sahne" : "Çizim") : d.robot ?? "Bit"),
@@ -220,6 +264,7 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
     const geriBtn = dugme({ metin: "Geri", ikon: "geri", id: "dr-geri", devreDisi: adim === 0 });
     geriBtn.addEventListener("click", () => { if (adim > 0) { adim--; ciz(); } });
     sag.append(el("div", "dr-gezinti", {}, geriBtn, ileriBtn));
+    if (masaModu) gorsel.classList.add("dr-gorsel--masa");
     return el("section", "dr-anlat", { "aria-label": "Anlat" }, gorsel, sag);
   };
 
