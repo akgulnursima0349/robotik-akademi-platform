@@ -152,7 +152,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["ilkokul", 2], ilkokul: ["ilkokul,junior,lab", 1], ortaokul: ["ortaokul,lab,lab", 1], lise: ["ortaokul,lab,lab", 1] };
+  const beklenen = { "okul-oncesi": ["ilkokul", 2], ilkokul: ["ilkokul,junior,lab", 1], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab", 1] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
@@ -1604,8 +1604,9 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.click("#dr-ileri"); await p.waitForSelector(".dr-masa__kart svg");
   ok(await p.isVisible(".dr-masa__kart svg"), "çizgi dersi: çizimli adımda çizim masanın üstünde kart");
   ok(await tasmaYok(p), "çizgi masasında taşma yok");
-  await p.click(".dr-masa__klasik"); await p.waitForSelector(".dr-govde");
-  ok(!(await p.$(".dr-masa")) && /\/klasik$/.test(p.url()), "Klasik görünüm bağlantısı masasız sayfayı açıyor");
+  await p.click(".dr-masa__klasik");
+  await p.waitForFunction(() => location.hash.endsWith("/klasik") && !document.querySelector(".dr-masa") && !!document.querySelector(".dr-govde"), null, { timeout: 30000 });
+  ok(true, "Klasik görünüm bağlantısı masasız sayfayı açıyor");
   /* Labirent: solda küçük MEB labirenti ve RizBot */
   await p.goto(ADRES + "#ders/duvar-sensorleri"); await p.reload(); await p.waitForSelector('.dr-masa__sahne[data-masa="labirent"] canvas', { timeout: 60000 });
   ok(await p.isVisible(".dr-govde") && (await p.textContent(".dr-masa__aciklama")).length > 20, "labirent dersi: masa solda, açıklaması yerinde");

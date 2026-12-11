@@ -112,9 +112,10 @@ const STIL = `
 .dr-masa .dr-anlat{grid-template-columns:1fr}
 .dr-masa__sag .as-menu{display:none}
 .dr-masa .dr-gorsel--masa{display:none}
-.dr-masa__klasik{position:absolute;right:12px;top:12px;z-index:3;font:700 12px var(--sra2-yazi);background:#fff;border-radius:999px;padding:6px 12px;color:var(--sra2-mor-taban);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.dr-masa__klasik{position:absolute;right:12px;top:12px;z-index:4;font:700 12px var(--sra2-yazi);background:#fff;border-radius:999px;padding:6px 12px;color:var(--sra2-mor-taban);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.1)}
 .dr-masa .etiket-katmani { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .dr-masa .etiket { position: absolute; left: 0; top: 0; width: 0; height: 0; } .dr-masa .etiket-nokta { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #e3262f; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); } .dr-masa .etiket-cizgi { position: absolute; left: 0; top: -0.5px; height: 1.5px; background: #17144a; transform-origin: 0 50%; opacity: .7; } .dr-masa .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 11px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: #17144a; border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); } .dr-masa .etiket-yazi:hover { background: #17144a; color: #fff; }
 @media (max-width:900px){.dr-masa{grid-template-columns:1fr}.dr-masa__sol{position:relative;height:46svh}}
+@media (max-width:600px){.dr-masa__kart{top:52px}}
 @media (max-width:900px){.dr-anlat{grid-template-columns:1fr}.dr-gorsel{aspect-ratio:16/9}.dr-gorsel--dolu[data-tur=cizim]{aspect-ratio:auto}}
 @media print{
   .as-ust,.as-alt,.dr-bolumler,.dr-yazdirma,.dr-bitti,.no-print{display:none !important}
