@@ -1677,7 +1677,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.click("#cpp-kontrol"); await p.waitForSelector(".cpp-basari", { timeout: 30000 });
   await p.screenshot({ path: resolve(EKRAN, `cpp-ders-${ad}.png`), fullPage: true });
   ok((await p.evaluate(() => window.__cpp.kayitOku().gorevler.merhaba?.yildiz)) === 3, "görev geçince 3 yıldız saklanıyor");
-  await p.click("#cpp-sonraki"); await p.waitForFunction(() => location.hash === "#degiskenler" && !!document.querySelector("#cpp-kod"), null, { timeout: 10000 });
+  await p.click("#cpp-sonraki"); await p.waitForFunction(() => location.hash === "#degiskenler" && document.querySelector("h1")?.textContent === "Değişkenler ve işlemler" && !!document.querySelector("#cpp-kod"), null, { timeout: 10000 });
   ok(true, "Sonraki ders (Değişkenler) açılıyor");
   await p.fill("#cpp-kod", "#include <iostream>\nusing namespace std;\n\nint main() {\n  int x = ;\n  return 0;\n}\n");
   await p.click("#cpp-calistir"); await p.waitForSelector("#cpp-cikti.cpp-cikti--hata", { timeout: 30000 });
