@@ -1,19 +1,19 @@
 -- =====================================================================
---  SİVAS ROBOTİK AKADEMİ PLATFORMU · ARDUINO ATÖLYESİ İLERLEMESİ (Supabase)
+--  SİVAS ROBOTİK AKADEMİ PLATFORMU · ARDUINO VE C++ ATÖLYELERİNİN İLERLEMESİ (Supabase)
 --  ders-onay.sql'den sonra çalıştırılır. Ekleme niteliğinde, tekrar çalıştırılabilir. Yeni tablo yok:
---  platform_ilerleme tablosu 'arduino' uygulamasını da kabul eder, sınıf raporu Arduino derslerinin yıldızlarını da getirir.
+--  platform_ilerleme tablosu 'arduino' ve 'cpp' uygulamalarını da kabul eder, sınıf raporu iki atölyenin ders yıldızlarını da getirir.
 --  analitik.sql, dersler.sql ya da ders-onay.sql yeniden çalıştırılırsa bu dosya da ardından yeniden çalıştırılır.
 -- =====================================================================
 
 alter table public.platform_ilerleme drop constraint if exists platform_ilerleme_uygulama_check;
-alter table public.platform_ilerleme add constraint platform_ilerleme_uygulama_check check (uygulama in ('lab', 'blok', 'dersler', 'arduino'));
+alter table public.platform_ilerleme add constraint platform_ilerleme_uygulama_check check (uygulama in ('lab', 'blok', 'dersler', 'arduino', 'cpp'));
 
 create or replace function public.platform_ilerleme_kaydet(p_uygulama text, p_veri jsonb) returns timestamptz
 language plpgsql volatile security definer set search_path = public as $$
 declare og uuid := public._oturum_ogrencisi(); t timestamptz := now();
 begin
   if og is null then raise exception 'oturum_yok'; end if;
-  if p_uygulama not in ('lab', 'blok', 'dersler', 'arduino') then raise exception 'veri_gecersiz'; end if;
+  if p_uygulama not in ('lab', 'blok', 'dersler', 'arduino', 'cpp') then raise exception 'veri_gecersiz'; end if;
   if jsonb_typeof(p_veri) <> 'object' or pg_column_size(p_veri) > 200000 then raise exception 'veri_gecersiz'; end if;
   insert into public.platform_ilerleme (ogrenci_id, uygulama, veri, guncelleme) values (og, p_uygulama, p_veri, t)
     on conflict (ogrenci_id, uygulama) do update set veri = excluded.veri, guncelleme = t;
@@ -21,8 +21,8 @@ begin
   return t;
 end $$;
 
--- Sınıf raporu: önceki alanlara ek olarak Arduino Atölyesi'nin ders yıldızları.
--- Öğrencinin masadaki programları rapora girmez (yalnız 'gorevler'). PIN rapora girmez.
+-- Sınıf raporu: önceki alanlara ek olarak Arduino ve C++ atölyelerinin ders yıldızları.
+-- Öğrencinin yazdığı programlar rapora girmez (yalnız 'gorevler'). PIN rapora girmez.
 create or replace function public.platform_sinif_raporu(p_sinif uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -35,6 +35,7 @@ begin
       'blok', coalesce((select veri from public.platform_ilerleme p where p.ogrenci_id = o.id and p.uygulama = 'blok'), '{}'::jsonb),
       'dersler', coalesce((select veri from public.platform_ilerleme p where p.ogrenci_id = o.id and p.uygulama = 'dersler'), '{}'::jsonb),
       'arduino', coalesce((select jsonb_build_object('gorevler', coalesce(p.veri -> 'gorevler', '{}'::jsonb)) from public.platform_ilerleme p where p.ogrenci_id = o.id and p.uygulama = 'arduino'), '{}'::jsonb),
+      'cpp', coalesce((select jsonb_build_object('gorevler', coalesce(p.veri -> 'gorevler', '{}'::jsonb)) from public.platform_ilerleme p where p.ogrenci_id = o.id and p.uygulama = 'cpp'), '{}'::jsonb),
       'onaylar', coalesce((select jsonb_object_agg(d.ders, d.zaman) from public.platform_ders_onay d where d.ogrenci_id = o.id), '{}'::jsonb)
     ) order by lower(o.takma_ad)) from public.ogrenciler o where o.sinif_id = p_sinif), '[]'::jsonb);
 end $$;

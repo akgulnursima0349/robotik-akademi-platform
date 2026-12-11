@@ -58,4 +58,6 @@ export interface Program {
   kitapliklar: string[];
   globaller: (Deyim & { t: "tanim" })[];
   fonksiyonlar: Map<string, Fonksiyon>;
+  /** C++ konsol kipi (C++ Atölyesi): int main(), cout ve cin; int 32 bit */
+  konsol?: boolean;
 }

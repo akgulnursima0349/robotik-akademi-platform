@@ -23,13 +23,18 @@ export const sayiMi = (d: Deger): d is { t: Exclude<TemelTur, "String" | "metin"
 export const BOYUT: Record<string, number> = { int: 2, uint: 2, long: 4, ulong: 4, float: 4, byte: 1, char: 1, bool: 1, String: 6 };
 export const BOS: Deger = { t: "void", v: undefined };
 
-/** sayıyı türün sınırlarına sarar (Arduino Uno'daki gibi) */
+/** int'in bit genişliği: Arduino Uno'da 16, bilgisayardaki C++'ta (konsol kipi) 32. Yorumlayıcı çalışırken ayarlar. */
+let intBit: 16 | 32 = 16;
+export function intGenisligi(b: 16 | 32) { intBit = b; }
+export const intGenisligiNe = () => intBit;
+
+/** sayıyı türün sınırlarına sarar (Arduino Uno'daki gibi; konsol kipinde int ve unsigned int 32 bit) */
 export function sar(t: string, v: number): number {
   switch (t) {
     case "float": return v;
     case "bool": return v ? 1 : 0;
-    case "int": return (Math.trunc(v) << 16) >> 16;
-    case "uint": return Math.trunc(v) & 0xffff;
+    case "int": return intBit === 32 ? Math.trunc(v) | 0 : (Math.trunc(v) << 16) >> 16;
+    case "uint": return intBit === 32 ? Math.trunc(v) >>> 0 : Math.trunc(v) & 0xffff;
     case "long": return Math.trunc(v) | 0;
     case "ulong": return Math.trunc(v) >>> 0;
     case "byte": return Math.trunc(v) & 0xff;

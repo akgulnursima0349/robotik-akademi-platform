@@ -1,0 +1,60 @@
+/* C++ Atölyesi: açık tema; geniş ekranda solda anlatım ve görev, sağda kod masası. Dar ekranda alt alta. */
+.cpp.atolye { align-items: stretch; }
+.cpp-ust { width: min(1240px, 100%); margin: 0 auto; }
+.cpp-izgara { width: min(1240px, 100%); margin: 0 auto; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1040px) {
+  .cpp-izgara { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+  .cpp-masa { position: sticky; top: 12px; }
+}
+.cpp-sol { display: grid; gap: 18px; min-width: 0; }
+.cpp .atolye-kart { width: auto; }
+.cpp h1:focus { outline: none; }
+.cpp-paragraf { margin: 0; line-height: 1.55; }
+.cpp code { font: 600 .92em var(--kod); background: var(--kum); border-radius: 6px; padding: 1px 5px; }
+.cpp-kod, .cpp-cikti { margin: 0; font: 500 .9rem/1.5 var(--kod); white-space: pre; overflow-x: auto; border-radius: 14px; padding: 12px 14px; tab-size: 2; }
+.cpp-kod { background: #f7f4ff; border: 1px solid #e2dcf7; color: var(--murekkep); }
+.cpp-kod:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }
+.cpp-cikti { background: #fbfaf6; border: 1px solid var(--cizgi); color: var(--murekkep); white-space: pre-wrap; overflow-wrap: anywhere; }
+.cpp-cikti--ana { min-height: 64px; max-height: 260px; overflow-y: auto; }
+.cpp-cikti--hata { background: #fff3f1; border-color: #f2c4bd; color: #9b1c12; }
+.cpp-not { margin: 0; color: var(--soluk); font-size: .9rem; }
+.cpp-ornek-io { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.cpp-ornek-io h3, .cpp-cikti-kutu h3 { margin: 0 0 4px; font: 700 .8rem var(--kod); letter-spacing: .06em; text-transform: uppercase; color: var(--soluk); }
+.cpp-ipucu { background: var(--kum); border-radius: 14px; padding: 4px 14px; }
+.cpp-ipucu summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; color: var(--mor); }
+.cpp-ipucu summary:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; border-radius: 8px; }
+.cpp-ipucu p { margin: 0 0 10px; }
+.cpp-masa { display: grid; gap: 10px; min-width: 0; }
+.cpp-masa h2 { margin: 0; font: 700 1.1rem var(--oyun); }
+.cpp-masa-ust { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.cpp-duzen { display: grid; grid-template-columns: auto minmax(0, 1fr); border: 2px solid #e2dcf7; border-radius: 16px; overflow: hidden; background: #fff; }
+.cpp-duzen:focus-within { border-color: var(--mor); }
+.cpp-satirlar { background: #f7f4ff; color: #8a84a8; font: 500 .9rem/1.5 var(--kod); padding: 12px 8px 12px 10px; text-align: right; overflow: hidden; user-select: none; min-width: 2.6em; height: 340px; box-sizing: border-box; }
+.cpp-satirlar span { display: block; }
+.cpp-satirlar span.hata { color: #fff; background: #d93a2b; border-radius: 6px; padding: 0 4px; margin-right: -4px; }
+.cpp-alan { border: 0; outline: none; resize: none; height: 340px; box-sizing: border-box; padding: 12px 14px; font: 500 .9rem/1.5 var(--kod); color: var(--murekkep); background: transparent; white-space: pre; overflow: auto; tab-size: 2; width: 100%; }
+.cpp-etiket { font-weight: 700; }
+.cpp-girdi { border: 2px solid var(--cizgi); border-radius: 14px; padding: 8px 12px; font: 500 .9rem/1.5 var(--kod); color: var(--murekkep); background: #fff; resize: vertical; min-height: 44px; }
+.cpp-girdi:focus { outline: none; border-color: var(--mor); }
+.cpp-masa .atolye-dugmeler { margin-top: 0; }
+.cpp-sifir { margin-left: auto; }
+.cpp-durum { margin: 0; font-weight: 700; border-radius: 12px; padding: 10px 14px; }
+.cpp-durum--hata { background: #fff1c7; color: var(--murekkep); }
+.cpp-durum--tamam { background: #e1f5e6; color: #17602e; }
+.cpp-testler { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.cpp-testler li { border-radius: 12px; padding: 8px 12px; background: #fbfaf6; border: 1px solid var(--cizgi); }
+.cpp-testler li.gecti b { color: #17602e; }
+.cpp-testler li.gecti b::before { content: "✓ "; }
+.cpp-testler li.kaldi b { color: #9b1c12; }
+.cpp-testler li.kaldi b::before { content: "✗ "; }
+.cpp-karsilastir { display: grid; gap: 8px; margin-top: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.cpp-karsilastir h4 { margin: 0 0 4px; font: 700 .75rem var(--kod); letter-spacing: .06em; text-transform: uppercase; color: var(--soluk); }
+.cpp-basari { margin-top: 10px; border-radius: 18px; padding: 16px 18px; background: #f1fbf3; border: 2px solid #bfe7c9; display: grid; gap: 8px; }
+.cpp-basari:focus { outline: 3px solid var(--sari); outline-offset: 2px; }
+.cpp-basari h3 { margin: 0; font: 800 1.3rem var(--oyun); }
+.cpp-basari p { margin: 0; }
+.cpp-masa[aria-busy] .cpp-cikti--ana { opacity: .7; }
+@media (max-width: 560px) {
+  .cpp-satirlar, .cpp-alan { height: 280px; }
+  .cpp-sifir { margin-left: 0; }
+}

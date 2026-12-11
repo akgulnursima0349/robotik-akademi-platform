@@ -1512,6 +1512,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok((await dHucre("Ece").getAttribute("data-durum")) === "onay-bekliyor" && (await dHucre("Bora").getAttribute("data-durum")) === "onaylandi" && (await dHucre("Arda").getAttribute("data-durum")) === "baslamadi", "hücre durumları: onay bekliyor, onaylandı, başlamadı");
   ok(/onay bekliyor/.test(await p.textContent(".rd-ozet")), "kartın özetinde onay bekleyen sayısı");
   ok(await p.isVisible("#r-arduino") && (await p.$$("#r-arduino tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-arduino .ra-ozet")), "Arduino Atölyesi kartı: 12 öğrenci, başlayanların özeti");
+  ok(await p.isVisible("#r-cpp") && (await p.$$("#r-cpp tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-cpp .ra-ozet")), "C++ Atölyesi kartı: 12 öğrenci, başlayanların özeti");
   await dHucre("Defne").locator("summary").click();
   ok(await dHucre("Defne").locator(".rd-ayrinti").isVisible() && /yıldız/.test(await dHucre("Defne").locator(".rd-ayrinti").textContent()), "hücreye dokununca ayrıntı açılıyor (Lab yıldızı)");
   await dHucre("Defne").locator("summary").click();
@@ -1655,6 +1656,43 @@ for (const [ad, g, y] of BOYUTLAR) {
   }
   await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
   ok((await p.textContent("#at-ozet")).includes("1 / 17") || (await p.textContent("#at-ozet")).includes("1/17"), "atölye sayfasında 1 ders bitti görünüyor");
+  /* C++ Atölyesi (ortaokul): dersler tarayıcıda çalışan derleyiciyle */
+  await p.goto(ADRES + "#atolye/cpp"); await p.waitForSelector("#at-ozet");
+  ok(/0 ?\/ ?10/.test(await p.textContent("#at-ozet")), "C++ atölye sayfası 10 dersi sayıyor");
+  ok(await tasmaYok(p), "C++ atölye sayfasında taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `cpp-atolye-${ad}.png`), fullPage: true });
+  await p.click("#at-devam"); await p.waitForSelector("#cpp-kod", { timeout: 30000 });
+  ok(/oyun\/cpp\.html#merhaba$/.test(p.url()), "Başla ilk C++ dersini (Merhaba, C++) açıyor");
+  ok(await tasmaYok(p), "C++ ders sayfasında taşma yok");
+  await p.click("#cpp-ornek-calistir");
+  await p.waitForFunction(() => /Sivas Robotik Akademi/.test(document.querySelector(".cpp-cikti--ornek")?.textContent ?? ""), null, { timeout: 30000 });
+  ok(true, "örnek program çalışıyor ve çıktısı görünüyor");
+  await p.click("#cpp-kontrol"); await p.waitForSelector("#cpp-sonuc .cpp-testler", { timeout: 30000 });
+  ok(/olmadı/.test(await p.textContent("#cpp-sonuc")), "başlangıç koduyla görev geçmiyor, beklenen ve yazılan çıktı yan yana");
+  await p.fill("#cpp-kod", '#include <iostream>\nusing namespace std;\n\nint main() {\n  cout << "Merhaba Sivas!" << endl;\n  cout << "Robot hazır" << endl;\n  return 0;\n}\n');
+  await p.click("#cpp-calistir");
+  await p.waitForFunction(() => /Merhaba Sivas!\s+Robot hazır/.test(document.querySelector("#cpp-cikti")?.textContent ?? ""), null, { timeout: 30000 });
+  ok(true, "Çalıştır programın çıktısını gösteriyor");
+  await p.click("#cpp-kontrol"); await p.waitForSelector(".cpp-basari", { timeout: 30000 });
+  await p.screenshot({ path: resolve(EKRAN, `cpp-ders-${ad}.png`), fullPage: true });
+  ok((await p.evaluate(() => window.__cpp.kayitOku().gorevler.merhaba?.yildiz)) === 3, "görev geçince 3 yıldız saklanıyor");
+  await p.click("#cpp-sonraki"); await p.waitForFunction(() => location.hash === "#degiskenler" && !!document.querySelector("#cpp-kod"), null, { timeout: 10000 });
+  ok(true, "Sonraki ders (Değişkenler) açılıyor");
+  await p.fill("#cpp-kod", "#include <iostream>\nusing namespace std;\n\nint main() {\n  int x = ;\n  return 0;\n}\n");
+  await p.click("#cpp-calistir"); await p.waitForSelector("#cpp-cikti.cpp-cikti--hata", { timeout: 30000 });
+  ok(/5\. satır/.test(await p.textContent("#cpp-cikti")) && (await p.textContent(".cpp-satirlar span.hata")) === "5", "derleme hatası satırıyla gösteriliyor ve satır numarası işaretleniyor");
+  await p.fill("#cpp-kod", "#include <iostream>\nusing namespace std;\n\nint main() {\n  int i = 0;\n  while (i < 10) {\n  }\n  return 0;\n}\n");
+  await p.click("#cpp-calistir");
+  await p.waitForFunction(() => /çok uzun sürdü/.test(document.querySelector("#cpp-cikti")?.textContent ?? ""), null, { timeout: 60000 });
+  ok(await p.isEnabled("#cpp-kontrol"), "bitmeyen döngü sayfayı dondurmuyor, süre dolunca uyarı veriyor");
+  await p.goto(ADRES + "oyun/cpp.html#girdi"); await p.waitForSelector(".cpp-kilit");
+  ok(!(await p.$("#cpp-kod")), "önceki ders bitmeden sonraki ders kilitli");
+  if (girisli) {
+    await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("sra-sahte-sunucu")).ilerleme?.["o1|cpp"]?.gorevler?.merhaba?.yildiz === 3; } catch { return false; } }, null, { timeout: 8000 });
+    ok(true, "giriş yapmış öğrencinin C++ ilerlemesi sunucuya yazıldı");
+  }
+  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  ok(/1 ?\/ ?10/.test(await p.textContent("#at-ozet")), "C++ atölye sayfasında 1 ders bitti görünüyor");
   ok(hatalar.length === 0, "konsol hatası yok");
   await ctx.close();
 }

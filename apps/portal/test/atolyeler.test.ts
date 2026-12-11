@@ -14,15 +14,19 @@ describe("seviye → atölye eşlemesi", () => {
     expect(acik("ilkokul")).toEqual(["blok:ilkokul", "python:junior", "robotik:lab"]);
     expect(yakinda("ilkokul")).toEqual(["bilgisayar"]);
   });
-  it("ortaokul ve lise: Python (Python Atölyesi), Robotik ve Arduino açık; C++ yakında", () => {
-    for (const s of ["ortaokul", "lise"] as const) {
-      expect(acik(s)).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab"]);
-      expect(yakinda(s)).toEqual(["cpp"]);
-    }
+  it("ortaokul: Python (Python Atölyesi), Robotik, Arduino ve C++ açık", () => {
+    expect(acik("ortaokul")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab", "cpp:lab"]);
+    expect(yakinda("ortaokul")).toEqual([]);
+    expect(SEVIYE_ATOLYELERI.ortaokul.find((a) => a.kimlik === "cpp")?.hedef?.yol).toBe("#atolye/cpp");
+  });
+  it("lise: Python, Robotik ve Arduino açık; C++ yakında", () => {
+    expect(acik("lise")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab"]);
+    expect(yakinda("lise")).toEqual(["cpp"]);
   });
   it("her seviyede açık atölyeler kilitlilerden önce", () => {
     for (const l of Object.values(SEVIYE_ATOLYELERI)) {
       const ilkKilitli = l.findIndex((a) => !a.hedef);
+      if (ilkKilitli < 0) continue; // hepsi açık
       expect(l.slice(ilkKilitli).every((a) => !a.hedef)).toBe(true);
     }
   });

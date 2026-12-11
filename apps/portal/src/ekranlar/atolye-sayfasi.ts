@@ -3,7 +3,7 @@
    modüller önce. İlerleme atölyenin bugünkü kaydından okunur (Robotik: Lab'ın kaydı); dersler bugünkü ekranlarda açılır. */
 import { dugme, el, hap, ikon, kok, parcaliIlerleme, yildizlar } from "@sra/tasarim/v2";
 import { Ogrenci, Ogretmen } from "@sra/bulut";
-import { ARDUINO, ARDUINO_KAYIT_ANAHTARI, arduinoBirlestir, arduinoKaydiOku, atolyeOzeti, BLOK_KAYIT_ANAHTARI, blokKaydiOku, kaldigiYer, kayitOku, KODLA_OYNA, LAB_KAYIT_ANAHTARI, modulIlerlemeleri, PYTHON, ROBOTIK, seviyeSirasi, type Atolye, type IlerlemeKaydi, type Modul } from "@sra/mufredat";
+import { ARDUINO, ARDUINO_KAYIT_ANAHTARI, arduinoBirlestir, arduinoKaydiOku, atolyeOzeti, CPP, CPP_KAYIT_ANAHTARI, cppKaydiOku, BLOK_KAYIT_ANAHTARI, blokKaydiOku, kaldigiYer, kayitOku, KODLA_OYNA, LAB_KAYIT_ANAHTARI, modulIlerlemeleri, PYTHON, ROBOTIK, seviyeSirasi, type Atolye, type IlerlemeKaydi, type Modul } from "@sra/mufredat";
 import { uygulama } from "../uygulama";
 import { acilisSeviyesi, SEVIYE_ADLARI } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
@@ -14,7 +14,8 @@ const ATOLYELER: Record<string, { atolye: Atolye; kayit: () => IlerlemeKaydi }> 
   robotik: { atolye: ROBOTIK, kayit: () => ({ ...kayitOku(oku(LAB_KAYIT_ANAHTARI)), dersler: dersDeposu().veri().dersler }) },
   "kodla-oyna": { atolye: KODLA_OYNA, kayit: () => blokKaydiOku(oku(BLOK_KAYIT_ANAHTARI)) },
   python: { atolye: PYTHON, kayit: () => kayitOku(null) },
-  arduino: { atolye: ARDUINO, kayit: () => arduinoKaydiOku(oku(ARDUINO_KAYIT_ANAHTARI)) }
+  arduino: { atolye: ARDUINO, kayit: () => arduinoKaydiOku(oku(ARDUINO_KAYIT_ANAHTARI)) },
+  cpp: { atolye: CPP, kayit: () => cppKaydiOku(oku(CPP_KAYIT_ANAHTARI)) }
 };
 function kursDugmesi(ad: string, ek: string, kendi: boolean, href: string, kurs: string) {
   const d = dugme({ metin: ad, ek, tur: kendi ? "ana" : "ikincil", ikon: "ileri", ikonSonda: true, href });
@@ -155,24 +156,29 @@ export function atolyeSayfasi(root: HTMLElement, kimlik: string): void {
   sayfa.append(ust, govde, alt);
   root.replaceChildren(sayfa);
   document.title = `${atolye.ad} atölyesi · Sivas Robotik Akademi`;
-  if (kimlik === "arduino" && k instanceof Ogrenci) void arduinoBulutundan(root);
+  const bulut = BULUTLU[kimlik];
+  if (bulut && k instanceof Ogrenci) void bulutundan(root, kimlik, bulut);
 }
 
-/* Arduino derslerinin kaydı oyunun atölye sayfasında buluta yazılır. Öğrenci başka bir cihazda portala girince
-   buluttaki yıldızlar bu cihazın kaydıyla birleştirilir ve sayfa bir kez yenilenir. */
-let arduinoCekildi = false;
-async function arduinoBulutundan(root: HTMLElement) {
+/* Arduino ve C++ derslerinin kaydı oyunun atölye sayfalarında buluta yazılır. Öğrenci başka bir cihazda portala girince
+   buluttaki yıldızlar bu cihazın kaydıyla birleştirilir ve sayfa bir kez yenilenir. İki atölyenin kaydı aynı biçimde. */
+const BULUTLU: Record<string, { uygulama: "arduino" | "cpp"; anahtar: string }> = {
+  arduino: { uygulama: "arduino", anahtar: ARDUINO_KAYIT_ANAHTARI },
+  cpp: { uygulama: "cpp", anahtar: CPP_KAYIT_ANAHTARI }
+};
+const cekilen = new Set<string>();
+async function bulutundan(root: HTMLElement, kimlik: string, b: { uygulama: "arduino" | "cpp"; anahtar: string }) {
   const o = uygulama.oturum;
-  if (arduinoCekildi || !o) return;
-  arduinoCekildi = true;
+  if (cekilen.has(kimlik) || !o) return;
+  cekilen.add(kimlik);
   try {
-    const uzak = await o.ilerlemeGetir<Parameters<typeof arduinoBirlestir>[1]>("arduino");
+    const uzak = await o.ilerlemeGetir<Parameters<typeof arduinoBirlestir>[1]>(b.uygulama);
     if (!uzak) return;
     let yerel: Parameters<typeof arduinoBirlestir>[0] = { gorevler: {}, programlar: {} };
-    try { const v = JSON.parse(oku(ARDUINO_KAYIT_ANAHTARI) ?? "null"); if (v && typeof v === "object") yerel = { gorevler: v.gorevler ?? {}, programlar: v.programlar ?? {} }; } catch { /* bozuk kayıt */ }
+    try { const v = JSON.parse(oku(b.anahtar) ?? "null"); if (v && typeof v === "object") yerel = { gorevler: v.gorevler ?? {}, programlar: v.programlar ?? {} }; } catch { /* bozuk kayıt */ }
     const birlesik = arduinoBirlestir(yerel, uzak);
     if (JSON.stringify(birlesik.gorevler) === JSON.stringify(yerel.gorevler)) return;
-    try { localStorage.setItem(ARDUINO_KAYIT_ANAHTARI, JSON.stringify(birlesik)); } catch { return; }
-    if (location.hash === "#atolye/arduino" && root.isConnected) atolyeSayfasi(root, "arduino");
+    try { localStorage.setItem(b.anahtar, JSON.stringify(birlesik)); } catch { return; }
+    if (location.hash === `#atolye/${kimlik}` && root.isConnected) atolyeSayfasi(root, kimlik);
   } catch { /* bulut yoksa bu cihazın kaydı gösterilir */ }
 }

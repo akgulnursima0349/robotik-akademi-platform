@@ -74,7 +74,7 @@ for (const u of ["lab", "blok"]) {
   writeFileSync(join(DIST, u, "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
 }
 
-/* eğitici oyun: oyunun kaydı tarayıcıda; Arduino Atölyesi sayfası (atolye.html) portalla aynı oturumu görür */
+/* eğitici oyun: oyunun kaydı tarayıcıda; Arduino Atölyesi (atolye.html) ve C++ Atölyesi (cpp.html) sayfaları portalla aynı oturumu görür */
 console.log("• Uygulama: oyun");
 sh(`npx vite build --outDir ${join(DIST, "oyun")} --emptyOutDir`, join(KOK, "apps/oyun"));
 writeFileSync(join(DIST, "oyun", "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));

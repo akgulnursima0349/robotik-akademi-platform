@@ -12,11 +12,27 @@ export interface AyristirmaSecenegi {
   siniflar: Set<string>;
   /** oyunun bildiği bütün sınıflar ve başlık dosyaları (eksik #include mesajı için) */
   bilinenler?: Map<string, string>;
+  /** C++ konsol kipi: using namespace std; ve std:: atlanır, string = String, program int main() ile başlar */
+  konsol?: boolean;
 }
 
 export function ayristir(kaynak: string, secenek: AyristirmaSecenegi): Program {
   const { simgeler, kitapliklar } = sozcukle(kaynak);
-  return new Ayristirici(simgeler, secenek).program(kitapliklar);
+  const p = new Ayristirici(secenek.konsol ? konsolSimgeleri(simgeler) : simgeler, secenek).program(kitapliklar);
+  if (secenek.konsol) p.konsol = true;
+  return p;
+}
+
+/** konsol kipinde: "using namespace std;" ve "std::" atlanır; string türü String olarak okunur */
+function konsolSimgeleri(s: Simge[]): Simge[] {
+  const cikti: Simge[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const x = s[i];
+    if (x.tur === "ad" && x.yazi === "using" && s[i + 1]?.yazi === "namespace" && s[i + 2]?.yazi === "std" && s[i + 3]?.yazi === ";") { i += 3; continue; }
+    if (x.tur === "ad" && x.yazi === "std" && s[i + 1]?.tur === "isaret" && s[i + 1].yazi === "::") { i += 1; continue; }
+    cikti.push(x.tur === "ad" && x.yazi === "string" ? { ...x, yazi: "String" } : x);
+  }
+  return cikti;
 }
 
 class Ayristirici {
@@ -89,10 +105,11 @@ class Ayristirici {
       if (this.al(";")) continue;
       if (!this.turMu()) {
         const b = this.bu;
-        if (b.tur === "ad" && this.bak().yazi === "(") this.hata(`"${b.yazi}(…)" fonksiyonların dışında yazılmış. Komutlar setup() ya da loop() içinde, { } arasına yazılır.`);
+        if (b.tur === "ad" && this.bak().yazi === "(") this.hata(`"${b.yazi}(…)" fonksiyonların dışında yazılmış. Komutlar ${this.secenek.konsol ? "main()" : "setup() ya da loop()"} içinde, { } arasına yazılır.`);
+        if (this.secenek.konsol && b.tur === "ad" && (b.yazi === "cout" || b.yazi === "cin")) this.hata(`${b.yazi} fonksiyonların dışında yazılmış. Komutlar int main() { … } içine yazılır.`);
         if (b.tur === "ad" && !ANAHTARLAR.has(b.yazi) && this.bak().tur === "ad") this.turYok(b.yazi);
         if (b.yazi === "}") this.hata("Fazladan } var: bunu kapatacak bir { yok.");
-        this.hata(`Burada bir tanım bekleniyordu (ör. int sayi = 0; ya da void setup() { … }), "${b.yazi}" geldi.`);
+        this.hata(`Burada bir tanım bekleniyordu (ör. int sayi = 0; ya da ${this.secenek.konsol ? "int main() { … }" : "void setup() { … }"}), "${b.yazi}" geldi.`);
       }
       const satir = this.bu.satir;
       const tur = this.tur();

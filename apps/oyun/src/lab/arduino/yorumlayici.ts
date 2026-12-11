@@ -3,7 +3,8 @@
 import type { Deyim, Fonksiyon, Ifade, Program, TemelTur } from "./agac";
 import { ayristir } from "./ayristirici";
 import { CalismaHatasi, DerlemeHatasi } from "./hata";
-import { BOS, BOYUT, ortakTur, sar, sayi, sayiMi, yaziya, type Deger, type Hucre, type KitaplikNesnesi } from "./deger";
+import { BOS, BOYUT, intGenisligi, ortakTur, sar, sayi, sayiMi, yaziya, type Deger, type Hucre, type KitaplikNesnesi } from "./deger";
+import { AKIS, CIN, COUT, coutYazisi, FIXED, Girdi, KONSOL_BASLIKLARI, KONSOL_SABITLERI, setprecision, toStringYazisi, type CoutBicimi } from "./konsol";
 import { BASLIK_ESLERI, BILINEN_SINIFLAR, ETKISIZ_BASLIKLAR, KITAPLIKLAR } from "./kitapliklar";
 import { denetle } from "./denetim";
 import { SABITLER } from "./yerlesik";
@@ -26,17 +27,30 @@ export interface Kart {
   uyari(mesaj: string, satir: number): void;
   /** pinin istenen düzeyde kaldığı süre (mikrosaniye); darbe gelmezse 0 (yoksa hep 0) */
   pulseIn?(pin: number, deger: number, zamanAsimiUs: number): number;
+  /** konsol kipinde cin'in okuyacağı girdi (klavyeden yazılmış gibi) */
+  girdi?: string;
 }
 
 const PWM_PINLERI = new Set([3, 5, 6, 9, 10, 11]);
+/** getline'ın dönüşü: kullanılmaz, yalnız "bir değer" olsun diye */
+const CIN_DONUS: Deger = { t: "bool", v: 1 };
 
 /** her deyimin sanal zamanda tuttuğu süre (mikrosaniye) */
 const DEYIM_SURESI = 6;
 
 export interface Derleme { program: Program; uyarilar: { mesaj: string; satir: number }[] }
 
-/** Kaynağı derler; hata varsa DerlemeHatasi fırlatır. */
-export function derle(kaynak: string): Derleme {
+/** C++ konsol kipinde Arduino'ya göre yazılmış hata metinleri C++'a çevrilir */
+export function konsolMesaji(m: string): string {
+  return m.replace(/Arduino'da/g, "C++'ta").replace(/Arduino'nun/g, "C++'ın").replace(/Arduino /g, "C++ ").replace(/\boyunda\b/g, "atölyede");
+}
+
+/** Kaynağı derler; hata varsa DerlemeHatasi fırlatır. kip "konsol": bilgisayardaki C++ (int main, cout, cin). */
+export function derle(kaynak: string, kip: "arduino" | "konsol" = "arduino"): Derleme {
+  if (kip === "konsol") {
+    try { return konsolDerle(kaynak); }
+    catch (h) { if (h instanceof DerlemeHatasi) throw new DerlemeHatasi(konsolMesaji(h.message), h.satir); throw h; }
+  }
   const ilk = /#\s*include\s*[<"]\s*([\w./]+)/g;
   const basliklar: string[] = [];
   for (let m; (m = ilk.exec(kaynak)); ) basliklar.push(m[1]);
@@ -50,6 +64,22 @@ export function derle(kaynak: string): Derleme {
     if (!ETKISIZ_BASLIKLAR.has(es)) Object.keys(KITAPLIKLAR[es].siniflar).forEach((s) => siniflar.add(s));
   }
   const program = ayristir(kaynak, { siniflar, bilinenler: BILINEN_SINIFLAR });
+  const uyarilar = denetle(program);
+  return { program, uyarilar };
+}
+
+function konsolDerle(kaynak: string): Derleme {
+  const ilk = /#\s*include\s*[<"]\s*([\w./]+)\s*[>"]/g;
+  for (let m; (m = ilk.exec(kaynak)); ) {
+    if (KONSOL_BASLIKLARI.has(m[1])) continue;
+    const satir = kaynak.slice(0, m.index).split("\n").length;
+    throw new DerlemeHatasi(`<${m[1]}> burada kullanılamaz. Kullanılabilenler: ${[...KONSOL_BASLIKLARI].map((b) => `<${b}>`).join(", ")}.`, satir);
+  }
+  const program = ayristir(kaynak, { siniflar: new Set(), konsol: true });
+  if (!/#\s*include\s*<\s*iostream\s*>/.test(kaynak) && /\b(cout|cin)\b/.test(kaynak)) {
+    const satir = kaynak.split("\n").findIndex((s) => /\b(cout|cin)\b/.test(s)) + 1;
+    throw new DerlemeHatasi("cout ve cin için programın en üstüne #include <iostream> yazılmalı.", satir);
+  }
   const uyarilar = denetle(program);
   return { program, uyarilar };
 }
@@ -81,16 +111,27 @@ export class Yorumlayici {
   private rastgele: number;
   private uyarilanlar = new Set<string>();
   private pinModlari = new Map<number, number>();
+  private readonly konsol: boolean;
+  private girdi: Girdi;
+  private cout: CoutBicimi = { sabit: false, basamak: 6 };
 
   constructor(readonly program: Program, readonly kart: Kart, tohum = 1) {
     this.rastgele = tohum >>> 0 || 1;
-    this.sabitler = { ...SABITLER };
-    for (const b of program.kitapliklar) { const k = KITAPLIKLAR[BASLIK_ESLERI[b] ?? ""]; if (k) for (const [a, v] of Object.entries(k.sabitler)) this.sabitler[a] = { t: "int", v }; }
+    this.konsol = !!program.konsol;
+    this.girdi = new Girdi(kart.girdi ?? "");
+    this.sabitler = this.konsol ? { ...KONSOL_SABITLERI } : { ...SABITLER };
+    if (!this.konsol) for (const b of program.kitapliklar) { const k = KITAPLIKLAR[BASLIK_ESLERI[b] ?? ""]; if (k) for (const [a, v] of Object.entries(k.sabitler)) this.sabitler[a] = { t: "int", v }; }
     this.gen = this.ana();
   }
 
   /** Sanal zaman hedefe varana ya da adım bütçesi bitene kadar çalışır. Döner: kaç adım atıldı. */
   calistir(hedefUs: number, enCokAdim = 200000): number {
+    /* int'in genişliği bu yorumlayıcının kipine göre (sar() modül düzeyinde) */
+    intGenisligi(this.konsol ? 32 : 16);
+    try { return this.adimla(hedefUs, enCokAdim); }
+    finally { intGenisligi(16); }
+  }
+  private adimla(hedefUs: number, enCokAdim: number): number {
     let adim = 0;
     while (this.durum === "calisiyor") {
       if (this.uyanma > this.zaman) {
@@ -105,6 +146,7 @@ export class Yorumlayici {
       } catch (h) {
         this.durum = "hata";
         this.hata = h instanceof CalismaHatasi ? h : new CalismaHatasi(h instanceof Error ? h.message : String(h), this.satir);
+        if (this.konsol) this.hata = new CalismaHatasi(konsolMesaji(this.hata.message), this.hata.satir);
         return adim;
       }
     }
@@ -115,6 +157,14 @@ export class Yorumlayici {
   durdur() { this.durum = "durdu"; }
 
   private *ana(): Gen<void> {
+    if (this.konsol) {
+      /* bilgisayardaki C++: genel değişkenler, sonra main() bir kez çalışır ve program biter */
+      const hazir: [string, KitaplikNesnesi][] = [["cout", COUT()], ["cin", CIN()], ["fixed", FIXED()]];
+      for (const [ad, n] of hazir) this.genel.d.set(ad, { tur: "nesne", v: { t: "nesne", v: n }, sabit: true });
+      for (const t of this.program.globaller) yield* this.tanim(t, this.genel);
+      yield* this.cagir(this.program.fonksiyonlar.get("main")!, [], 0);
+      return;
+    }
     /* kitaplıkların hazır kurduğu nesneler (IrReceiver) */
     for (const b of this.program.kitapliklar) for (const [ad, sinif] of Object.entries(KITAPLIKLAR[BASLIK_ESLERI[b] ?? ""]?.kuresel ?? {}))
       this.genel.d.set(ad, { tur: "nesne", v: { t: "nesne", v: this.kart.nesne(sinif, [], 0) }, sabit: true });
@@ -345,6 +395,7 @@ export class Yorumlayici {
         return h.v;
       }
       case "ikili": {
+        if (this.konsol && (e.op === "<<" || e.op === ">>")) return yield* this.akis(e, k);
         if (e.op === "&&") return { t: "bool", v: this.dogruMu(yield* this.ifade(e.sol, k), e.satir) && this.dogruMu(yield* this.ifade(e.sag, k), e.satir) ? 1 : 0 };
         if (e.op === "||") return { t: "bool", v: this.dogruMu(yield* this.ifade(e.sol, k), e.satir) || this.dogruMu(yield* this.ifade(e.sag, k), e.satir) ? 1 : 0 };
         const a = yield* this.ifade(e.sol, k), b = yield* this.ifade(e.sag, k);
@@ -367,6 +418,7 @@ export class Yorumlayici {
         return this.donustur(sayiMi(v) ? v : { t: "int", v: this.sayiAl(v, e.satir, `(${e.tur})`) }, e.tur, e.satir);
       }
       case "boyut": {
+        if (this.konsol && e.ifade.t === "metin" && e.ifade.deger === "int") return { t: "uint", v: 4 };
         if (e.ifade.t === "metin" && BOYUT[e.ifade.deger]) return { t: "uint", v: BOYUT[e.ifade.deger] };
         const v = yield* this.ifade(e.ifade, k);
         if (v.t === "dizi") return { t: "uint", v: v.v.length * (BOYUT[v.eleman] ?? 2) };
@@ -435,7 +487,56 @@ export class Yorumlayici {
     return p;
   }
 
+  /** konsol kipinde << ve >>: sol taraf cout ise ekrana yazar, cin ise girdiden okur; değilse bit kaydırma */
+  private *akis(e: Ifade & { t: "ikili" }, k: Kapsam): Gen<Deger> {
+    const a = yield* this.ifade(e.sol, k);
+    if (a.t === "nesne" && a.v.sinif === AKIS.cikis && e.op === "<<") {
+      const b = yield* this.ifade(e.sag, k);
+      if (b.t === "nesne" && b.v.sinif === AKIS.sabit) this.cout.sabit = true;
+      else if (b.t === "nesne" && b.v.sinif === AKIS.basamak) this.cout.basamak = (b.v as KitaplikNesnesi & { basamak: number }).basamak;
+      else if (b.t === "nesne" || b.t === "dizi") this.hataVer(b.t === "dizi" ? "Dizi cout ile tek seferde yazılmaz; elemanlarını bir döngüyle tek tek yaz." : "Bu değer cout ile yazılamaz.", e.satir);
+      else this.kart.seriYaz(coutYazisi(b, this.cout));
+      this.zaman += 4;
+      return a;
+    }
+    if (a.t === "nesne" && a.v.sinif === AKIS.giris && e.op === ">>") {
+      const h = yield* this.yer(e.sag, k);
+      this.cinOku(h, e.satir);
+      return a;
+    }
+    if (a.t === "nesne") this.hataVer(a.v.sinif === AKIS.cikis ? "cout ile << kullanılır: cout << x;" : a.v.sinif === AKIS.giris ? "cin ile >> kullanılır: cin >> x;" : `${e.op} burada kullanılamaz.`, e.satir);
+    const b = yield* this.ifade(e.sag, k);
+    return this.ikili(e.op, a, b, e.satir);
+  }
+  /** cin >> değişken: girdiden bir sözcük okunur ve değişkenin türüne çevrilir */
+  private cinOku(h: Hucre, satir: number) {
+    if (h.tur === "dizi" || h.tur === "nesne") this.hataVer("cin ile bir değişkene ya da dizinin bir elemanına okunur: cin >> x; ya da cin >> dizi[i];", satir);
+    const s = this.girdi.sozcuk();
+    if (s === null) this.hataVer("Girdi bitti: program bir değer daha okumak istedi ama girdi kutusunda değer kalmadı.", satir);
+    const tur = h.tur as TemelTur;
+    if (tur === "String") { h.v = { t: "String", v: s }; return; }
+    if (tur === "char") { h.v = sayi("char", s.charCodeAt(0)); return; }
+    if (tur === "float") {
+      const m = s.match(/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?/);
+      if (!m) this.hataVer(`Girdide sayı bekleniyordu, "${s}" geldi.`, satir);
+      h.v = sayi("float", Number(m[0])); return;
+    }
+    const m = s.match(/^[-+]?\d+/);
+    if (!m) this.hataVer(`Girdide tamsayı bekleniyordu, "${s}" geldi.`, satir);
+    h.v = this.donustur({ t: "long", v: Number(m[0]) }, tur, satir);
+  }
+
   private *cagri(e: Ifade & { t: "cagri" }, k: Kapsam): Gen<Deger> {
+    if (this.konsol && e.ad === "getline") {
+      const [kaynak, hedef] = e.argumanlar;
+      if (kaynak?.t !== "ad" || kaynak.ad !== "cin") this.hataVer("getline'ın ilk değeri cin olmalı: getline(cin, satir);", e.satir);
+      const h = yield* this.yer(hedef, k);
+      if (h.tur !== "String") this.hataVer("getline bir string değişkenine okur: string satir; getline(cin, satir);", e.satir);
+      const s = this.girdi.satir();
+      if (s === null) this.hataVer("Girdi bitti: getline bir satır daha okumak istedi.", e.satir);
+      h.v = { t: "String", v: s };
+      return CIN_DONUS;
+    }
     const f = this.program.fonksiyonlar.get(e.ad);
     if (f) {
       const args: (Deger | Hucre)[] = [];
@@ -450,6 +551,13 @@ export class Yorumlayici {
     for (const x of e.argumanlar) a.push(yield* this.ifade(x, k));
     const n = (i: number, ne = "değer") => this.sayiAl(a[i], e.argumanlar[i]?.satir ?? e.satir, ne);
     const kart = this.kart, s = e.satir;
+    if (this.konsol) switch (e.ad) {
+      case "setprecision": return { t: "nesne", v: setprecision(Math.max(0, Math.trunc(n(0, "basamak sayısı")))) };
+      case "to_string": return { t: "String", v: toStringYazisi(a[0]) };
+      case "abs": case "min": case "max": case "pow": case "sqrt": case "sin": case "cos": case "tan": case "floor": case "ceil": break;
+      case "round": return sayi("float", Math.sign(n(0)) * Math.round(Math.abs(n(0))));
+      default: this.hataVer(`${e.ad}() C++ Atölyesi'nde yok.`, s);
+    }
     switch (e.ad) {
       case "pinMode": {
         const p = this.pin(a[0], s), m = n(1, "mod");
@@ -556,7 +664,7 @@ export class Yorumlayici {
     if (n.t === "String" || n.t === "metin") {
       const v = n.v, sy = (i: number) => this.sayiAl(a[i], s, "değer"), my = (i: number) => (a[i].t === "String" || a[i].t === "metin" ? String(a[i].v) : yaziya(a[i]));
       switch (e.ad) {
-        case "length": return { t: "uint", v: v.length };
+        case "length": case "size": return { t: "uint", v: v.length };
         case "toInt": { const m = v.trim().match(/^[-+]?\d+/); return { t: "long", v: m ? sar("long", Number(m[0])) : 0 }; }
         case "toFloat": { const m = v.trim().match(/^[-+]?\d*\.?\d+/); return { t: "float", v: m ? Number(m[0]) : 0 }; }
         case "charAt": return { t: "char", v: v.charCodeAt(sy(0)) || 0 };

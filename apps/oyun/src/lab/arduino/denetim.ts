@@ -3,13 +3,17 @@
 import type { Deyim, Fonksiyon, Ifade, Program } from "./agac";
 import { DerlemeHatasi, oner } from "./hata";
 import { BASLIK_ESLERI, KITAPLIKLAR } from "./kitapliklar";
-import { SABITLER, SERIAL_METOTLARI, STRING_METOTLARI, YERLESIKLER } from "./yerlesik";
+import { SABITLER, SERIAL_METOTLARI, STRING_METOTLARI, YERLESIKLER as ARDUINO_YERLESIKLERI } from "./yerlesik";
+import { KONSOL_NESNELERI, KONSOL_SABITLERI, KONSOL_YERLESIKLERI } from "./konsol";
 
 interface Ad { tur: string; sinif?: string; sabit?: boolean; dizi?: boolean }
 
 export function denetle(p: Program): { mesaj: string; satir: number }[] {
   const uyarilar: { mesaj: string; satir: number }[] = [];
-  const sabitler = new Set(Object.keys(SABITLER));
+  const konsol = !!p.konsol;
+  /* konsol kipinde Arduino'nun pin fonksiyonları ve sabitleri yok; cout, cin, endl… var */
+  const sabitler = new Set(konsol ? [...Object.keys(KONSOL_SABITLERI), ...KONSOL_NESNELERI] : Object.keys(SABITLER));
+  const YERLESIKLER = konsol ? KONSOL_YERLESIKLERI : ARDUINO_YERLESIKLERI;
   const siniflar: Record<string, { metotlar: Record<string, [number, number]>; uyeler?: Record<string, string> }> = {};
   const kuresel = new Map<string, string>();
   for (const b of p.kitapliklar) {
@@ -19,7 +23,16 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
     Object.assign(siniflar, k.siniflar);
     for (const [ad, sinif] of Object.entries(k.kuresel ?? {})) kuresel.set(ad, sinif);
   }
-  for (const zorunlu of ["setup", "loop"]) {
+  if (konsol) {
+    const f = p.fonksiyonlar.get("main");
+    if (!f) {
+      const benzer = oner("main", p.fonksiyonlar.keys());
+      throw new DerlemeHatasi(benzer ? `main() fonksiyonu yok; "${benzer}" yazılmış. Adı tam olarak main olmalı.` : "main() fonksiyonu yok. Her C++ programı int main() { … } ile başlar.", 1);
+    }
+    if (f.donus.ad !== "int" && f.donus.ad !== "long") throw new DerlemeHatasi("main() int olmalı: int main() { … }", f.satir);
+    if (f.parametreler.length) throw new DerlemeHatasi("main() burada parametre almaz: int main() { … }", f.satir);
+  }
+  for (const zorunlu of konsol ? [] : ["setup", "loop"]) {
     const f = p.fonksiyonlar.get(zorunlu);
     if (!f) {
       const benzer = oner(zorunlu, p.fonksiyonlar.keys());
@@ -88,6 +101,7 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
       case "metot": {
         e.argumanlar.forEach(ifade);
         const nesne = e.nesne;
+        if (konsol && nesne.t === "ad" && nesne.ad === "Serial" && !bul("Serial", e.satir)) throw new DerlemeHatasi("Serial Arduino kartına özgü. C++'ta ekrana yazmak için cout << … kullanılır.", e.satir);
         if (nesne.t === "ad" && nesne.ad === "Serial" && !bul("Serial", e.satir)) {
           const m = SERIAL_METOTLARI[e.ad];
           if (!m) { const o = oner(e.ad, Object.keys(SERIAL_METOTLARI)); throw new DerlemeHatasi(o ? `Serial.${e.ad}() yok. "Serial.${o}" mı demek istedin?` : `Serial.${e.ad}() oyunda desteklenmiyor.`, e.satir); }
@@ -100,7 +114,7 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
           if (!m) { const o = oner(e.ad, Object.keys(siniflar[a.sinif]?.metotlar ?? {})); throw new DerlemeHatasi(`${a.sinif} nesnesinde ${e.ad}() yok.${o ? ` "${o}" mı demek istedin?` : ""}`, e.satir); }
           say(`${nesne.t === "ad" ? nesne.ad : ""}.${e.ad}()`, e.argumanlar.length, m, e.satir); return;
         }
-        if (a && a.tur === "String") { const m = STRING_METOTLARI[e.ad]; if (!m) throw new DerlemeHatasi(`String için ${e.ad}() oyunda desteklenmiyor.`, e.satir); say(`.${e.ad}()`, e.argumanlar.length, m, e.satir); return; }
+        if (a && a.tur === "String") { const m = STRING_METOTLARI[e.ad] ?? (konsol && e.ad === "size" ? [0, 0] as [number, number] : undefined); if (!m) throw new DerlemeHatasi(`String için ${e.ad}() oyunda desteklenmiyor.`, e.satir); say(`.${e.ad}()`, e.argumanlar.length, m, e.satir); return; }
         if (a) throw new DerlemeHatasi(`${nesne.t === "ad" ? nesne.ad : "Bu"} bir nesne değil; .${e.ad}() kullanılamaz.`, e.satir);
         return;
       }
@@ -116,7 +130,7 @@ export function denetle(p: Program): { mesaj: string; satir: number }[] {
       if (v.dizi && v.dizi !== "bos") ifade(v.dizi);
       if (Array.isArray(v.baslangic)) v.baslangic.forEach(ifade); else if (v.baslangic) ifade(v.baslangic);
       if (v.tur.sinif) say(`${v.tur.ad} ${v.ad}(…)`, v.kurucu?.length ?? 0, KITAPLIKLAR[Object.keys(KITAPLIKLAR).find((b) => KITAPLIKLAR[b].siniflar[String(v.tur.ad)])!].siniflar[String(v.tur.ad)].kurucu, v.satir);
-      if (sabitler.has(v.ad) || YERLESIKLER[v.ad]) throw new DerlemeHatasi(`${v.ad} Arduino'da zaten var; değişkene başka bir ad ver.`, v.satir);
+      if (sabitler.has(v.ad) || YERLESIKLER[v.ad]) throw new DerlemeHatasi(`${v.ad} ${konsol ? "C++'ta" : "Arduino'da"} zaten var; değişkene başka bir ad ver.`, v.satir);
       if (hedef.has(v.ad) && !genelMi) throw new DerlemeHatasi(`${v.ad} bu blokta iki kez tanımlanmış.`, v.satir);
       if (genelMi && genel.has(v.ad)) throw new DerlemeHatasi(`${v.ad} iki kez tanımlanmış.`, v.satir);
       const a: Ad = { tur: String(v.tur.ad), sinif: v.tur.sinif ? String(v.tur.ad) : undefined, sabit: v.tur.sabit, dizi: !!v.dizi };
