@@ -275,7 +275,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const tasmasiz = async () => (await tasmaYok(p)) && p.evaluate(() => [...document.querySelectorAll(".dr-govde *, .dr-ust *")].filter((e) => !e.closest("svg") || e.tagName === "svg").every((e) => e.getBoundingClientRect().right <= innerWidth + 1)); /* svg'nin içi kendi çerçevesinde kırpılır */
   await p.goto(ADRES + "#atolye/robotik"); await p.waitForSelector("#at-ozet");
   ok((await p.$$('a[href="#ders/siroline-sensor"]')).length >= 1, "örnek ders Robotik atölye sayfasında listeleniyor");
-  await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector(".dr-anlat");
+  await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector(".dr-anlat");
   ok(await p.getAttribute('[data-bolum="anlat"]', "aria-current") === "step" && await p.isDisabled('[data-bolum="dene"]') && await p.isDisabled('[data-bolum="gorev"]') && !(await p.isDisabled('[data-bolum="gercek"]')), "Anlat açık; Dene ve Görev kilitli; Gerçek robotta açık");
   ok(await p.isVisible(".s2-dinle"), "Dinle düğmesi (Türkçe ses varken)");
   await p.click(".s2-dinle");
@@ -388,7 +388,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     const { ctx, p, hatalar } = await sayfaAc(g, y, {}, true);
     const istekler = []; p.on("request", (r) => istekler.push(r.url()));
     await p.addInitScript(adim2);
-    await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector('[data-cizim="sensor-isik-yolu"]');
+    await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector('[data-cizim="sensor-isik-yolu"]');
     ok(await p.$$eval("[data-cizim] .cz-katman", (k) => k.every((x) => x.classList.contains("gorunur"))), "hareketi azaltta çizimin tamamı hemen görünüyor");
     ok(!istekler.some((u) => /sahne-ani/.test(u)), "3D'siz adımda 3D kodu indirilmiyor");
     await p.click("#dr-geri"); await p.waitForSelector('[data-sahne][data-hazir="1"]', { timeout: 30000 });
@@ -400,7 +400,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     /* hareketi azaltta konum grafiği kendiliğinden kaymıyor; yalnız yeni değerle değişiyor */
     const { ctx, p, hatalar } = await sayfaAc(g, y, {}, true);
     await p.addInitScript(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: { "siroline-sensor": { anlat: { adim: 3, bitti: true } } } })));
-    await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector(".dr-govde");
+    await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector(".dr-govde");
     await p.click('[data-bolum="dene"]'); await p.waitForSelector('[data-deney="sensor-gostergesi"]');
     await p.focus(".sg-svg"); await p.keyboard.press("ArrowLeft");
     const a = await p.getAttribute(".s2-grafik__cizgi", "points"); await p.waitForTimeout(800);
@@ -413,7 +413,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   {
     const { ctx, p, hatalar } = await sayfaAc(g, y, {});
     await p.addInitScript(() => { const asil = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : asil.call(this, t, ...a); }; });
-    await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector('[data-sahne][data-hazir="yedek"]', { timeout: 30000 });
+    await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector('[data-sahne][data-hazir="yedek"]', { timeout: 30000 });
     await p.waitForFunction(() => document.querySelector(".sa--yedek img")?.complete);
     ok(await p.$eval(".sa--yedek img", (i) => i.naturalWidth > 0) && /sensör/.test(await p.textContent(".sa--yedek")), "WebGL yoksa sahnenin hazır resmi ve açıklaması gösteriliyor");
     await p.screenshot({ path: resolve(EKRAN, "ders-webgl-yok.png") });
@@ -432,7 +432,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok((await Promise.all(dersler.map((k) => p.$(`[data-ders="${k}"]`)))).every(Boolean), "atölye sayfasında modülün altı dersi");
   /* P kontrol: anlatım bitmiş; deney → görev */
   await p.evaluate(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: { "p-kontrol": { anlat: { adim: 3, bitti: true } } } })));
-  await p.goto(ADRES + "#ders/p-kontrol"); await p.reload(); await p.waitForSelector(".dr-govde");
+  await p.goto(ADRES + "#ders/p-kontrol/klasik"); await p.reload(); await p.waitForSelector(".dr-govde");
   await p.click('[data-bolum="dene"]'); await p.waitForSelector('.cs[data-pist="s-viraj"]');
   ok(await p.isVisible('[data-ayar="kp"] input') && /sabit/.test(await p.textContent('.cs-sabit[data-ayar="kd"]')), "deney: yalnız Kp açık, Kd ve Taban Hız sabit");
   const kos = async () => { const n = Number((await p.getAttribute(".cs", "data-kosu")) ?? 0); await p.click(".cs-kos"); await p.waitForFunction((n) => document.querySelector(".cs").dataset.kosu === String(n + 1) && !document.querySelector(".cs-kos").disabled, n, { timeout: 30000 }); };
@@ -460,7 +460,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   /* her dersin anlatımı baştan sona açılıyor, görselleri var */
   for (const k of dersler.slice(1)) {
     await p.evaluate(() => localStorage.removeItem("sra-ders-v1"));
-    await p.goto(ADRES + "#ders/" + k); await p.reload(); await p.waitForSelector(".dr-anlat");
+    await p.goto(ADRES + "#ders/" + k + "/klasik"); await p.reload(); await p.waitForSelector(".dr-anlat");
     let adimlar = 0;
     for (;;) {
       await p.waitForSelector(".dr-gorsel--dolu");
@@ -481,7 +481,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const [, g, y] = BOYUTLAR[0];
   const { ctx, p, hatalar } = await sayfaAc(g, y, {}, true);
   await p.addInitScript(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: { "pist-yarisi": { anlat: { adim: 2, bitti: true }, dene: { degerler: 4, bitti: true } } } })));
-  await p.goto(ADRES + "#ders/pist-yarisi"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]'); await p.waitForSelector('.cs[data-pist="siyah-zemin"]');
+  await p.goto(ADRES + "#ders/pist-yarisi/klasik"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]'); await p.waitForSelector('.cs[data-pist="siyah-zemin"]');
   await p.evaluate(() => { for (const [k, v] of [["taban", 220], ["kp", 0.06], ["kd", 0.4]]) { const g = document.querySelector(`[data-ayar="${k}"] input`); g.value = String(v); g.dispatchEvent(new Event("input")); } });
   await p.click(".cs-kos");
   ok((await p.getAttribute(".cs", "data-sonuc")) === "bitti" && (await p.getAttribute(".cs", "data-yildiz")) === "3", "hareketi azaltta sonuç hemen; siyah zeminli pistte 3 yıldız");
@@ -881,7 +881,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.goto(ADRES + "#atolye/robotik"); await p.waitForSelector("#at-ozet");
   ok((await Promise.all(dersler.map((k) => p.$(`[data-ders="${k}"]`)))).every(Boolean), "atölye sayfasında Labirent'in altı dersi");
   const kayit = (k) => p.evaluate((k) => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: k })), k);
-  const ac = async (ders, bolum, secici = ".dr-kart [data-deney]") => { await p.goto(ADRES + "#ders/" + ders); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click(`[data-bolum="${bolum}"]`); await p.waitForSelector(secici); };
+  const ac = async (ders, bolum, secici = ".dr-kart [data-deney]") => { await p.goto(ADRES + "#ders/" + ders + "/klasik"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click(`[data-bolum="${bolum}"]`); await p.waitForSelector(secici); };
   const denendi = () => p.textContent(".dr-denendi");
   const anlatBitti = (k) => ({ [k]: { anlat: { adim: 3, bitti: true } } });
   /* 1. ders: duvar sensörü — kenarlar tıklama ve klavyeyle, robot döner */
@@ -975,7 +975,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   /* bütün anlatımlar görselli */
   for (const k of dersler) {
     await kayit({});
-    await p.goto(ADRES + "#ders/" + k); await p.reload(); await p.waitForSelector(".dr-anlat");
+    await p.goto(ADRES + "#ders/" + k + "/klasik"); await p.reload(); await p.waitForSelector(".dr-anlat");
     let adimlar = 0;
     for (;;) {
       await p.waitForSelector(".dr-gorsel--dolu");
@@ -1480,7 +1480,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.goto(ADRES + "blok/?yeni"); await p.waitForSelector(".bk-dunya");
   ok(await p.isVisible('a.bk-durak[data-bolum="1-2"]'), "başka cihazda ilerleme sunucudan geri geldi (ikinci bölüm açık)");
   /* öğrenci: derste "Sınıfta yaptım" → sunucuya yazılsın, öğretmen onayı beklesin */
-  await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector(".dr-govde");
+  await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector(".dr-govde");
   await p.click('[data-bolum="gercek"]'); await p.click("#dr-yaptim");
   await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("sra-sahte-sunucu")).ilerleme?.["o1|dersler"]?.dersler?.["siroline-sensor"]?.gercek?.ogrenci === true; } catch { return false; } }, null, { timeout: 8000 });
   ok(!(await p.$("#dr-onay")) && /20 XP/.test(await p.textContent("#dr-xp")), "Sınıfta yaptım sunucuya yazıldı; onay henüz yok (20 XP)");
@@ -1522,7 +1522,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await p.evaluate(() => !!JSON.parse(localStorage.getItem("sra-sahte-sunucu")).onaylar?.o1?.["siroline-sensor"]), "öğretmen Ece'yi onayladı (sunucuda öğretmenin kaydı)");
   if (ad === "masaustu") {
     await cikis(); await ogrenciGiris();
-    await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gercek"]');
+    await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gercek"]');
     await p.waitForSelector("#dr-onay");
     ok(/30 XP/.test(await p.textContent("#dr-xp")), "öğrenci onayı görüyor: rozet ve +10 XP (30 XP)");
     await p.screenshot({ path: `${EKRAN}/ders-onay-${ad}.png`, fullPage: true });
@@ -1534,7 +1534,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.waitForFunction(() => document.querySelector('#r-dersler tr[data-ogrenci="o1"] .rd-hucre[data-ders="siroline-sensor"]')?.dataset.durum === "onay-bekliyor");
     ok(true, "öğretmen onayı geri aldı");
     await cikis(); await ogrenciGiris();
-    await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gercek"]');
+    await p.goto(ADRES + "#ders/siroline-sensor/klasik"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gercek"]');
     await p.waitForTimeout(400);
     ok(!(await p.$("#dr-onay")) && /20 XP/.test(await p.textContent("#dr-xp")), "geri alınan onay öğrenciden de kalktı (20 XP)");
   }
@@ -1595,6 +1595,24 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.click("#dr-ileri"); await p.waitForTimeout(800);
   ok(!(await p.isVisible(".dr-masa__kart svg")) && /dohyonun ortasında/.test(await p.textContent(".dr-masa__aciklama")), "sahne anlı adımda çizim kalkıyor, masanın açıklaması değişiyor");
   ok(await tasmaYok(p), "masa düzeninde taşma yok");
+  /* Çizgi İzleyen: solda bantlı pist ve SiroLine; ilk adımın sahne anı robotu alttan gösterir, Klasik görünüm bağlantısı eski sayfayı açar */
+  await p.evaluate(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: {} })));
+  await p.goto(ADRES + "#ders/siroline-sensor"); await p.reload(); await p.waitForSelector('.dr-masa__sahne[data-masa="cizgi"] canvas', { timeout: 60000 });
+  await p.waitForTimeout(800);
+  ok(/alttan|sensör/i.test(await p.textContent(".dr-masa__aciklama")) && await p.isVisible(".dr-govde .dr-anlat") && !(await p.$("[data-sahne] canvas")), "çizgi dersi: masa solda, anlatımın 3D anı masada, sağda ayrı 3D kart yok");
+  await p.click("#dr-ileri"); await p.waitForSelector(".dr-masa__kart svg");
+  ok(await p.isVisible(".dr-masa__kart svg"), "çizgi dersi: çizimli adımda çizim masanın üstünde kart");
+  ok(await tasmaYok(p), "çizgi masasında taşma yok");
+  await p.click(".dr-masa__klasik"); await p.waitForSelector(".dr-govde");
+  ok(!(await p.$(".dr-masa")) && /\/klasik$/.test(p.url()), "Klasik görünüm bağlantısı masasız sayfayı açıyor");
+  /* Labirent: solda küçük MEB labirenti ve RizBot */
+  await p.goto(ADRES + "#ders/duvar-sensorleri"); await p.reload(); await p.waitForSelector('.dr-masa__sahne[data-masa="labirent"] canvas', { timeout: 60000 });
+  ok(await p.isVisible(".dr-govde") && (await p.textContent(".dr-masa__aciklama")).length > 20, "labirent dersi: masa solda, açıklaması yerinde");
+  ok(await tasmaYok(p), "labirent masasında taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `masa-labirent-${ad}.png`), timeout: 120000 });
+  await p.goto(ADRES + "#ders/siroline-sensor"); await p.waitForSelector('.dr-masa__sahne[data-masa="cizgi"] canvas', { timeout: 60000 });
+  await p.screenshot({ path: resolve(EKRAN, `masa-cizgi-${ad}.png`), timeout: 120000 });
+  await p.goto(ADRES + "#ders/sumo-kurallari"); await p.waitForSelector('.dr-masa__sahne[data-masa="sumo"] canvas', { timeout: 60000 });
   await p.screenshot({ path: resolve(EKRAN, `masa-duzen-${ad}.png`), timeout: 120000 });
   ok(hatalar.length === 0, "konsol hatası yok");
   await ctx.close();

@@ -254,6 +254,13 @@ export class Sahne {
     this.sahne.add(kok);
     return { kok, ekran, tabla: tablaUst };
   }
+  /** sumo dışındaki derslerin masası: ring, tartı ve A4 kâğıt kalkar; ızgaralı kâğıt ve cetvel kalır */
+  sadeMasa() {
+    const ring = this.sahne.getObjectByName("ring");
+    if (ring) ring.visible = false;
+    this.tarti.kok.visible = false;
+    this.kagit.visible = false;
+  }
   tartiyaYaz(metin: string) { const m = this.tarti.ekran.material as THREE.MeshStandardMaterial; m.map?.dispose(); m.map = lcdDokusu(metin); m.needsUpdate = true; }
 
   boyutla() {

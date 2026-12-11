@@ -127,13 +127,15 @@ let klavye: ((e: KeyboardEvent) => void) | null = null;
 
 /** masa görünümü (Faz 3) olan dersler; "<kimlik>/klasik" adresi bu sayfayı açar */
 const MASA_DERSLERI = new Set(["itme-fizigi"]);
+/** öteki derslerinde solda canlı masa olan modüller (masa-zemini.ts'teki MASA_MODULLERI ile aynı; 3D kodu sayfaya taşınmasın diye burada da yazılı) */
+const MASA_MODULLERI = new Set<string>(["sumo", "cizgi", "labirent"]);
 export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const klasik = adres.endsWith("/klasik"), kimlik = klasik ? adres.slice(0, -"/klasik".length) : adres;
   const d = dersBul(kimlik);
   if (!d) return false;
   if (!klasik && MASA_DERSLERI.has(d.kimlik)) { void import("./masa-dersi").then((m) => m.masaDersi(root, d)); return true; }
-  /* Mini Sumo'nun öteki dersleri: solda canlı masa, sağda dersin bölümleri */
-  const masaModu = !klasik && d.modul === "sumo";
+  /* Mini Sumo, Çizgi İzleyen ve Labirent dersleri: solda canlı masa, sağda dersin bölümleri */
+  const masaModu = !klasik && MASA_MODULLERI.has(d.modul);
   stilEkle();
   if (!document.getElementById("dr-stil")) document.head.append(el("style", "", { id: "dr-stil" }, STIL));
   const k = uygulama.kullanici, ogretmen = k instanceof Ogretmen;
@@ -172,7 +174,7 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
     root.replaceChildren(el("div", "dr-masa", {}, sol, el("div", "dr-masa__sag", {}, sayfa)));
     void import("../gorsel/masa-zemini").then(({ MasaZemini }) => {
       if (!sol.isConnected) return;
-      masa = new MasaZemini(); sol.prepend(masa.kap); sol.append(masa.aciklama);
+      masa = new MasaZemini(d.modul as import("../gorsel/masa-zemini").MasaModulu); sol.prepend(masa.kap); sol.append(masa.aciklama);
       masaAniUygula();
       const ayril = () => { if (!sol.isConnected || location.hash !== `#ders/${d.kimlik}`) { masa?.kapat(); masa = null; removeEventListener("hashchange", ayril); } };
       addEventListener("hashchange", ayril);
