@@ -149,3 +149,43 @@ export function arduinoKaydiOku(ham: string | null | undefined): IlerlemeKaydi {
     return { gorevler, bayrak: {}, lig: null };
   } catch { return bos; }
 }
+
+/** Atölyenin cihazda ve bulutta saklanan kaydı: ders yıldızları ve masadaki son program (devre + kod) */
+export interface ArduinoKaydi { gorevler: Record<string, { yildiz: number }>; programlar: Record<string, unknown> }
+
+const yildizDegeri = (g: unknown) => { const y = Number((g as { yildiz?: unknown } | null)?.yildiz); return Number.isFinite(y) ? Math.max(0, Math.min(3, Math.floor(y))) : 0; };
+
+/** İki cihazın kaydını birleştirir: her derste yüksek yıldız kalır; program bu cihazda varsa o, yoksa öbürü */
+export function arduinoBirlestir(yerel: ArduinoKaydi, uzak: Partial<ArduinoKaydi> | null | undefined): ArduinoKaydi {
+  const gorevler: ArduinoKaydi["gorevler"] = {};
+  for (const [k, g] of Object.entries(yerel.gorevler ?? {})) gorevler[k] = { yildiz: yildizDegeri(g) };
+  if (uzak?.gorevler && typeof uzak.gorevler === "object") for (const [k, g] of Object.entries(uzak.gorevler)) {
+    const y = yildizDegeri(g);
+    if (y > (gorevler[k]?.yildiz ?? 0)) gorevler[k] = { yildiz: y };
+  }
+  const programlar = { ...(uzak?.programlar && typeof uzak.programlar === "object" ? uzak.programlar : {}), ...(yerel.programlar ?? {}) };
+  return { gorevler, programlar };
+}
+
+export interface ArduinoOgrenciSatiri {
+  /** modül kimliği → bitirilen ders sayısı */
+  moduller: Record<string, number>;
+  biten: number;
+  yildiz: number;
+  /** sıradaki ders (hepsi bittiyse null) */
+  siradaki: ArduinoDersi | null;
+}
+
+/** Sınıf raporu için bir öğrencinin Arduino Atölyesi özeti (rapordaki ham kayıttan) */
+export function arduinoOgrenciOzeti(kayit: unknown): ArduinoOgrenciSatiri {
+  const g = (kayit as { gorevler?: Record<string, unknown> } | null)?.gorevler ?? {};
+  const yildiz = (k: string) => yildizDegeri(g[k]);
+  const moduller: Record<string, number> = {};
+  for (const m of ARDUINO_MODULLERI) moduller[m.kimlik] = m.dersler.filter((d) => yildiz(d.kimlik) > 0).length;
+  return {
+    moduller,
+    biten: ARDUINO_DERSLERI.filter((d) => yildiz(d.kimlik) > 0).length,
+    yildiz: ARDUINO_DERSLERI.reduce((t, d) => t + yildiz(d.kimlik), 0),
+    siradaki: ARDUINO_DERSLERI.find((d) => yildiz(d.kimlik) === 0) ?? null
+  };
+}

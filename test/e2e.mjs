@@ -1511,6 +1511,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await p.isVisible("#r-dersler") && (await p.$$("#r-dersler tbody tr")).length === 12, "Dersler kartı: 12 öğrenci");
   ok((await dHucre("Ece").getAttribute("data-durum")) === "onay-bekliyor" && (await dHucre("Bora").getAttribute("data-durum")) === "onaylandi" && (await dHucre("Arda").getAttribute("data-durum")) === "baslamadi", "hücre durumları: onay bekliyor, onaylandı, başlamadı");
   ok(/onay bekliyor/.test(await p.textContent(".rd-ozet")), "kartın özetinde onay bekleyen sayısı");
+  ok(await p.isVisible("#r-arduino") && (await p.$$("#r-arduino tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-arduino .ra-ozet")), "Arduino Atölyesi kartı: 12 öğrenci, başlayanların özeti");
   await dHucre("Defne").locator("summary").click();
   ok(await dHucre("Defne").locator(".rd-ayrinti").isVisible() && /yıldız/.test(await dHucre("Defne").locator(".rd-ayrinti").textContent()), "hücreye dokununca ayrıntı açılıyor (Lab yıldızı)");
   await dHucre("Defne").locator("summary").click();
@@ -1603,6 +1604,13 @@ for (const [ad, g, y] of BOYUTLAR) {
 for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nArduino Atölyesi · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
+  const girisli = ad === "masaustu";
+  if (girisli) {
+    /* öğrenci girişiyle: ders bitince ilerleme buluta da yazılsın */
+    await p.goto(ADRES + "#giris"); await hazir(p);
+    await p.click("#g-ogrenci"); await p.fill("#g-kod", "JNR123"); await p.fill("#g-ad", "Ece"); await p.fill("#g-pin", "1234"); await p.click("button[type=submit]");
+    await p.waitForURL(/\/junior\/$/);
+  }
   await p.goto(ADRES + "#atolye/arduino"); await p.waitForSelector("#at-ozet");
   ok((await p.textContent("#at-ozet")).includes("17"), "atölye sayfası 17 dersi sayıyor");
   ok(await tasmaYok(p), "atölye sayfasında taşma yok");
@@ -1617,6 +1625,16 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.screenshot({ path: resolve(EKRAN, `arduino-masa-${ad}.png`) });
   await p.click(".lab-sonuc button"); await p.waitForSelector("#atolye-basla", { timeout: 30000 });
   ok(/#mors$/.test(p.url()) && (await p.evaluate(() => window.__atolye.kayitOku().gorevler.fener?.yildiz)) === 3, "ders bitince 3 yıldız saklanıyor, sıradaki ders (Buton ve Mors) açılıyor");
+  if (girisli) {
+    await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("sra-sahte-sunucu")).ilerleme?.["o1|arduino"]?.gorevler?.fener?.yildiz === 3; } catch { return false; } }, null, { timeout: 8000 });
+    ok(true, "giriş yapmış öğrencinin Arduino ilerlemesi sunucuya yazıldı");
+    /* başka cihaz: bu cihazın kaydı silinir, portalın atölye sayfası buluttan geri getirir */
+    await p.evaluate(() => localStorage.removeItem("sra-arduino-v1"));
+    await p.goto(ADRES + "#atolye/arduino"); await p.waitForSelector("#at-ozet");
+    await p.waitForFunction(() => /1 ?\/ ?17/.test(document.querySelector("#at-ozet")?.textContent ?? ""), null, { timeout: 8000 });
+    ok(true, "başka cihazda Arduino ilerlemesi sunucudan geri geldi");
+    await p.goto(ADRES + "oyun/atolye.html#mors"); await p.waitForSelector("#atolye-basla");
+  }
   await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
   ok((await p.textContent("#at-ozet")).includes("1 / 17") || (await p.textContent("#at-ozet")).includes("1/17"), "atölye sayfasında 1 ders bitti görünüyor");
   ok(hatalar.length === 0, "konsol hatası yok");

@@ -5,7 +5,7 @@
      dist/oyun/       Eğitici oyun
      dist/junior/     Python Atölyesi Junior (submodule)
      dist/ortaokul/   Python Atölyesi (submodule, site/ klasörü)
-   ve üç uygulamanın ayarlar.js dosyasını ayarlar/platform.json'dan yeniden yazar.
+   ve uygulamaların ayarlar.js dosyasını ayarlar/platform.json'dan yeniden yazar.
    Kullanım: node scripts/derle.mjs [--deneme] */
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
@@ -74,9 +74,10 @@ for (const u of ["lab", "blok"]) {
   writeFileSync(join(DIST, u, "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
 }
 
-/* eğitici oyun: hesap ve bulut kullanmaz, kayıt tarayıcıda */
+/* eğitici oyun: oyunun kaydı tarayıcıda; Arduino Atölyesi sayfası (atolye.html) portalla aynı oturumu görür */
 console.log("• Uygulama: oyun");
 sh(`npx vite build --outDir ${join(DIST, "oyun")} --emptyOutDir`, join(KOK, "apps/oyun"));
+writeFileSync(join(DIST, "oyun", "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
 
 {
   for (const k of KURSLAR) {

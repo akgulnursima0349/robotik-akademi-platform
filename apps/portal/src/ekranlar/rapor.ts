@@ -7,6 +7,7 @@ import { uygulama } from "../uygulama";
 import { altBilgi, ustKisim } from "../ortak";
 import { kursSeviyesi } from "../atolyeler";
 import { derslerKarti, RAPOR_DERSLER_STILI, raporDersleri } from "./rapor-dersler";
+import { arduinoKarti, arduinoKartiGerekli, RAPOR_ARDUINO_STILI } from "./rapor-arduino";
 
 const RENK_ON = "#4a78d6", RENK_SON = "#d7262e";
 const yuzde = (x: number | null) => (x === null ? "—" : Math.round(x * 100) + "%");
@@ -159,6 +160,10 @@ export async function rapor(root: HTMLElement, sinifId: string) {
   if (!document.getElementById("rd-stil")) { const st = document.createElement("style"); st.id = "rd-stil"; st.textContent = RAPOR_DERSLER_STILI; document.head.append(st); }
   const oturum = uygulama.oturum;
   const derslerKart = dersler.length ? derslerKarti(satirlar, dersler, (og, ders, onay) => oturum.dersOnayla(og, ders, onay)) : null;
-  govde.replaceChildren(ozet, el("div", "r-iki", {}, etkiKart, destekKart), ...(derslerKart ? [derslerKart] : []), kazanimKart, isiKart, zorKart);
+  /* Arduino Atölyesi (oyunun laboratuvar masası) */
+  const seviye = sinifKursu ? kursSeviyesi(sinifKursu) : null;
+  if (!document.getElementById("ra-stil")) { const st = document.createElement("style"); st.id = "ra-stil"; st.textContent = RAPOR_ARDUINO_STILI; document.head.append(st); }
+  const arduinoKart = arduinoKartiGerekli(satirlar, seviye) ? arduinoKarti(satirlar) : null;
+  govde.replaceChildren(ozet, el("div", "r-iki", {}, etkiKart, destekKart), ...(derslerKart ? [derslerKart] : []), ...(arduinoKart ? [arduinoKart] : []), kazanimKart, isiKart, zorKart);
   document.body.dataset.hazir = "1";
 }

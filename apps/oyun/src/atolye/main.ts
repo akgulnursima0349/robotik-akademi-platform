@@ -1,26 +1,49 @@
 /* Arduino Atölyesi: portaldaki atölyenin dersleri burada, oyunun laboratuvar masasında açılır.
    Adres: atolye.html#<ders>. Önce kısa bir giriş kartı, sonra masa. Ders bitince yıldız ve program tarayıcıda saklanır
-   (sra-arduino-v1); portal aynı kaydı okuyup atölye sayfasında gösterir. */
+   (sra-arduino-v1); portal aynı kaydı okuyup atölye sayfasında gösterir. Portalda giriş yapmış öğrencide kayıt buluta
+   eşitlenir (platformla aynı oturum); öğretmen sınıf raporunda Arduino derslerini görür. */
 import "../arayuz/yazitipi/yazitipleri.css";
 import "../arayuz/stil.css";
 import "./atolye.css";
-import { ARDUINO_KAYIT_ANAHTARI, ARDUINO_MODULLERI, arduinoDersi, arduinoSonraki, type ArduinoDersi } from "@sra/mufredat/arduino";
+import { ARDUINO_KAYIT_ANAHTARI, ARDUINO_MODULLERI, arduinoBirlestir, arduinoDersi, arduinoSonraki, type ArduinoDersi, type ArduinoKaydi } from "@sra/mufredat/arduino";
+import { baglantiKur, IlerlemeEsitleyici, Ogrenci, Oturum, type PlatformAyari } from "@sra/bulut";
 import { el } from "../arayuz/el";
 import type { LabAdi } from "../gorev/tipler";
 import type { LabKaydi } from "../lab/kabuk/lab";
 import { labKaydiOku } from "../lab/donusum";
 
-interface AtolyeKaydi { gorevler: Record<string, { yildiz: number }>; programlar: Record<string, unknown> }
+declare global { interface Window { SRA_AYAR?: PlatformAyari } }
+type AtolyeKaydi = ArduinoKaydi;
 const ATOLYE_ADRESI = "../#atolye/arduino";
+let esitleyici: IlerlemeEsitleyici<AtolyeKaydi> | null = null;
 
 export function kayitOku(): AtolyeKaydi {
   try {
     const v = JSON.parse(localStorage.getItem(ARDUINO_KAYIT_ANAHTARI) ?? "null");
     if (v && typeof v === "object") return { gorevler: v.gorevler ?? {}, programlar: v.programlar ?? {} };
   } catch { /* bozuk ya da kapalı depolama */ }
-  return { gorevler: {}, programlar: {} };
+  return bellek ? structuredClone(bellek) : { gorevler: {}, programlar: {} };
 }
-function kayitYaz(k: AtolyeKaydi) { try { localStorage.setItem(ARDUINO_KAYIT_ANAHTARI, JSON.stringify(k)); } catch { /* gizli pencere: yalnız bu ziyaret */ } }
+let bellek: AtolyeKaydi | null = null; // depolama kapalıysa bu ziyaretin kaydı
+function yereleYaz(k: AtolyeKaydi) { bellek = k; try { localStorage.setItem(ARDUINO_KAYIT_ANAHTARI, JSON.stringify(k)); } catch { /* gizli pencere: yalnız bu ziyaret */ } }
+function kayitYaz(k: AtolyeKaydi) { yereleYaz(k); esitleyici?.degisti(0); }
+/** Sayfadan çıkmadan önce bulut kaydının bitmesini kısa bir süre bekler */
+async function kaydiBekle() {
+  if (!esitleyici) return;
+  await Promise.race([esitleyici.yaz(), new Promise((r) => setTimeout(r, 4000))]);
+}
+
+/** Portalda giriş yapmış öğrenci: buluttaki kaydı çek, bu cihazınkiyle birleştir, sonra her değişikliği yaz */
+async function bulutaBaglan() {
+  const b = baglantiKur(window.SRA_AYAR);
+  if (!b) return;
+  const oturum = new Oturum(b);
+  try { if (!((await oturum.kim()) instanceof Ogrenci)) return; } catch { return; }
+  const e = new IlerlemeEsitleyici<AtolyeKaydi>(oturum, "arduino", { veri: () => kayitOku(), birlestir: (u) => yereleYaz(arduinoBirlestir(kayitOku(), u)) });
+  esitleyici = e;
+  await e.baslat();
+  if (!sayfa.hidden) goster();
+}
 
 /** dersin açık olup olmadığı: modülün ilk dersi hep açık, sonrakiler bir öncekinin yıldızıyla */
 export function dersAcik(kimlik: string, k: AtolyeKaydi): boolean {
@@ -71,14 +94,14 @@ async function masa(d: ArduinoDersi) {
   const t = { ...t0, baslik: d.ad, gorev: d.gorev, sonuc: { baslik: d.sonuc.baslik, metin: d.sonuc.metin, dugme: sonraki ? "Sonraki ders" : "Atölyeye dön" } };
   const onceki = labKaydiOku(kayitOku().programlar[d.kimlik]) as LabKaydi | undefined;
   sayfa.hidden = true;
-  labKabugu(labKap, t, onceki, (c) => {
+  labKabugu(labKap, t, onceki, async (c) => {
     labKap.replaceChildren();
     sayfa.hidden = false;
     const k = kayitOku();
     k.programlar[d.kimlik] = c.kayit;
     if (c.basarili) k.gorevler[d.kimlik] = { yildiz: 3 };
     kayitYaz(k);
-    if (c.basarili) { if (sonraki) location.hash = sonraki.kimlik; else location.href = ATOLYE_ADRESI; }
+    if (c.basarili) { if (sonraki) location.hash = sonraki.kimlik; else { await kaydiBekle(); location.href = ATOLYE_ADRESI; } }
     else giris(d);
   });
 }
@@ -91,5 +114,13 @@ function goster() {
 }
 addEventListener("hashchange", goster);
 goster();
+void bulutaBaglan();
+/* atölyeye dönen bağlantılar: bulut kaydı bitmeden sayfadan çıkılmasın */
+document.addEventListener("click", (e) => {
+  const a = (e.target as Element).closest?.("a[href]") as HTMLAnchorElement | null;
+  if (!a || !esitleyici || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  void kaydiBekle().then(() => { location.href = a.href; });
+});
 /* uçtan uca testler için */
 (window as unknown as { __atolye: unknown }).__atolye = { kayitOku };

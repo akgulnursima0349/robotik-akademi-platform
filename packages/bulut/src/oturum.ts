@@ -13,12 +13,14 @@ interface BenCevabi {
 }
 interface SinifCevabi { id: string; ad: string; kod: string; kurs: string; ogrenci_sayisi: number; benim: boolean; sahip_ad: string }
 
-export type Uygulama = "lab" | "blok" | "dersler";
+export type Uygulama = "lab" | "blok" | "dersler" | "arduino";
 export interface RaporSatiri {
   id: string; takma_ad: string; son_giris: string | null;
   junior: Record<string, unknown>; ortaokul: Record<string, unknown>; lab: Record<string, unknown>; blok: Record<string, unknown>;
   /** ders motorunun ilerleme kaydı ve öğretmen onayları (ders kimliği → zaman); eski kurulumda gelmeyebilir */
   dersler?: Record<string, unknown>; onaylar?: Record<string, string>;
+  /** Arduino Atölyesi (oyunun laboratuvar masası) ilerlemesi; arduino.sql çalıştırılmamış kurulumda gelmez */
+  arduino?: Record<string, unknown>;
 }
 export interface SinifRobotu { sahip: string; ad: string; kod: string; guncelleme: string }
 

@@ -147,6 +147,16 @@ describe("ilerleme ve rapor", () => {
     await expect(o.sinifRaporu("s1")).rejects.toMatchObject({ kod: "yetki_yok" });
     await expect(o.ilerlemeKaydet("junior" as "lab", {})).rejects.toMatchObject({ kod: "veri_gecersiz" });
   });
+  it("Arduino Atölyesi ilerlemesi yazılır; raporda yalnız yıldızlar var, programlar yok", async () => {
+    const { o } = yeni();
+    await o.ogrenciGiris("JNR123", "Ece", "1234");
+    await o.ilerlemeKaydet("arduino", { gorevler: { fener: { yildiz: 3 } }, programlar: { fener: { kod: "x" } } });
+    expect(await o.ilerlemeGetir("arduino")).toMatchObject({ gorevler: { fener: { yildiz: 3 } }, programlar: { fener: { kod: "x" } } });
+    await o.cikis();
+    await o.ogretmenGiris("ogretmen@deneme.com", "deneme123");
+    const ece = (await o.sinifRaporu("s1")).find((x) => x.takma_ad === "Ece")!;
+    expect(ece.arduino).toEqual({ gorevler: { fener: { yildiz: 3 } } });
+  });
 });
 
 describe("oturum kapanınca", () => {
