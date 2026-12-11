@@ -2,7 +2,7 @@
    LED parlaklığı, yanan LED, kısa devre, havada kalan giriş, analog gerilim. */
 import { coz, type Cozum, type Kaynak } from "./cozucu";
 import { bacakDelikleri, ledMi, PARCA_TANIMLARI, RGB_KANALLARI, type Eleman, type Ortam, type ParcaOrnegi } from "./parcalar";
-import { ucAnahtari, type PinAdi, type Uc } from "./tahta";
+import { serit, ucAnahtari, type Delik, type PinAdi, type Uc } from "./tahta";
 
 export interface Kablo { id: string; a: Uc; b: Uc; renk?: string }
 export interface Devre { parcalar: ParcaOrnegi[]; kablolar: Kablo[] }
@@ -49,6 +49,8 @@ export interface DevreSonucu {
   ledler: Map<string, LedDurumu>;
   /** aşırı akım çeken pinler (kısa devre) */
   kisaDevre: PinAdi[];
+  /** kısa devreyi yapan kablolar: biri çıkarılınca kısa devre kalkar (kart doldurur; masada kırmızı yanıp söner) */
+  kisaKablolar?: string[];
   /** pinin bağlı olduğu düğümün gerilimi */
   gerilim(pin: PinAdi): number;
   /** pinin düğümü bir kaynağa ya da toprağa bağlı değil */
@@ -77,7 +79,8 @@ export function devreCoz(d: Devre, surus: Map<PinAdi, PinSurusu>, ortam: Ortam, 
     else if (s.mod === "pullup") kaynaklar.push({ dugum, v: 5, r: PULLUP_DIRENCI, ad: pin });
   }
   /* GND'ye doğrudan bağlı bir kaynak çözücüye girmez; akımı iç direncinden hesaplanır ve kısa devre sayılır */
-  const cozum = coz(b.dugumler, elemanlar, kaynaklar);
+  /* hiçbir yere bağlı olmayan sürülen pin de kendi düğümüdür: yoksa akımı yanlışlıkla toprağa akıyor sayılırdı */
+  const cozum = coz([...new Set([...b.dugumler, ...kaynaklar.map((k) => k.dugum)])], elemanlar, kaynaklar);
   /* PWM: LED'i doğrudan ya da bir dirençle süren pinin görev oranı, LED'in ortalama parlaklığıdır */
   const gorev = new Map<string, number>();
   for (const [pin, s] of surus) if (s.mod === "cikis" && s.pwm !== undefined) gorev.set(b.dugum(`pin:${pin}`), s.pwm);
@@ -118,4 +121,32 @@ export function devreCoz(d: Devre, surus: Map<PinAdi, PinSurusu>, ortam: Ortam, 
     gerilim: (pin) => cozum.v.get(b.dugum(`pin:${pin}`)) ?? 0,
     havada: (pin) => cozum.havada.has(b.dugum(`pin:${pin}`))
   };
+}
+
+/** Kısa devreyi yapan kablolar: tek başına çıkarılınca o pinin kısa devresi kalkan kablolar.
+    Buton basılıyken oluşan kısa devrede butona giden iki kablo da sayılır; ikisinden biri çıkarılınca kısa devre kalkar. */
+export function kisaDevreKablolari(d: Devre, surus: Map<PinAdi, PinSurusu>, ortam: Ortam, yananLedler: Set<string>, pin: PinAdi): string[] {
+  return d.kablolar
+    .filter((k) => !devreCoz({ parcalar: d.parcalar, kablolar: d.kablolar.filter((x) => x !== k) }, surus, ortam, yananLedler).kisaDevre.includes(pin))
+    .map((k) => k.id);
+}
+
+/** boşta kalan uç: kablonun ya da iki bacaklı parçanın bacağının takılı olduğu şeritte (sütun yarısı ya da ray) başka hiçbir şey yok */
+export type BostaUc = { tur: "kablo"; kablo: string; uc: "a" | "b"; delik: Delik } | { tur: "bacak"; parca: string; bacak: number; delik: Delik };
+
+/** Hiçbir yere değmeyen kablo uçları ve parça bacakları. Çok bacaklı modüllerde (sensör, servo) kullanılmayan bacak olağandır; onlar sayılmaz. */
+export function bostaUclar(d: Devre): BostaUc[] {
+  const sayi = new Map<string, number>();
+  const say = (dl: Delik) => { const k = serit(dl); sayi.set(k, (sayi.get(k) ?? 0) + 1); };
+  for (const k of d.kablolar) for (const u of [k.a, k.b]) if (u.tur === "delik") say(u.delik);
+  const delikler = new Map<string, (Delik | null)[]>();
+  for (const p of d.parcalar) { const b = bacakDelikleri(p); delikler.set(p.id, b); b.forEach((x) => x && say(x)); }
+  const yalniz = (dl: Delik) => (sayi.get(serit(dl)) ?? 0) === 1;
+  const sonuc: BostaUc[] = [];
+  for (const k of d.kablolar) for (const uc of ["a", "b"] as const) { const u = k[uc]; if (u.tur === "delik" && yalniz(u.delik)) sonuc.push({ tur: "kablo", kablo: k.id, uc, delik: u.delik }); }
+  for (const p of d.parcalar) {
+    if (PARCA_TANIMLARI[p.tur].bacaklar.length !== 2) continue;
+    delikler.get(p.id)!.forEach((x, i) => { if (x && yalniz(x)) sonuc.push({ tur: "bacak", parca: p.id, bacak: i, delik: x }); });
+  }
+  return sonuc;
 }

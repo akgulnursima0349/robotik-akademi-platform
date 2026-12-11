@@ -2,7 +2,7 @@
    DHT11 kitaplığı, sensör doğru bağlıysa ortamdan okur; değilse Adafruit kitaplığı gibi "nan" döner. */
 import type { Kart } from "../arduino/yorumlayici";
 import { yaziya, type Deger, type KitaplikNesnesi } from "../arduino/deger";
-import { devreCoz, type Devre, type DevreSonucu, type PinSurusu } from "./devre";
+import { devreCoz, kisaDevreKablolari, type Devre, type DevreSonucu, type PinSurusu } from "./devre";
 import { engelUzakligi, type Ortam } from "./parcalar";
 import { pinAdi, type PinAdi } from "./tahta";
 
@@ -47,8 +47,11 @@ export class SanalKart implements Kart {
       if (this.sonuc.kisaDevre.length && !this.kisaUyarisi) {
         this.kisaUyarisi = true;
         const p = this.sonuc.kisaDevre[0];
-        this.uyari(`Kısa devre: ${p === "5V" ? "5V" : `${p}. pin`} doğrudan GND'ye bağlanmış gibi çok akım çekiyor. Kartı korumak için o kabloyu çıkar.`, 0);
+        const kablolar = kisaDevreKablolari(this.devre, this.surus, this.ortam, this.yananLedler, p);
+        const ne = kablolar.length > 1 ? "masada kırmızı yanıp sönen kablolardan birini çıkar" : kablolar.length ? "masada kırmızı yanıp sönen kabloyu çıkar" : "pinden GND'ye giden yolu bul ve o kabloyu çıkar";
+        this.uyari(`Kısa devre: ${p === "5V" ? "5V" : `${p}. pin`} doğrudan GND'ye bağlanmış gibi çok akım çekiyor. Kartı korumak için ${ne}.`, 0);
       }
+      if (this.sonuc.kisaDevre.length) this.sonuc.kisaKablolar = [...new Set(this.sonuc.kisaDevre.flatMap((p) => kisaDevreKablolari(this.devre, this.surus, this.ortam, this.yananLedler, p)))];
       if (!this.sonuc.kisaDevre.length) this.kisaUyarisi = false;
     }
     return this.sonuc;

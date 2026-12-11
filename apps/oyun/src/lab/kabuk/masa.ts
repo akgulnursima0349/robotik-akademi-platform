@@ -1,7 +1,7 @@
 /* Çalışma masası: Arduino Uno, breadboard ve malzeme tepsisi. Parçalar sürüklenir, kablolar çekilir;
    çalışırken butona basılır, potansiyometre çevrilir. Devrenin elektrik durumu (LED parlaklığı, yanık LED, buzzer) burada görünür. */
 import { s } from "./dom";
-import type { Devre, DevreSonucu, Kablo } from "../devre/devre";
+import { bostaUclar, type Devre, type DevreSonucu, type Kablo } from "../devre/devre";
 import { PARCA_TANIMLARI, bacakDelikleri, engelUzakligi, ledMi, type ParcaOrnegi, type ParcaTuru } from "../devre/parcalar";
 import { SATIRLAR, SUTUN, delikAnahtari, type Delik, type PinAdi, type Satir, type Uc } from "../devre/tahta";
 
@@ -28,6 +28,7 @@ const LED_RENK: Partial<Record<ParcaTuru, [string, string, string]>> = {
   "led-kirmizi": ["#c7202c", "#ff5a3c", "#ff4b2b"], "led-sari": ["#d9a400", "#ffe14d", "#ffd21f"], "led-yesil": ["#1e9a4a", "#5df08a", "#3be070"]
 };
 
+const RENK_ADI: Record<string, string> = { "#f28c28": "Turuncu", "#2f80ed": "Mavi", "#27ae60": "Yeşil", "#f2c94c": "Sarı", "#9b51e0": "Mor", "#e056a0": "Pembe", "#1d1d22": "Siyah", "#d62d20": "Kırmızı" };
 /** kaydırıcısı olan parçalar: potansiyometrenin düğmesi, mesafe sensörünün önündeki engel */
 const AYARLI = new Set<ParcaTuru>(["pot", "hcsr04", "su"]);
 export interface LcdGoruntusu { satirlar: string[]; isik: boolean }
@@ -149,7 +150,7 @@ export class Masa {
       const k = k0 as Kablo & { pa: Nokta; pb: Nokta };
       const orta = { x: (k.pa.x + k.pb.x) / 2, y: Math.min(k.pa.y, k.pb.y) - 30 - Math.abs(k.pa.x - k.pb.x) * 0.12 };
       const d = `M${k.pa.x} ${k.pa.y} Q${orta.x} ${orta.y} ${k.pb.x} ${k.pb.y}`;
-      const g = s("g", { class: "kablo", tabindex: "0", role: "button", "aria-label": `Kablo: ${ucAd(k.a)} – ${ucAd(k.b)}. Sökmek için tıkla.` },
+      const g = s("g", { class: "kablo", tabindex: "0", role: "button", "data-kablo": k.id, "aria-label": `Kablo: ${ucAd(k.a)} – ${ucAd(k.b)}. Sökmek için tıkla.` },
         s("path", { d, class: "kablo-golge" }), s("path", { d, class: "kablo-dis", stroke: k.renk ?? "#f28c28" }), s("path", { d, class: "kablo-parlak" }),
         s("circle", { cx: k.pa.x, cy: k.pa.y, r: 4.5, class: "kablo-uc" }), s("circle", { cx: k.pb.x, cy: k.pb.y, r: 4.5, class: "kablo-uc" }));
       const sok = () => { this.devre.kablolar = this.devre.kablolar.filter((x) => x !== k0); this.ciz(); this.degisti(); };
@@ -157,7 +158,25 @@ export class Masa {
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Delete" || e.key === "Backspace") sok(); });
       kablo.append(g);
     }
+    /* hiçbir yere değmeyen kablo uçları ve bacaklar: turuncu halka */
+    for (const b of bostaUclar(this.devre)) {
+      const n = b.tur === "kablo" ? (this.devre.kablolar.find((x) => x.id === b.kablo) as Kablo & { pa: Nokta; pb: Nokta })[b.uc === "a" ? "pa" : "pb"] : delikXY(b.delik);
+      kablo.append(s("circle", { cx: n.x, cy: n.y, r: 9, class: "bosta-uc" }, s("title", {}, b.tur === "kablo" ? "Bu kablo ucu boşta: bu sütunda başka hiçbir şey yok" : "Bu bacak boşta: bu sütunda başka hiçbir şey yok")));
+    }
     this.isiklariCiz();
+  }
+  /** masadaki boşta kalan uçların okunur açıklaması ("turuncu kablonun c10'daki ucu" gibi) */
+  bostaUcMesajlari(): string[] {
+    return bostaUclar(this.devre).map((b) => {
+      const yer = b.delik.satir === "+" || b.delik.satir === "-" ? `${b.delik.satir} rayında` : `${b.delik.satir}${b.delik.sutun + 1} deliğinde`;
+      const nerede = b.delik.satir === "+" || b.delik.satir === "-" ? "o rayda" : `${b.delik.sutun + 1}. sütunun o yarısında`;
+      if (b.tur === "kablo") {
+        const k = this.devre.kablolar.find((x) => x.id === b.kablo)!;
+        return `${RENK_ADI[k.renk ?? ""] ?? "Bir"} kablonun ${yer}ki ucu boşta: ${nerede} başka hiçbir şey yok. Ucu bağlamak istediğin bacağın sütununa taşı.`;
+      }
+      const p = this.devre.parcalar.find((x) => x.id === b.parca)!;
+      return `${PARCA_TANIMLARI[p.tur].ad}: ${yer}ki bacağı boşta, ${nerede} başka hiçbir şey yok. Aynı sütuna bir kablo ya da başka bir bacak gelmeli.`;
+    });
   }
   private isiklariCiz() {
     const isik = this.katman.isik;
@@ -204,6 +223,9 @@ export class Masa {
           s("text", { x: -6, y: -22, class: "buzzer-hz", "text-anchor": "middle" }, `${Math.round(this.buzzer.frekans)} Hz`)));
       }
     }
+    /* kısa devreyi yapan kablolar kırmızı yanıp söner */
+    const kisa = new Set(d?.kisaKablolar ?? []);
+    this.katman.kablo.querySelectorAll<SVGGElement>("[data-kablo]").forEach((g) => g.classList.toggle("kablo--kisa", kisa.has(g.dataset.kablo!)));
     /* kartın üstündeki L ışığı 13. pine bağlıdır */
     this.karttakiL.classList.toggle("yanik", !!d && d.gerilim("13") > 2.5);
   }

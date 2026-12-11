@@ -113,6 +113,12 @@
 .kablo-parlak { fill: none; stroke: #fff; stroke-opacity: .22; stroke-width: 1.5; transform: translate(-1px, -1.5px); }
 .kablo-uc { fill: #c3c9d1; stroke: #6e7680; }
 .kablo:hover .kablo-dis, .kablo:focus-visible .kablo-dis { stroke-dasharray: 8 5; }
+.kablo--kisa .kablo-dis { stroke: #e3262f !important; animation: kisa-devre .6s steps(2, jump-none) infinite; }
+.kablo--kisa .kablo-golge { stroke: #e3262f; stroke-opacity: .45; stroke-width: 12; }
+@keyframes kisa-devre { 50% { stroke-opacity: .25; } }
+.bosta-uc { fill: none; stroke: #f28c28; stroke-width: 2.5; stroke-dasharray: 4 3; pointer-events: none; animation: bosta-uc 1.6s ease-in-out infinite; }
+@keyframes bosta-uc { 50% { stroke-opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .kablo--kisa .kablo-dis, .bosta-uc { animation: none; } }
 .kablo-taslak { fill: none; stroke: var(--sari); stroke-width: 4; stroke-dasharray: 7 6; stroke-linecap: round; }
 .uc-halka { fill: none; stroke: var(--sari); stroke-width: 2.5; } .uc-halka.dolu { stroke: #ff6b6b; }
 .dht-govde { fill: #2d7fd6; stroke: #1c5ea6; stroke-width: 1.5; }

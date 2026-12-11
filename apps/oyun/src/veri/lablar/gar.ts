@@ -6,7 +6,7 @@ export const GAR: LabTanimi = {
   id: "gar",
   baslik: "Hemzemin geçit",
   dosya: "hemzemin_gecit.ino",
-  gorev: "Geçidin bariyeri bozuk. Rayın üstündeki algılayıcı (buton) tren gelince basılır. Tren gelince bariyer insin ve iki kırmızı lamba sırayla yanıp sönsün; tren geçince bariyer kalksın, lambalar sönsün.",
+  gorev: "Geçidin bariyeri bozuk. Rayın üstündeki algılayıcı (buton) tren gelince basılır. Tren gelince bariyer insin ve iki kırmızı lamba sırayla yanıp sönsün; tren geçince bariyer kalksın, lambalar sönsün. Treni getirmek için, program çalışırken breadboard'daki butona fareyle basılı tut; bırakınca tren geçmiş olur.",
   tur: "devre",
   tepsi: [{ tur: "servo", adet: 1 }, { tur: "buton", adet: 1 }, { tur: "led-kirmizi", adet: 2 }, { tur: "r220", adet: 2 }],
   not: ["Servo kolu 0–180° döner:", "0° yatay (bariyer kapalı), 90° dik (açık).", "Servo.h: bariyer.attach(9); bariyer.write(0);", "millis(): kart açıldığından beri geçen ms.", "delay beklerken kart butonu okuyamaz;", "millis ile beklemeden zamanı ölç."],
@@ -31,7 +31,7 @@ export const GAR: LabTanimi = {
     { ad: "Servoyu bağla: turuncu sinyal bir pine, kırmızı 5V'a, kahverengi GND'ye", ipucu: "Servonun üç kablosu var. Turuncu (sinyal) 9. pine, kırmızı 5V'a, kahverengi GND'ye gider. Servo kitaplığı her dijital pinden sürer.", olcutler: [{ t: "bagli", a: { parca: "servo", bacak: 0 }, b: { pin: "dijital" } }, { t: "bagli", a: { parca: "servo", bacak: 1 }, b: { pin: "5V" } }, { t: "bagli", a: { parca: "servo", bacak: 2 }, b: { pin: "GND" } }] },
     { ad: "Algılayıcıyı (butonu) ve iki lambayı (LED, 220 Ω) bağla", ipucu: "Buton: bir bacak 2. pine, öbürü GND'ye (INPUT_PULLUP). Her LED kendi pinine: pin → uzun bacak, kısa bacak → 220 Ω → GND.", olcutler: [{ t: "parca", tur: "buton" }, { t: "seri", parca: "r220" }] },
     { ad: "Tren yokken bariyer açık dursun (90°)", ipucu: "Hazır program tren gelince bariyeri indiriyor ama tren geçince kaldırmıyor. \"eğer\" bloğuna \"değilse\" ekle: buton basılı değilken servoyu 90 dereceye getir.", olcutler: [{ t: "servo-butonla", buton: "birakik", aci: [80, 100], sure: 800 }] },
-    { ad: "Tren gelince bariyer insin, lambalar sırayla yanıp sönsün", ipucu: "Butona basılıyken: servo 0°, bir lamba yanarken öbürü sönsün ve yarım saniyede bir yer değiştirsinler. millis() ile son değişimin zamanını tut: millis() − son ≥ 500 olunca lambaları değiştir.", olcutler: [{ t: "servo-butonla", buton: "basili", aci: [0, 10], sure: 800 }, { t: "sirali-kirpma", buton: "basili", sure: 1200 }] }
+    { ad: "Tren gelince bariyer insin, lambalar sırayla yanıp sönsün", ipucu: "Treni getirmek için butonu basılı tut. Butona basılıyken: servo 0°, bir lamba yanarken öbürü sönsün ve yarım saniyede bir yer değiştirsinler. millis() ile son değişimin zamanını tut: millis() − son ≥ 500 olunca lambaları değiştir.", olcutler: [{ t: "servo-butonla", buton: "basili", aci: [0, 10], sure: 800 }, { t: "sirali-kirpma", buton: "basili", sure: 1200 }] }
   ],
   basari: [{ t: "servo-butonla", buton: "birakik", aci: [80, 100], sure: 800 }, { t: "servo-butonla", buton: "basili", aci: [0, 10], sure: 800 }, { t: "sirali-kirpma", buton: "basili", sure: 1200 }],
   sonuc: { baslik: "Geçit çalışıyor!", metin: "Tren gelince bariyer iniyor, lambalar sırayla yanıp sönüyor. millis ile kart beklemeden zamanı ölçtüğü için butonu hep okuyabiliyor: bariyer hiç gecikmiyor.", dugme: "Düzeneği geçide tak" },

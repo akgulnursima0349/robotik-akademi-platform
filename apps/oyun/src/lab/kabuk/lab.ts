@@ -154,6 +154,7 @@ export function labKabugu(kap: HTMLElement, t: LabTanimi, onceki: LabKaydi | und
       yaz(mbot ? "mBot'a yükleniyor…" : "Karta yükleniyor…");
       masa?.yukleniyor(true); await bekle(600); masa?.yukleniyor(false);
       yaz("Yükleme tamamlandı.", "yesil");
+      for (const m of masa?.bostaUcMesajlari() ?? []) yaz(m, "sari");
       adimGozlem.sifirla(); if (!basarili) basariGozlem.sifirla();
       if (sumo) await sumoBaslat(); else if (mbot) pistBaslat(); else devreBaslat(derleme.program);
     } finally { yukleniyor = false; yukleD.disabled = false; }
