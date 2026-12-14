@@ -6,22 +6,24 @@ const yakinda = (s: keyof typeof SEVIYE_ATOLYELERI) => SEVIYE_ATOLYELERI[s].filt
 const depo = (ilk?: string) => { const m = new Map<string, string>(ilk === undefined ? [] : [["sra-seviye", ilk]]); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 
 describe("seviye → atölye eşlemesi", () => {
-  it("okul öncesi: Kodla Oyna açık; Bilgisayarla Tanışma ve Robotik yakında", () => {
-    expect(acik("okul-oncesi")).toEqual(["blok:ilkokul"]);
-    expect(yakinda("okul-oncesi")).toEqual(["bilgisayar", "robotik"]);
+  it("okul öncesi: Kodla Oyna, Bilgisayarla Tanışma ve İlk Robotum açık", () => {
+    expect(acik("okul-oncesi")).toEqual(["blok:ilkokul", "bilgisayar:lab", "robotik:lab"]);
+    expect(yakinda("okul-oncesi")).toEqual([]);
+    expect(SEVIYE_ATOLYELERI["okul-oncesi"].find((a) => a.kimlik === "robotik")?.hedef?.yol).toBe("#atolye/ilk-robot");
   });
-  it("ilkokul: Kodla Oyna, Python (Junior), Robotik (Lab) açık; Bilgisayarla Tanışma yakında", () => {
-    expect(acik("ilkokul")).toEqual(["blok:ilkokul", "python:junior", "robotik:lab"]);
-    expect(yakinda("ilkokul")).toEqual(["bilgisayar"]);
+  it("ilkokul: Kodla Oyna, Python (Junior), Robotik (Lab) ve Bilgisayarla Tanışma açık", () => {
+    expect(acik("ilkokul")).toEqual(["blok:ilkokul", "python:junior", "robotik:lab", "bilgisayar:lab"]);
+    expect(yakinda("ilkokul")).toEqual([]);
+    expect(SEVIYE_ATOLYELERI.ilkokul.find((a) => a.kimlik === "bilgisayar")?.hedef?.yol).toBe("#atolye/bilgisayar");
   });
   it("ortaokul: Python (Python Atölyesi), Robotik, Arduino ve C++ açık", () => {
     expect(acik("ortaokul")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab", "cpp:lab"]);
     expect(yakinda("ortaokul")).toEqual([]);
     expect(SEVIYE_ATOLYELERI.ortaokul.find((a) => a.kimlik === "cpp")?.hedef?.yol).toBe("#atolye/cpp");
   });
-  it("lise: Python, Robotik ve Arduino açık; C++ yakında", () => {
-    expect(acik("lise")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab"]);
-    expect(yakinda("lise")).toEqual(["cpp"]);
+  it("lise: Python, Robotik, Arduino ve C++ açık", () => {
+    expect(acik("lise")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab", "cpp:lab"]);
+    expect(yakinda("lise")).toEqual([]);
   });
   it("her seviyede açık atölyeler kilitlilerden önce", () => {
     for (const l of Object.values(SEVIYE_ATOLYELERI)) {

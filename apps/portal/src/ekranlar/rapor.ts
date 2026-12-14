@@ -9,6 +9,7 @@ import { kursSeviyesi } from "../atolyeler";
 import { derslerKarti, RAPOR_DERSLER_STILI, raporDersleri } from "./rapor-dersler";
 import { arduinoKarti, arduinoKartiGerekli, RAPOR_ARDUINO_STILI } from "./rapor-arduino";
 import { cppKarti, cppKartiGerekli } from "./rapor-cpp";
+import { etkinlikKarti, etkinlikKartiGerekli } from "./rapor-etkinlik";
 
 const RENK_ON = "#4a78d6", RENK_SON = "#d7262e";
 const yuzde = (x: number | null) => (x === null ? "—" : Math.round(x * 100) + "%");
@@ -166,6 +167,7 @@ export async function rapor(root: HTMLElement, sinifId: string) {
   if (!document.getElementById("ra-stil")) { const st = document.createElement("style"); st.id = "ra-stil"; st.textContent = RAPOR_ARDUINO_STILI; document.head.append(st); }
   const arduinoKart = arduinoKartiGerekli(satirlar, seviye) ? arduinoKarti(satirlar) : null;
   const cppKart = cppKartiGerekli(satirlar, seviye) ? cppKarti(satirlar) : null;
-  govde.replaceChildren(ozet, el("div", "r-iki", {}, etkiKart, destekKart), ...(derslerKart ? [derslerKart] : []), ...(arduinoKart ? [arduinoKart] : []), ...(cppKart ? [cppKart] : []), kazanimKart, isiKart, zorKart);
+  const etkinlikKart = etkinlikKartiGerekli(satirlar, seviye) ? etkinlikKarti(satirlar) : null;
+  govde.replaceChildren(ozet, el("div", "r-iki", {}, etkiKart, destekKart), ...(derslerKart ? [derslerKart] : []), ...(arduinoKart ? [arduinoKart] : []), ...(cppKart ? [cppKart] : []), ...(etkinlikKart ? [etkinlikKart] : []), kazanimKart, isiKart, zorKart);
   document.body.dataset.hazir = "1";
 }

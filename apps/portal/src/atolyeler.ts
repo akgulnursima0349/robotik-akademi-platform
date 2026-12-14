@@ -21,6 +21,10 @@ const LAB: Hedef = { kurs: "lab", yol: "#atolye/robotik" };
 const ARDUINO: Hedef = { kurs: "lab", yol: "#atolye/arduino" };
 /** C++ atölyesi (ortaokul): dersler oyunun C++ sayfasında, tarayıcıda çalışan derleyiciyle açılır */
 const CPP: Hedef = { kurs: "lab", yol: "#atolye/cpp" };
+/** Bilgisayarla Tanışma: fare, klavye, dosyalar ve internette güvenlik oyunları (oyunun etkinlik sayfasında) */
+const BILGISAYAR: Hedef = { kurs: "lab", yol: "#atolye/bilgisayar" };
+/** İlk Robotum (okul öncesi): robotun parçaları, yönleri ve sensörleri */
+const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 
 const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef): Atolye => ({ kimlik, ad, aciklama, hedef });
 
@@ -28,14 +32,14 @@ const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef): A
 export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
   "okul-oncesi": [
     a("blok", "Kodla Oyna", "Bloklarla robotu yürüt; her yönerge sesli okunur.", BLOK),
-    a("bilgisayar", "Bilgisayarla Tanışma", "Fareyi tut, tıkla, sürükle.", null),
-    a("robotik", "Robotik", "İlk robotunu tanı.", null)
+    a("bilgisayar", "Bilgisayarla Tanışma", "Fareyi tut, tıkla, sürükle.", BILGISAYAR),
+    a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT)
   ],
   ilkokul: [
     a("blok", "Kodla Oyna", "Sürükle-bırak bloklarla bulmaca çöz.", BLOK),
     a("python", "Python", "Adım adım Python ve yapay zekâ (4–6. sınıf).", JUNIOR),
     a("robotik", "Robotik", "Akademinin robotları 3D: SiroLine, Kenshin, RizBot.", LAB),
-    a("bilgisayar", "Bilgisayarla Tanışma", "Klavye, dosya, internet güvenliği.", null)
+    a("bilgisayar", "Bilgisayarla Tanışma", "Klavye, dosya, internet güvenliği.", BILGISAYAR)
   ],
   ortaokul: [
     a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON),
@@ -47,7 +51,7 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
     a("python", "Python", "Gerçek Python ve makine öğrenmesi.", PYTHON),
     a("robotik", "Robotik", "Gerçek fizikle robot tasarla ve yarıştır.", LAB),
     a("arduino", "Arduino", "Sensörler, LCD, kumanda ve mBot.", ARDUINO),
-    a("cpp", "C++", "Nesneler, algoritmalar, gömülü sistemler.", null)
+    a("cpp", "C++", "Algoritmalar, bit işlemleri ve gömülü sistem mantığı.", CPP)
   ]
 };
 

@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./arduino": "./src/arduino.ts",
-    "./cpp": "./src/cpp.ts"
+    "./cpp": "./src/cpp.ts",
+    "./etkinlik": "./src/etkinlik.ts"
   },
   "dependencies": {
     "@sra/robot-motoru": "*"

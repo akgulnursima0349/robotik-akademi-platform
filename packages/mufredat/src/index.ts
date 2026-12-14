@@ -4,6 +4,7 @@ export { KODLA_OYNA, BLOK_KAYIT_ANAHTARI, blokKaydiOku } from "./kodla-oyna";
 export { PYTHON } from "./python";
 export { ARDUINO, ARDUINO_KAYIT_ANAHTARI, ARDUINO_MODULLERI, ARDUINO_DERSLERI, arduinoDersi, arduinoSonraki, arduinoKaydiOku, arduinoBirlestir, arduinoOgrenciOzeti, type ArduinoDersi, type ArduinoKaydi, type ArduinoModulu, type ArduinoOgrenciSatiri } from "./arduino";
 export { CPP, CPP_KAYIT_ANAHTARI, CPP_MODULLERI, CPP_DERSLERI, cppDersi, cppSonraki, cppKaydiOku, cppBirlestir, cppOgrenciOzeti, type CppDersi, type CppKaydi, type CppModulu, type CppOgrenciSatiri, type CppTesti } from "./cpp";
+export { BILGISAYAR, ILK_ROBOT, BILGISAYAR_ATOLYESI, ILK_ROBOT_ATOLYESI, ETKINLIK_ATOLYELERI, ETKINLIK_DERSLERI, ETKINLIK_KAYIT_ANAHTARI, etkinlikDersi, etkinlikYeri, etkinlikSonraki, etkinlikYildizi, etkinlikKaydiOku, etkinlikKaydiDuzelt, etkinlikBirlestir, etkinlikOgrenciOzeti, type EtkinlikDersi, type EtkinlikModulu, type EtkinlikAtolyesi, type EtkinlikVerisi, type EtkinlikTuru, type EtkinlikKaydi, type EtkinlikOgrenciSatiri } from "./etkinlik";
 export * from "./ders";
 export { CIZGI_DERSLERI, SUMO_DERSLERI, LABIRENT_DERSLERI, MBOT_DERSLERI, KONTROL_DERSLERI, DERSLER, dersBul, dersOgesi } from "./dersler";
 export { DersDeposu } from "./ders-deposu";

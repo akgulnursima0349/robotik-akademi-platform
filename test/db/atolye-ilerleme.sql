@@ -31,6 +31,8 @@ select public.platform_ilerleme_kaydet('cpp', '{"gorevler": {"merhaba": {"yildiz
 select pg_temp.esit(public.platform_ilerleme_getir('cpp') -> 'veri' -> 'gorevler' -> 'degiskenler' ->> 'yildiz', '2', 'C++ ilerlemesi kaydedilir ve geri gelir');
 select pg_temp.esit(public.platform_ilerleme_getir('cpp') -> 'veri' -> 'programlar' ->> 'merhaba', 'int main() { return 0; }', 'C++ programı öğrencinin kendisine geri gelir');
 select pg_temp.esit(public.platform_ilerleme_getir('arduino') -> 'veri' -> 'gorevler' -> 'fener' ->> 'yildiz', '3', 'C++ kaydı Arduino kaydını değiştirmez');
+select public.platform_ilerleme_kaydet('etkinlik', '{"gorevler": {"balonlar": {"yildiz": 3}, "robot-parcalari": {"yildiz": 2}}}');
+select pg_temp.esit(public.platform_ilerleme_getir('etkinlik') -> 'veri' -> 'gorevler' -> 'robot-parcalari' ->> 'yildiz', '2', 'etkinlik ilerlemesi kaydedilir ve geri gelir');
 select pg_temp.hata_bekle(format('select public.platform_sinif_raporu(%L)', :'sinif_j'), 'yetki_yok', 'öğrenci sınıf raporunu göremez');
 
 -- öğretmen raporda yıldızları görür, programları görmez
@@ -39,6 +41,7 @@ select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'arduino' -
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'arduino' ? 'programlar', false, 'öğrencinin programları rapora girmez');
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'cpp' -> 'gorevler' -> 'merhaba' ->> 'yildiz', '3', 'raporda C++ yıldızları var');
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'cpp' ? 'programlar', false, 'C++ programları rapora girmez');
+select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'etkinlik' -> 'gorevler' -> 'balonlar' ->> 'yildiz', '3', 'raporda etkinlik yıldızları var');
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 -> 'lab' -> 'gorevler' -> 'kose' ->> 'deneme', '4', 'raporun eski alanları korunur');
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 ? 'onaylar', true, 'onaylar alanı korunur');
 select pg_temp.esit(public.platform_sinif_raporu(:'sinif_j') -> 0 ? 'pin', false, 'PIN rapora girmez');
@@ -47,4 +50,4 @@ select pg_temp.hata_bekle(format('select public.platform_sinif_raporu(%L)', :'si
 reset role; set role anon;
 select pg_temp.hata_bekle($$select public.platform_ilerleme_kaydet('arduino', '{}')$$, 'permission denied', 'anon yazamaz');
 reset role;
-\echo 'Arduino ve C++ atölyesi veritabanı doğrulamaları geçti'
+\echo 'Arduino, C++ ve etkinlik atölyesi veritabanı doğrulamaları geçti'

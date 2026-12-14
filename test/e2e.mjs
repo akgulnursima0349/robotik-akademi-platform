@@ -45,7 +45,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const shot = (n) => p.screenshot({ path: `${EKRAN}/${ad}_${n}.png`, fullPage: true });
   await p.goto(ADRES); await hazir(p);
   ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "ilkokul", "ilk açılışta seviye ilkokul");
-  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab", "ilkokul: Blok, Junior ve Lab açık");
+  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab,lab", "ilkokul: Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
   ok(await p.isVisible("#p-giris"), "üst barda Giriş yap");
   ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-kapi-egitim"), "girişte Oyun ve Eğitim kapıları");
   await p.click("#p-kapi-egitim");
@@ -149,7 +149,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const y2 = await sayfaAc(g, y, {});
   await y2.p.goto(ADRES); await hazir(y2.p);
   ok(!(await y2.p.isVisible("#p-giris")), "hesapsız modda Giriş yap düğmesi yok");
-  ok((await y2.p.$$("a.s2-atolye[data-kurs]")).length === 3, "hesapsız modda üç atölye açık");
+  ok((await y2.p.$$("a.s2-atolye[data-kurs]")).length === 4, "hesapsız modda dört atölye açık");
   await y2.p.goto(ADRES + "#giris"); await hazir(y2.p);
   ok(/hesapsız/.test(await y2.p.textContent(".p-giris__kutu")), "hesapsız modda giriş ekranı açıklama gösteriyor");
   ok(y2.hatalar.length === 0, "hesapsız modda konsol hatası yok");
@@ -161,12 +161,12 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["ilkokul", 2], ilkokul: ["ilkokul,junior,lab", 1], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab", 1] };
+  const beklenen = { "okul-oncesi": ["ilkokul,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
     const kl = await p.$$eval(".s2-atolye--kilitli", (a) => a.map((x) => [x.hasAttribute("href"), x.getAttribute("aria-disabled"), /Yakında/.test(x.textContent)]));
-    ok(k === acik && kl.length === kilitli && kl.every(([h, d, y]) => !h && d === "true" && y), `${sev}: açık ${acik}, ${kilitli} kilitli (bağlantısız, "Yakında")`);
+    ok(k === acik && kl.length === kilitli && kl.every(([h, d, y]) => !h && d === "true" && y), `${sev}: açık ${acik}, ${kilitli} kilitli ("Yakında" kalmadı)`);
     ok((await p.getAttribute(".as.sra2", "data-seviye")) === sev, `${sev}: sayfa seviyesi uygulandı`);
     ok(await tasmaYok(p), `${sev}: taşma yok`);
     await p.locator("#atolyeler").screenshot({ path: resolve(EKRAN, `ana-${sev}-${ad}.png`) });
@@ -189,7 +189,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.keyboard.press("Home");
     ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "okul-oncesi", "klavyeyle seviye seçiliyor");
     await p.keyboard.press("Tab");
-    ok(await p.evaluate(() => document.activeElement?.dataset.kurs) === "ilkokul", "Tab sonraki odağı ilk açık atölye kartına taşıyor (kilitli kart atlanıyor)");
+    ok(await p.evaluate(() => document.activeElement?.dataset.kurs) === "ilkokul", "Tab sonraki odağı ilk atölye kartına taşıyor");
     await p.keyboard.press("Enter"); await p.waitForSelector("#at-ozet");
     ok(await p.evaluate(() => location.hash) === "#atolye/kodla-oyna", "Enter ile kart Kodla Oyna atölyesini açıyor");
   }
@@ -1522,6 +1522,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(/onay bekliyor/.test(await p.textContent(".rd-ozet")), "kartın özetinde onay bekleyen sayısı");
   ok(await p.isVisible("#r-arduino") && (await p.$$("#r-arduino tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-arduino .ra-ozet")), "Arduino Atölyesi kartı: 12 öğrenci, başlayanların özeti");
   ok(await p.isVisible("#r-cpp") && (await p.$$("#r-cpp tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-cpp .ra-ozet")), "C++ Atölyesi kartı: 12 öğrenci, başlayanların özeti");
+  ok(await p.isVisible("#r-etkinlik") && (await p.$$("#r-etkinlik tbody tr")).length === 12 && /başladı/.test(await p.textContent("#r-etkinlik .ra-ozet")), "Bilgisayarla Tanışma ve İlk Robotum kartı: 12 öğrenci, başlayanların özeti");
   await dHucre("Defne").locator("summary").click();
   ok(await dHucre("Defne").locator(".rd-ayrinti").isVisible() && /yıldız/.test(await dHucre("Defne").locator(".rd-ayrinti").textContent()), "hücreye dokununca ayrıntı açılıyor (Lab yıldızı)");
   await dHucre("Defne").locator("summary").click();
@@ -1668,7 +1669,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok((await p.textContent("#at-ozet")).includes("1 / 17") || (await p.textContent("#at-ozet")).includes("1/17"), "atölye sayfasında 1 ders bitti görünüyor");
   /* C++ Atölyesi (ortaokul): dersler tarayıcıda çalışan derleyiciyle */
   await p.goto(ADRES + "#atolye/cpp"); await p.waitForSelector("#at-ozet");
-  ok(/0 ?\/ ?10/.test(await p.textContent("#at-ozet")), "C++ atölye sayfası 10 dersi sayıyor");
+  ok(/0 ?\/ ?16/.test(await p.textContent("#at-ozet")), "C++ atölye sayfası 16 dersi sayıyor (lise modülleriyle)");
   ok(await tasmaYok(p), "C++ atölye sayfasında taşma yok");
   await p.screenshot({ path: resolve(EKRAN, `cpp-atolye-${ad}.png`), fullPage: true });
   await p.click("#at-devam"); await p.waitForSelector("#cpp-kod", { timeout: 30000 });
@@ -1702,8 +1703,125 @@ for (const [ad, g, y] of BOYUTLAR) {
     ok(true, "giriş yapmış öğrencinin C++ ilerlemesi sunucuya yazıldı");
   }
   await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
-  ok(/1 ?\/ ?10/.test(await p.textContent("#at-ozet")), "C++ atölye sayfasında 1 ders bitti görünüyor");
+  ok(/1 ?\/ ?16/.test(await p.textContent("#at-ozet")), "C++ atölye sayfasında 1 ders bitti görünüyor");
   ok(hatalar.length === 0, "konsol hatası yok");
+  await ctx.close();
+}
+
+/* ---------------- Bilgisayarla Tanışma ve İlk Robotum: okul öncesi ve ilkokul oyunları ---------------- */
+for (const [ad, g, y] of BOYUTLAR) {
+  console.log(`\nBilgisayarla Tanışma ve İlk Robotum · ${ad}`);
+  const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
+  const girisli = ad === "masaustu";
+  if (girisli) {
+    await p.goto(ADRES + "#giris"); await hazir(p);
+    await p.click("#g-ogrenci"); await p.fill("#g-kod", "JNR123"); await p.fill("#g-ad", "Ece"); await p.fill("#g-pin", "1234"); await p.click("button[type=submit]");
+    await p.waitForURL(/\/junior\/$/);
+    await p.goto(ADRES + "#atolye/bilgisayar");
+  } else {
+    await p.goto(ADRES); await hazir(p);
+    await p.click('#as-seviye [data-deger="okul-oncesi"]');
+    const kartlar = await p.$$eval("a.s2-atolye", (a) => a.map((x) => x.getAttribute("href")));
+    ok(kartlar.includes("#atolye/bilgisayar") && kartlar.includes("#atolye/ilk-robot"), "okul öncesi: Bilgisayarla Tanışma ve İlk Robotum kartları açık");
+    await p.click('a.s2-atolye[href="#atolye/bilgisayar"]');
+  }
+  await p.waitForSelector("#at-ozet");
+  ok(/0 ?\/ ?12/.test(await p.textContent("#at-ozet")), "Bilgisayarla Tanışma sayfası 12 oyunu sayıyor");
+  ok(await tasmaYok(p), "Bilgisayarla Tanışma sayfasında taşma yok");
+  await p.click("#at-devam"); await p.waitForSelector(".etk-nesne", { timeout: 30000 });
+  ok(/oyun\/etkinlik\.html#balonlar$/.test(p.url()), "Başla ilk oyunu (Balonları patlat) açıyor");
+  ok(await tasmaYok(p), "oyun sayfasında taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `etkinlik-balon-${ad}.png`), fullPage: true });
+  for (const b of await p.$$(".etk-nesne")) await b.click({ force: true });
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok((await p.evaluate(() => window.__etkinlik.kayitOku().gorevler.balonlar?.yildiz)) === 3, "balonlar patlayınca 3 yıldız saklanıyor");
+  ok((await p.getAttribute("#etk-ilerleme", "aria-valuenow")) === "8", "ilerleme çubuğu bitenleri gösteriyor");
+  await p.click("#etk-sonraki"); await p.waitForSelector(".etk-kutu-nesne");
+  ok(/#hediyeler$/.test(p.url()), "Sonraki oyun (Hediye kutuları) açılıyor");
+  const kutular = await p.$$(".etk-kutu-nesne");
+  await kutular[0].click();
+  await p.waitForSelector("#etk-durum.etk-durum--hata", { timeout: 5000 });
+  ok(/iki kez/i.test(await p.textContent("#etk-durum")), "tek tıklama çift tıklamayı hatırlatıyor");
+  for (const k of kutular) await k.dblclick();
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok((await p.evaluate(() => window.__etkinlik.kayitOku().gorevler.hediyeler?.yildiz)) === 3, "çift tıklamayla kutular açılıyor, bir yanlış hâlâ 3 yıldız");
+  await p.click("#etk-sonraki"); await p.waitForSelector(".etk-kartlar .etk-kart");
+  const kart = (ad) => p.locator(".etk-kartlar .etk-kart", { hasText: ad });
+  const kutu = (k) => p.locator(`.etk-kutu[data-kutu="${k}"]`);
+  if (ad === "masaustu") {
+    const k1 = await kart("Elma").boundingBox(), k2 = await kutu("kirmizi").boundingBox();
+    await p.mouse.move(k1.x + k1.width / 2, k1.y + k1.height / 2); await p.mouse.down();
+    await p.mouse.move(k2.x + k2.width / 2, k2.y + k2.height / 2, { steps: 8 }); await p.mouse.up();
+  } else { await kart("Elma").click(); await kutu("kirmizi").click(); }
+  await p.waitForFunction(() => document.querySelectorAll(".etk-kartlar .etk-kart").length === 5, null, { timeout: 5000 });
+  ok(true, ad === "masaustu" ? "meyve sürükleyip doğru sepete bırakılıyor" : "meyve seçip sepete dokununca yerleşiyor");
+  await kart("Muz").click(); await kutu("kirmizi").click();
+  await p.waitForSelector("#etk-durum.etk-durum--hata");
+  ok((await p.$$(".etk-kartlar .etk-kart")).length === 5, "yanlış sepete bırakılan meyve yerinde kalıyor");
+  await kutu("sari").click(); // Muz hâlâ seçili: doğru sepete koy
+  for (const [m, k] of [["Çilek", "kirmizi"], ["Limon", "sari"], ["Kiraz", "kirmizi"], ["Mısır", "sari"]]) { await kart(m).click(); await kutu(k).click(); }
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok(true, "seçip tıklayarak da sepete koyuluyor; oyun bitiyor");
+  await p.click("#etk-sonraki"); await p.waitForSelector(".etk-yol");
+  await p.focus(".etk-yol");
+  for (const t of ["ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowRight", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp", "ArrowRight", "ArrowRight", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown"]) await p.keyboard.press(t);
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok(true, "fare yolu klavyeyle de tamamlanıyor");
+  await p.goto(ADRES + "oyun/etkinlik.html#kelimeler"); await p.waitForSelector(".etk-kilit");
+  ok(!(await p.$("#etk-yazi")), "önceki oyun bitmeden sonraki oyun kilitli");
+  if (girisli) {
+    await p.goto(ADRES + "oyun/etkinlik.html#harfler"); await p.waitForSelector("#etk-hedef-harf");
+    for (const h of ["f", "j", "d", "k", "s", "l", "a", "ş", "g", "h", "e", "i"]) {
+      if (h === "ş") await p.click('[data-tus="ş"]'); else await p.keyboard.press(h);
+    }
+    await p.waitForSelector(".etk-basari", { timeout: 10000 });
+    ok(true, "harf avı klavyeyle ve ekran klavyesiyle tamamlanıyor");
+    await p.click("#etk-sonraki"); await p.waitForSelector("#etk-yazi");
+    for (const k of ["robot", "ağaç", "çiçek", "Sivas", "şeker", "Güneş"]) { await p.fill("#etk-yazi", k); await p.waitForTimeout(150); }
+    await p.waitForSelector(".etk-basari", { timeout: 10000 });
+    ok(true, "kelimeler Türkçe harflerle yazılıyor");
+    await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("sra-sahte-sunucu")).ilerleme?.["o1|etkinlik"]?.gorevler?.balonlar?.yildiz === 3; } catch { return false; } }, null, { timeout: 8000 });
+    ok(true, "giriş yapmış öğrencinin oyun ilerlemesi sunucuya yazıldı");
+    await p.evaluate(() => localStorage.removeItem("sra-etkinlik-v1"));
+    await p.goto(ADRES + "#atolye/bilgisayar"); await p.waitForSelector("#at-ozet");
+    await p.waitForFunction(() => /6 ?\/ ?12/.test(document.querySelector("#at-ozet")?.textContent ?? ""), null, { timeout: 8000 });
+    ok(true, "başka cihazda oyun ilerlemesi sunucudan geri geldi (6 / 12)");
+  } else {
+    await p.goto(ADRES + "oyun/etkinlik.html#fare-yolu"); await p.waitForSelector(".etk-basari, .etk-yol");
+    await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+    ok(/4 ?\/ ?12/.test(await p.textContent("#at-ozet")), "Bilgisayarla Tanışma sayfasında 4 oyun bitti görünüyor");
+  }
+  /* İlk Robotum: parçaları bul, robotu havuca götür */
+  await p.goto(ADRES + "#atolye/ilk-robot"); await p.waitForSelector("#at-ozet");
+  ok(/0 ?\/ ?4/.test(await p.textContent("#at-ozet")), "İlk Robotum sayfası 4 oyunu sayıyor");
+  await p.click("#at-devam"); await p.waitForSelector(".etk-robot [data-parca]", { timeout: 30000 });
+  ok(/oyun\/etkinlik\.html#robot-parcalari$/.test(p.url()), "Başla ilk robot oyununu (Robotun parçaları) açıyor");
+  await p.screenshot({ path: resolve(EKRAN, `etkinlik-robot-${ad}.png`), fullPage: true });
+  await p.click('.etk-robot [data-parca="pil"]');
+  await p.waitForSelector("#etk-durum.etk-durum--hata");
+  ok(/pili/.test(await p.textContent("#etk-durum")), "yanlış parça seçilince adı söyleniyor");
+  for (const parca of ["goz", "tekerlek", "beyin", "pil", "kol"]) {
+    await p.focus(`.etk-robot [data-parca="${parca}"]`); await p.keyboard.press("Enter"); await p.waitForTimeout(150);
+  }
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok(true, "robotun parçaları resimde bulunuyor");
+  await p.click("#etk-sonraki"); await p.waitForSelector(".etk-ok");
+  await p.evaluate(() => { window.__etkinlik.yonAyari.adimSuresi = 30; });
+  const program = async (oklar, sonraki) => {
+    for (const o of oklar) await p.click(`.etk-ok[data-yon="${o}"]`);
+    await p.click("#etk-baslat");
+    if (sonraki) await p.waitForFunction((b) => document.querySelector(".etk")?.textContent?.includes(b), sonraki, { timeout: 10000 });
+  };
+  await program(["sag", "sag", "sag"], "Bölüm 2/3");
+  await program(["sag", "sag", "yukari", "yukari"], "Bölüm 3/3");
+  await program(["yukari", "yukari", "sag", "sag", "sag", "yukari"], null);
+  await p.waitForSelector(".etk-basari", { timeout: 10000 });
+  ok((await p.evaluate(() => window.__etkinlik.kayitOku().gorevler["robot-yonleri"]?.yildiz)) === 3, "robot üç bölümde de havuca ulaşıyor");
+  ok(await tasmaYok(p), "robot oyununda taşma yok");
+  await p.screenshot({ path: resolve(EKRAN, `etkinlik-yon-${ad}.png`), fullPage: true });
+  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  ok(/2 ?\/ ?4/.test(await p.textContent("#at-ozet")), "İlk Robotum sayfasında 2 oyun bitti görünüyor");
+  ok(hatalar.length === 0, "konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 3).join(" | ") : ""));
   await ctx.close();
 }
 

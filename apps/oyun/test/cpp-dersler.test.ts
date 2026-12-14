@@ -22,7 +22,13 @@ const COZUMLER: Record<string, string> = {
   olcumler: `${B}int main() {\n  int olcum;\n  int toplam = 0;\n  int adet = 0;\n  cin >> olcum;\n  while (olcum != 0) {\n    toplam = toplam + olcum;\n    adet++;\n    cin >> olcum;\n  }\n  cout << "Toplam: " << toplam << endl;\n  cout << "Adet: " << adet << endl;\n  return 0;\n}\n`,
   fonksiyon: `${B}int enBuyuk(int a, int b, int c) {\n  int enIyi = a;\n  if (b > enIyi) enIyi = b;\n  if (c > enIyi) enIyi = c;\n  return enIyi;\n}\n\nint main() {\n  int a, b, c;\n  cin >> a >> b >> c;\n  cout << "Kazanan puan: " << enBuyuk(a, b, c) << endl;\n  return 0;\n}\n`,
   dizi: `${B}int main() {\n  int olcum[5];\n  for (int i = 0; i < 5; i++) cin >> olcum[i];\n  int enIyi = olcum[0];\n  int yer = 0;\n  for (int i = 1; i < 5; i++) {\n    if (olcum[i] > enIyi) {\n      enIyi = olcum[i];\n      yer = i;\n    }\n  }\n  cout << "En büyük: " << enIyi << endl;\n  cout << "Sıra: " << yer + 1 << endl;\n  return 0;\n}\n`,
-  kalibrasyon: `${CI}int main() {\n  int n;\n  cin >> n;\n  int okuma[20];\n  int toplam = 0;\n  for (int i = 0; i < n; i++) {\n    cin >> okuma[i];\n    toplam = toplam + okuma[i];\n  }\n  double esik = toplam / (double) n;\n  cout << "Eşik: " << fixed << setprecision(1) << esik << endl;\n  for (int i = 0; i < n; i++) {\n    if (okuma[i] < esik) cout << "S ";\n    else cout << "B ";\n  }\n  cout << endl;\n  return 0;\n}\n`
+  kalibrasyon: `${CI}int main() {\n  int n;\n  cin >> n;\n  int okuma[20];\n  int toplam = 0;\n  for (int i = 0; i < n; i++) {\n    cin >> okuma[i];\n    toplam = toplam + okuma[i];\n  }\n  double esik = toplam / (double) n;\n  cout << "Eşik: " << fixed << setprecision(1) << esik << endl;\n  for (int i = 0; i < n; i++) {\n    if (okuma[i] < esik) cout << "S ";\n    else cout << "B ";\n  }\n  cout << endl;\n  return 0;\n}\n`,
+  "siralama": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  int a[20];\n  for (int i = 0; i < n; i++) cin >> a[i];\n  int takas = 0;\n  for (int tur = 0; tur < n - 1; tur++) {\n    for (int i = 0; i < n - 1 - tur; i++) {\n      if (a[i] > a[i + 1]) {\n        int gecici = a[i];\n        a[i] = a[i + 1];\n        a[i + 1] = gecici;\n        takas++;\n      }\n    }\n  }\n  cout << \"Sıralı:\";\n  for (int i = 0; i < n; i++) cout << \" \" << a[i];\n  cout << endl;\n  cout << \"Takas: \" << takas << endl;\n  return 0;\n}\n",
+  "ikili-arama": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  int a[50];\n  for (int i = 0; i < n; i++) cin >> a[i];\n  int aranan;\n  cin >> aranan;\n  int sol = 0, sag = n - 1, bakilan = 0, yer = -1;\n  while (sol <= sag) {\n    int orta = (sol + sag) / 2;\n    bakilan++;\n    if (a[orta] == aranan) { yer = orta; break; }\n    else if (a[orta] < aranan) sol = orta + 1;\n    else sag = orta - 1;\n  }\n  if (yer >= 0) cout << \"Bulundu: \" << yer + 1 << \". sırada\" << endl;\n  else cout << \"Bulunamadı\" << endl;\n  cout << \"Bakılan: \" << bakilan << endl;\n  return 0;\n}\n",
+  "ozyineleme": "#include <iostream>\nusing namespace std;\n\nint yollar(int n) {\n  if (n == 1) return 1;\n  if (n == 2) return 2;\n  return yollar(n - 1) + yollar(n - 2);\n}\n\nint main() {\n  int n;\n  cin >> n;\n  cout << n << \" basamak için \" << yollar(n) << \" yol var\" << endl;\n  return 0;\n}\n",
+  "bitler": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int x;\n  cin >> x;\n  int acik = 0;\n  cout << \"Bitler: \";\n  for (int i = 7; i >= 0; i--) {\n    int bit = (x >> i) & 1;\n    cout << bit;\n    acik += bit;\n  }\n  cout << endl;\n  cout << \"Basılı tampon: \" << acik << endl;\n  if (x & 1) cout << \"Sol tampon: basılı\" << endl;\n  else cout << \"Sol tampon: serbest\" << endl;\n  return 0;\n}\n",
+  "durum-makinesi": "#include <iostream>\nusing namespace std;\n\nconst int BEKLE = 0;\nconst int ILERI = 1;\nconst int DON = 2;\n\nint main() {\n  int durum = BEKLE;\n  int olay;\n  cin >> olay;\n  while (olay != 0) {\n    switch (durum) {\n      case BEKLE:\n        if (olay == 1) durum = ILERI;\n        break;\n      case ILERI:\n        if (olay == 2) durum = DON;\n        else if (olay == 4) durum = BEKLE;\n        break;\n      case DON:\n        if (olay == 3) durum = ILERI;\n        else if (olay == 4) durum = BEKLE;\n        break;\n    }\n    if (durum == BEKLE) cout << \"BEKLE\" << endl;\n    else if (durum == ILERI) cout << \"İLERİ\" << endl;\n    else cout << \"DÖN\" << endl;\n    cin >> olay;\n  }\n  return 0;\n}\n",
+  "suzgec": "#include <iostream>\n#include <iomanip>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  int okuma[50];\n  for (int i = 0; i < n; i++) cin >> okuma[i];\n  double enYuksek = 0;\n  cout << fixed << setprecision(1);\n  cout << \"Süzülmüş:\";\n  for (int i = 2; i < n; i++) {\n    double ort = (okuma[i - 2] + okuma[i - 1] + okuma[i]) / 3.0;\n    cout << \" \" << ort;\n    if (i == 2 || ort > enYuksek) enYuksek = ort;\n  }\n  cout << endl;\n  cout << \"En yüksek: \" << enYuksek << endl;\n  return 0;\n}\n"
 };
 
 const gecer = (kod: string, girdi: string, beklenen: string) => {
@@ -34,7 +40,8 @@ describe("C++ Atölyesi müfredatı", () => {
   it("ders kimlikleri benzersiz, her derste en az bir test ve çözüm var", () => {
     const kimlikler = CPP_DERSLERI.map((d) => d.kimlik);
     expect(new Set(kimlikler).size).toBe(kimlikler.length);
-    expect(CPP_MODULLERI.every((m) => m.seviyeler.includes("ortaokul") && m.dersler.length > 0)).toBe(true);
+    expect(CPP_MODULLERI.every((m) => m.seviyeler.some((x) => x === "ortaokul" || x === "lise") && m.dersler.length > 0)).toBe(true);
+    expect(CPP_MODULLERI.filter((m) => m.seviyeler.includes("lise")).map((m) => m.kimlik)).toEqual(["ilk-adimlar", "karar-dongu", "fonksiyon-dizi", "algoritmalar", "gomulu"]);
     for (const d of CPP_DERSLERI) {
       expect(d.testler.length, d.kimlik).toBeGreaterThan(0);
       expect(COZUMLER[d.kimlik], d.kimlik).toBeTruthy();
@@ -133,7 +140,8 @@ describe("C++ Atölyesi kaydı", async () => {
     expect(CPP.kimlik).toBe("cpp");
     expect(CPP.moduller.flatMap((m) => m.dersler).map((d) => d.adres)).toEqual(CPP_DERSLERI.map((d) => `oyun/cpp.html#${d.kimlik}`));
     expect(cppSonraki("girdi")?.kimlik).toBe("tek-cift");
-    expect(cppSonraki("kalibrasyon")).toBeNull();
+    expect(cppSonraki("kalibrasyon")?.kimlik).toBe("siralama");
+    expect(cppSonraki("suzgec")).toBeNull();
   });
   it("bozuk kayıt boş sayılır, yıldız 0–3 arası", () => {
     expect(cppKaydiOku("{bozuk")).toEqual({ gorevler: {}, bayrak: {}, lig: null });
@@ -146,7 +154,7 @@ describe("C++ Atölyesi kaydı", async () => {
   });
   it("öğretmen raporu özeti: modül, toplam, yıldız ve sıradaki ders", () => {
     const o = cppOgrenciOzeti({ gorevler: { merhaba: { yildiz: 3 }, degiskenler: { yildiz: 2 }, girdi: { yildiz: 3 }, "tek-cift": { yildiz: 3 } } });
-    expect(o.moduller).toEqual({ "ilk-adimlar": 3, "karar-dongu": 1, "fonksiyon-dizi": 0 });
+    expect(o.moduller).toEqual({ "ilk-adimlar": 3, "karar-dongu": 1, "fonksiyon-dizi": 0, algoritmalar: 0, gomulu: 0 });
     expect([o.biten, o.yildiz, o.siradaki?.kimlik]).toEqual([4, 11, "engel"]);
     expect(cppOgrenciOzeti(null)).toMatchObject({ biten: 0, yildiz: 0 });
   });
