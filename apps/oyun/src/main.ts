@@ -2,8 +2,17 @@
 import "./arayuz/yazitipi/yazitipleri.css";
 import "./arayuz/stil.css";
 import { Oyun } from "./oyun";
+import { webglVarMi, webglYokEkrani } from "./arayuz/webgl-yok";
 
-const oyun = new Oyun(document.getElementById("oyun")!);
+const kok = document.getElementById("oyun")!;
+let oyun: Oyun;
+try {
+  if (!webglVarMi()) throw new Error("webgl_yok");
+  oyun = new Oyun(kok);
+} catch (hata) {
+  webglYokEkrani(kok);
+  throw hata;
+}
 const pencere = window as unknown as { __oyun: Oyun; __kare?: (n?: number) => void };
 pencere.__oyun = oyun;
 

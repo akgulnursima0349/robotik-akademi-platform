@@ -342,3 +342,11 @@ li.simdi .gunluk-isaret { background: var(--sari); border-color: var(--murekkep)
 .kumanda--dunya .kumanda__tus { width: 56px; height: 56px; border-radius: 50%; border: 0; background: #3a3e48; color: #fff; font: 700 1.25rem var(--kod); cursor: pointer; }
 .kumanda--dunya .kumanda__tus:active { background: var(--sari); color: var(--murekkep); }
 @media (max-width: 640px) { .kumanda--dunya { right: 10px; bottom: 90px; grid-template-columns: repeat(3, 48px); } .kumanda--dunya .kumanda__tus { width: 48px; height: 48px; } }
+
+/* ---------- 3B çizim kapalıysa ---------- */
+html:has(body.webgl-yok-govde), body.webgl-yok-govde { background: var(--kum); color: var(--murekkep); overflow: auto; }
+.webgl-yok { max-width: 520px; margin: 12vh auto 0; padding: 28px 28px 30px; background: var(--kagit); border: 1px solid var(--cizgi); border-radius: 22px; box-shadow: 0 10px 30px rgba(23,20,74,.08); }
+.webgl-yok h1 { margin: 0 0 10px; font: 800 1.6rem/1.2 var(--oyun); }
+.webgl-yok p { margin: 0 0 20px; color: var(--soluk); }
+.webgl-yok__geri { display: inline-block; background: var(--mor); color: #fff; text-decoration: none; font-weight: 600; border-radius: 14px; padding: 10px 18px; }
+@media (max-width: 600px) { .webgl-yok { margin: 6vh 16px 0; padding: 22px; } }
