@@ -1587,7 +1587,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.waitForTimeout(1500);
   ok(await p.isVisible(".masa-dersi .panel") && (await p.$$(".masa-dersi .sekme")).length === 4, "masa ve dört bölümlü panel açıldı");
   ok(await tasmaYok(p), "masa görünümünde taşma yok");
-  await p.screenshot({ path: resolve(EKRAN, `masa-anlat-${ad}.png`) });
+  await p.screenshot({ path: resolve(EKRAN, `masa-anlat-${ad}.png`), timeout: 120000 });
   await p.click(".masa-dersi .anlat .ana-dugme"); await p.waitForTimeout(600);
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem("sra-ders-v1")).dersler["itme-fizigi"].anlat.adim)) === 1, "anlatımda ilerleme ders kaydına yazılıyor");
   await p.click("#sekme-gercek"); await p.waitForSelector(".masa-dersi .adimlar input");
@@ -1652,7 +1652,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.click("#atolye-basla"); await p.waitForSelector(".lab", { timeout: 60000 });
   await p.evaluate(() => window.__lab.ornek()); await p.evaluate(() => window.__lab.yukle());
   await p.waitForSelector(".lab-sonuc:not([hidden])", { timeout: 90000 });
-  await p.screenshot({ path: resolve(EKRAN, `arduino-masa-${ad}.png`) });
+  await p.screenshot({ path: resolve(EKRAN, `arduino-masa-${ad}.png`), timeout: 120000 });
   await p.click(".lab-sonuc button"); await p.waitForSelector("#atolye-basla", { timeout: 30000 });
   ok(/#mors$/.test(p.url()) && (await p.evaluate(() => window.__atolye.kayitOku().gorevler.fener?.yildiz)) === 3, "ders bitince 3 yıldız saklanıyor, sıradaki ders (Buton ve Mors) açılıyor");
   if (girisli) {
