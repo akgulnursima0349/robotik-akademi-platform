@@ -47,6 +47,15 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "ilkokul", "ilk açılışta seviye ilkokul");
   ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab", "ilkokul: Blok, Junior ve Lab açık");
   ok(await p.isVisible("#p-giris"), "üst barda Giriş yap");
+  ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-kapi-egitim"), "girişte Oyun ve Eğitim kapıları");
+  await p.click("#p-kapi-egitim");
+  await p.waitForFunction(() => { const r = document.getElementById("atolyeler").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
+  ok(true, "Eğitim kapısı atölyelere götürüyor");
+  await p.evaluate(() => scrollTo(0, 0));
+  await p.click("#p-kapi-oyun");
+  await p.waitForURL(/\/oyun\/$/);
+  ok(await p.title() === "Kızılırmak Macerası · Sivas Robotik", "Oyun kapısı Kızılırmak Macerası'nı açıyor");
+  await p.goto(ADRES); await hazir(p);
   ok(await tasmaYok(p), "yatay taşma yok");
   await p.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   await shot("1_karsilama");
