@@ -8,6 +8,7 @@ import "./atolye.css";
 import { ARDUINO_KAYIT_ANAHTARI, ARDUINO_MODULLERI, arduinoBirlestir, arduinoDersi, arduinoSonraki, type ArduinoDersi, type ArduinoKaydi } from "@sra/mufredat/arduino";
 import { baglantiKur, IlerlemeEsitleyici, Ogrenci, Oturum, type PlatformAyari } from "@sra/bulut";
 import { el } from "../arayuz/el";
+import { platformSeridi } from "@sra/tasarim/serit";
 import type { LabAdi } from "../gorev/tipler";
 import type { LabKaydi } from "../lab/kabuk/lab";
 import { labKaydiOku } from "../lab/donusum";
@@ -57,13 +58,21 @@ export function dersAcik(kimlik: string, k: AtolyeKaydi): boolean {
 
 const kok = document.getElementById("atolye")!;
 const labKap = el("div", "lab-kap");
+/** platform şeridi: dersin yeri ve atölyeye dönüş; masa açıkken de üstte kalır */
+let serit: HTMLElement | null = null;
+function seritKur(d: ArduinoDersi) {
+  const m = modulu(d);
+  const yeni = platformSeridi({ kok: "../", atolyeAdresi: "#atolye/arduino", atolye: "Arduino", baslik: d.ad, konum: `${m.ad} · ${m.dersler.indexOf(d) + 1}/${m.dersler.length}`, sonAdres: `oyun/atolye.html#${d.kimlik}` });
+  if (serit) serit.replaceWith(yeni); else kok.before(yeni);
+  serit = yeni;
+}
 const sayfa = el("main", "atolye");
 kok.append(sayfa, labKap);
 
 function modulu(d: ArduinoDersi) { return ARDUINO_MODULLERI.find((m) => m.dersler.includes(d))!; }
 
 function giris(d: ArduinoDersi) {
-  const k = kayitOku(), m = modulu(d), sira = m.dersler.indexOf(d) + 1, yildiz = k.gorevler[d.kimlik]?.yildiz ?? 0;
+  const k = kayitOku(), yildiz = k.gorevler[d.kimlik]?.yildiz ?? 0;
   document.title = `${d.ad} · Arduino Atölyesi`;
   const acik = dersAcik(d.kimlik, k);
   const basla = el("button", "atolye-dugme atolye-dugme--ana", { type: "button", id: "atolye-basla" }, yildiz ? "Masaya yeniden otur" : "Masaya otur");
@@ -71,9 +80,6 @@ function giris(d: ArduinoDersi) {
   if (!acik) basla.setAttribute("disabled", "");
   const yildizlar = el("span", "atolye-yildiz", { "aria-label": `${yildiz} yıldız` }, ..."★★★".split("").map((y, i) => el("span", i < yildiz ? "dolu" : "", {}, y)));
   sayfa.replaceChildren(
-    el("header", "atolye-ust", {},
-      el("a", "atolye-geri", { href: ATOLYE_ADRESI }, "← Arduino Atölyesi"),
-      el("span", "atolye-modul", {}, `${m.ad} · ${sira}/${m.dersler.length}`)),
     el("section", "atolye-kart", { "aria-labelledby": "atolye-baslik" },
       el("p", "atolye-etiket", {}, d.ogretir),
       el("h1", "", { id: "atolye-baslik" }, d.ad),
@@ -110,6 +116,7 @@ function goster() {
   const d = arduinoDersi(decodeURIComponent(location.hash.slice(1)));
   if (!d) { location.replace(ATOLYE_ADRESI); return; }
   labKap.replaceChildren(); sayfa.hidden = false;
+  seritKur(d);
   giris(d);
 }
 addEventListener("hashchange", goster);

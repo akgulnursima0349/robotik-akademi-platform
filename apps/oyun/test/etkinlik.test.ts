@@ -219,7 +219,7 @@ describe("etkinlik sayfası", () => {
   it("ders açılır: başlık, yönerge, geri bağlantısı", () => {
     expect($("h1")?.textContent).toBe("Balonları patlat");
     expect($("#etk-yonerge")?.textContent).toMatch(/balon/);
-    expect($(".atolye-geri")?.getAttribute("href")).toBe("../#atolye/bilgisayar");
+    expect($("#sra-serit-geri")?.getAttribute("href")).toBe("../#atolye/bilgisayar");
   });
   it("etkinlik bitince yıldız saklanır, başarı kartı sıradaki oyuna götürür", () => {
     $$<HTMLButtonElement>(".etk-nesne").forEach((b) => b.click());
@@ -233,7 +233,7 @@ describe("etkinlik sayfası", () => {
     expect($("#etk-alan")).toBeNull();
     await hashGit("#robot-parcalari");
     expect($("#etk-alan")).not.toBeNull();
-    expect($(".atolye-geri")?.getAttribute("href")).toBe("../#atolye/ilk-robot");
+    expect($("#sra-serit-geri")?.getAttribute("href")).toBe("../#atolye/ilk-robot");
   });
   it("hatalarla bitince daha az yıldız, eski yüksek yıldız korunur", async () => {
     await hashGit("#hediyeler");

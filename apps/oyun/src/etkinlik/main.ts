@@ -11,6 +11,7 @@ import {
 } from "@sra/mufredat/etkinlik";
 import { baglantiKur, IlerlemeEsitleyici, Ogrenci, Oturum, type PlatformAyari } from "@sra/bulut";
 import { el, seslendir } from "../arayuz/el";
+import { platformSeridi } from "@sra/tasarim/serit";
 import { etkinlikKur, yonAyari } from "./turler";
 
 declare global { interface Window { SRA_AYAR?: PlatformAyari } }
@@ -70,9 +71,7 @@ function ders(d: EtkinlikDersi) {
   const yildiz = k.gorevler[d.kimlik]?.yildiz ?? 0;
   document.title = `${d.ad} · ${y.atolye.ad}`;
 
-  const ust = el("header", "atolye-ust", {},
-    el("a", "atolye-geri", { href: atolyeAdresi(d) }, `← ${y.atolye.ad}`),
-    el("span", "atolye-modul", {}, `${y.modul.ad} · ${y.sira + 1}/${y.modul.dersler.length}`));
+  const ust = platformSeridi({ kok: "../", atolyeAdresi: `#atolye/${y.atolye.kimlik}`, atolye: y.atolye.ad, baslik: d.ad, konum: `${y.modul.ad} · ${y.sira + 1}/${y.modul.dersler.length}`, sonAdres: `oyun/etkinlik.html#${d.kimlik}` });
   const dinle = el("button", "etk-dinle", { type: "button", id: "etk-dinle", "aria-label": "Yönergeyi sesli dinle" }, "🔊 Dinle");
   dinle.addEventListener("click", () => seslendir(d.yonerge));
   const bas = el("div", "etk-bas", {},
@@ -83,7 +82,7 @@ function ders(d: EtkinlikDersi) {
 
   if (!dersAcik(d.kimlik, k)) {
     const onceki = y.modul.dersler[y.sira - 1];
-    kok.replaceChildren(el("main", "atolye etk", {}, ust, el("section", "atolye-kart etk-kilit", {}, bas,
+    kok.replaceChildren(ust, el("main", "atolye etk", {}, el("section", "atolye-kart etk-kilit", {}, bas,
       el("p", "atolye-ipucu atolye-ipucu--kilit", {}, `Bu oyun, bir öncekini (${onceki.ad}) bitirince açılır.`),
       el("div", "atolye-dugmeler", {}, el("a", "atolye-dugme atolye-dugme--ana", { href: `#${onceki.kimlik}` }, `${onceki.ad} oyununa git`)))));
     return;
@@ -95,7 +94,7 @@ function ders(d: EtkinlikDersi) {
   const alan = el("div", `etk-alan etk-alan--${d.veri.tur}`, { id: "etk-alan" });
   const sonuc = el("div", "etk-sonuc", { id: "etk-sonuc" });
   const kart = el("section", "atolye-kart etk-kart-ana", { "aria-labelledby": "etk-baslik" }, bas, yonerge, ilerleme, alan, durum, sonuc);
-  kok.replaceChildren(el("main", "atolye etk", {}, ust, kart));
+  kok.replaceChildren(ust, el("main", "atolye etk", {}, kart));
 
   let hata = 0, bitti = false;
   const yeniden = () => ders(d);

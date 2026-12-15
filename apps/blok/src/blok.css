@@ -32,7 +32,6 @@ a.bk-durak:hover { transform: translateY(-3px) scale(1.02); box-shadow: var(--sr
 .bk-bolum { flex: 1; padding-bottom: var(--sra-bosluk-8) }
 .bk-bolum-bas { display: flex; align-items: center; gap: var(--sra-bosluk-4); padding-block: var(--sra-bosluk-4) }
 .bk-bolum-bas h1 { margin: 0; font-size: var(--sra-yazi-xl); letter-spacing: -.01em }
-.bk-geri { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid #f0dcb4; text-decoration: none; font-size: 26px; font-weight: 700; color: var(--sra-murekkep); flex: none }
 .bk-izgara { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sra-bosluk-5); align-items: start }
 @media (max-width: 900px) { .bk-izgara { grid-template-columns: 1fr } }
 /* sayfanın sol sütunu: yönerge ve sahne; masaüstünde kayarken yerinde kalır */

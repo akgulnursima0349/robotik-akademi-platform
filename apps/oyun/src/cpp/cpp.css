@@ -1,6 +1,5 @@
 /* C++ Atölyesi: açık tema; geniş ekranda solda anlatım ve görev, sağda kod masası. Dar ekranda alt alta. */
 .cpp.atolye { align-items: stretch; }
-.cpp-ust { width: min(1240px, 100%); margin: 0 auto; }
 .cpp-izgara { width: min(1240px, 100%); margin: 0 auto; display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1040px) {
   .cpp-izgara { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }

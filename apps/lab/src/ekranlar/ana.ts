@@ -1,5 +1,6 @@
 /* Lab ana ekranı: etkinlik kartları ve ilerleme. */
-import { el, ikon, kursKarti, rozet, ustBar } from "@sra/tasarim";
+import { el, ikon, kursKarti, rozet } from "@sra/tasarim";
+import { platformSeridi } from "@sra/tasarim/serit";
 import { CIZGI_GOREVLERI, GOREVLER, LABIRENT_GOREVLERI } from "@sra/robot-motoru";
 import { ilerleme } from "../ilerleme";
 import kapakKar from "../assets/kapak-kar.webp";
@@ -8,10 +9,22 @@ import kapakSiroline from "../assets/kapak-siroline.webp";
 import kapakRizbot from "../assets/kapak-rizbot.webp";
 import { uygulama } from "../uygulama";
 
-export function ustKisim(...sag: Node[]): HTMLElement {
-  const b = ustBar([...sag, el("a", "sra-dugme sra-dugme--hayalet sra-dugme--kucuk", { href: "../#atolye/robotik" }, ikon("sag-ok", "l-geri-ok"), el("span", "sra-dugme__yazi", {}, "Platform"))], "../");
-  b.querySelector(".sra-marka small")!.textContent = "Robotik Laboratuvarı";
-  return b;
+/** Laboratuvarın bölümleri: adresin başı → bölümün adı */
+const BOLUMLER: [string, string][] = [["kar", "Kar Küreme"], ["lig", "Mini Sumo Ligi"], ["cizgi", "Çizgi İzleyen Robot"], ["labirent", "Labirent Ustası"]];
+/** Adresten şeridin başlığı: görev sayfasında görevin adı ve bölümü, listede bölümün adı, ana ekranda "Robotik Laboratuvarı" */
+function yer(h: string): { baslik: string; konum?: string; son?: string } {
+  const [bas, kimlik] = h.split("/");
+  const bolum = BOLUMLER.find(([k]) => k === bas)?.[1];
+  if (!bolum) return { baslik: "Robotik Laboratuvarı", konum: "Serbest çalışma" };
+  if (!kimlik) return { baslik: bolum, konum: "Robotik Laboratuvarı" };
+  const g = bas === "kar" ? GOREVLER.find((x) => x.kimlik === kimlik) : bas === "cizgi" ? CIZGI_GOREVLERI.find((x) => x.kimlik === kimlik) : LABIRENT_GOREVLERI.find((x) => x.kimlik === kimlik);
+  const ozel: Record<string, string> = { ayar: "Ayar Atölyesi", kurulum: "Kurulum rehberi" };
+  return { baslik: g?.ad ?? ozel[kimlik] ?? bolum, konum: bolum, son: `lab/#${h}` };
+}
+/** Laboratuvarın her ekranının üstündeki platform şeridi (Robotik atölyesine dönüş) */
+export function ustKisim(): HTMLElement {
+  const y = yer(location.hash.replace(/^#\/?/, ""));
+  return platformSeridi({ kok: "../", atolyeAdresi: "#atolye/robotik", atolye: "Robotik", baslik: y.baslik, konum: y.konum, sonAdres: y.son });
 }
 
 export function ana(root: HTMLElement) {

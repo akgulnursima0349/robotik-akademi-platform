@@ -1,11 +1,11 @@
 /* Atölye sayfası (tasarım sistemi v2): portal/#atolye/<kimlik>
    Atölyenin modülleri, her modülün dersleri ve öğrencinin nerede kaldığı. Seviye ana sayfadaki seçimden gelir: önerilen
    modüller önce. İlerleme atölyenin bugünkü kaydından okunur (Robotik: Lab'ın kaydı); dersler bugünkü ekranlarda açılır. */
-import { dugme, el, hap, ikon, kok, parcaliIlerleme, yildizlar } from "@sra/tasarim/v2";
+import { dugme, el, hap, ikon, kok, parcaliIlerleme, secici, yildizlar } from "@sra/tasarim/v2";
 import { Ogrenci, Ogretmen } from "@sra/bulut";
 import { ARDUINO, ARDUINO_KAYIT_ANAHTARI, arduinoBirlestir, arduinoKaydiOku, atolyeOzeti, CPP, CPP_KAYIT_ANAHTARI, cppKaydiOku, BILGISAYAR, ILK_ROBOT, ETKINLIK_KAYIT_ANAHTARI, etkinlikBirlestir, etkinlikKaydiDuzelt, etkinlikKaydiOku, BLOK_KAYIT_ANAHTARI, blokKaydiOku, kaldigiYer, kayitOku, KODLA_OYNA, LAB_KAYIT_ANAHTARI, modulIlerlemeleri, PYTHON, ROBOTIK, seviyeSirasi, type Atolye, type IlerlemeKaydi, type Modul } from "@sra/mufredat";
 import { uygulama } from "../uygulama";
-import { acilisSeviyesi, SEVIYE_ADLARI } from "../atolyeler";
+import { acilisSeviyesi, SEVIYE_ADLARI, seviyeYaz } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
 import { dersDeposu } from "./ders-sayfasi";
 
@@ -38,7 +38,16 @@ const STIL = `
 .at-govde{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:32px clamp(16px,4vw,48px) 56px;display:flex;flex-direction:column;gap:22px}
 .at-grup{font-size:var(--sra2-boy-5);margin:12px 0 0}
 .at-grup small{display:block;font:700 var(--sra2-boy-2) var(--sra2-yazi);color:var(--sra2-murekkep-2);margin-top:2px}
-.at-moduller{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px;align-items:start}
+.at-moduller{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.at-govde{max-width:960px}
+.at-grup-bas{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:12px 24px;margin-top:12px}
+.at-grup-bas .at-grup{margin:0}
+.at-serbest{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.at-serbest a{display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit}
+.at-serbest a > span{display:flex;flex-direction:column;gap:2px}
+.at-serbest small{color:var(--sra2-murekkep-2);font-weight:700}
+.at-serbest .s2-ikon{width:26px;height:26px;flex:none;color:var(--sra2-mor-taban)}
+.at-serbest .s2-ikon:last-child{margin-left:auto;width:20px;height:20px}
 .at-modul{display:flex;flex-direction:column;gap:12px}
 .at-modul__ust{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .at-modul h3{font-size:var(--sra2-boy-5);margin:0}
@@ -123,13 +132,13 @@ export function atolyeSayfasi(root: HTMLElement, kimlik: string): void {
       const sinif = "at-ders " + (d.durum === "bitti" ? "bitti" : d.durum === "kilitli" ? "kilitli" : "");
       const son = d.ders.tur === "gorev"
         ? (d.durum === "kilitli" ? el("span", "at-ders__son", {}, "Önceki görevi bitir") : yildizlar(3, d.yildiz))
-        : el("span", "at-ders__son", {}, d.ders.tur === "serbest" ? "Serbest çalışma" : d.durum === "bitti" ? (d.ders.tur === "lig" ? "Robotun kayıtlı" : "Bitti") : d.ders.tur === "lig" ? "Robotunu yaz" : d.ders.tur === "ders" ? (d.durum === "kilitli" ? "Önceki dersi bitir" : "Ders") : "Rehber");
+        : el("span", "at-ders__son", {}, d.ders.tur === "serbest" ? "Serbest çalışma" : d.durum === "bitti" ? (d.ders.tur === "lig" ? "Robotun kayıtlı" : "Bitti") : d.ders.tur === "lig" ? "Robotunu yaz" : d.ders.tur === "ders" ? (d.durum === "kilitli" ? "Önceki dersi bitir" : "") : "Rehber");
       const durumIkon = el("span", "at-ders__durum", { "aria-hidden": "true" }, ikon(d.durum === "bitti" ? "tamam" : d.durum === "kilitli" ? "kilit" : "oynat"));
-      const metin = el("span", "at-ders__metin", {}, el("b", "", {}, d.ders.ad), el("small", "", {}, d.ders.ogretir),
+      const metin = el("span", "at-ders__metin", {}, el("b", "", {}, d.ders.ad),
         el("span", "s2-gizli", {}, d.durum === "bitti" ? " (bitti)" : d.durum === "kilitli" ? " (kilitli)" : ""));
       const satir = d.durum === "kilitli"
         ? el("div", sinif, { "aria-disabled": "true" }, durumIkon, metin, son)
-        : el("a", sinif, { href: d.ders.adres }, durumIkon, metin, son);
+        : el("a", sinif, { href: d.ders.adres, title: d.ders.ogretir }, durumIkon, metin, son);
       satir.dataset.ders = d.ders.anahtar || d.ders.kimlik;
       if (simdi) satir.setAttribute("aria-current", "step");
       liste.append(el("li", "", {}, satir));
@@ -145,12 +154,22 @@ export function atolyeSayfasi(root: HTMLElement, kimlik: string): void {
   };
 
   const govde = el("main", "at-govde", { id: "ana" });
+  /* seviye bu sayfada da değişir: önerilen modüller yeniden sıralanır, seçim hatırlanır */
+  const seviyeSec = secici("Seviyen", SEVIYE_ADLARI, seviye, (s) => { try { seviyeYaz(localStorage, s); } catch { /* kapalı depolama */ } atolyeSayfasi(root, kimlik); document.getElementById("as-seviye")?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus(); });
+  seviyeSec.id = "as-seviye";
+  const grupBasi = (baslik: string, alt: string | null, secim: HTMLElement | null) =>
+    el("div", "at-grup-bas", {}, el("h2", "s2-baslik at-grup", {}, baslik, alt ? el("small", "", {}, alt) : null), secim);
   if (onerilen.length) govde.append(
-    el("h2", "s2-baslik at-grup", {}, `${seviyeAdi} için önerilen`, el("small", "", {}, "Seviyeyi ana sayfadan değiştirebilirsin.")),
+    grupBasi(`${seviyeAdi} için önerilen`, "Kaldığın modül açık; ötekilere dokunarak derslerini görebilirsin.", k instanceof Ogrenci ? null : seviyeSec),
     el("div", "at-moduller", { id: "at-onerilen" }, ...onerilen.map(modulKarti)));
   if (diger.length) govde.append(
-    el("h2", "s2-baslik at-grup", {}, onerilen.length ? "Diğer modüller" : "Modüller", onerilen.length ? null : el("small", "", {}, `${seviyeAdi} için ayrı bir öneri yok; bütün modüller açık.`)),
+    grupBasi(onerilen.length ? "Diğer modüller" : "Modüller", onerilen.length ? null : `${seviyeAdi} için ayrı bir öneri yok; bütün modüller açık.`, onerilen.length || k instanceof Ogrenci ? null : seviyeSec),
     el("div", "at-moduller", { id: "at-diger" }, ...diger.map(modulKarti)));
+  if (kimlik === "robotik") govde.append(
+    grupBasi("Serbest çalışma", "Ders sırası olmadan: robotunu dilediğin gibi programla, ligde yarıştır.", null),
+    el("div", "at-serbest", { id: "at-serbest" },
+      el("a", "s2-kart", { href: "lab/" }, ikon("robot"), el("span", "", {}, el("b", "", {}, "Robotik Laboratuvarı"), el("small", "", {}, "Kar Küreme, Çizgi İzleyen, Labirent")), ikon("ileri")),
+      el("a", "s2-kart", { href: "lab/#lig" }, ikon("yildiz"), el("span", "", {}, el("b", "", {}, "Mini Sumo Ligi"), el("small", "", {}, "Kenshin'ini kodla, herkesle yarış")), ikon("ileri"))));
 
   const alt = el("footer", "as-alt", {}, el("div", "", {},
     el("span", "", {}, "© Sivas Robotik Akademi"),

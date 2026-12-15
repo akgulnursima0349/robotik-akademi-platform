@@ -10,6 +10,7 @@ import "./cpp.css";
 import { CPP_KAYIT_ANAHTARI, CPP_MODULLERI, cppBirlestir, cppDersi, cppSonraki, type CppDersi, type CppKaydi } from "@sra/mufredat/cpp";
 import { baglantiKur, IlerlemeEsitleyici, Ogrenci, Oturum, type PlatformAyari } from "@sra/bulut";
 import { el } from "../arayuz/el";
+import { platformSeridi } from "@sra/tasarim/serit";
 import type { CppSonucu } from "./calistir";
 import { ciktiDuzle } from "./karsilastir";
 
@@ -141,9 +142,7 @@ function ders(d: CppDersi) {
       el("div", "", {}, el("h3", "", {}, "Beklenen çıktı"), el("pre", "cpp-cikti", {}, ilk.beklenen.trimEnd()))),
     ipucu);
 
-  const ust = el("header", "atolye-ust cpp-ust", {},
-    el("a", "atolye-geri", { href: ATOLYE_ADRESI }, "← C++ Atölyesi"),
-    el("span", "atolye-modul", {}, `${m.ad} · ${sira}/${m.dersler.length}`));
+  const ust = platformSeridi({ kok: "../", atolyeAdresi: "#atolye/cpp", atolye: "C++", baslik: d.ad, konum: `${m.ad} · ${sira}/${m.dersler.length}`, sonAdres: `oyun/cpp.html#${d.kimlik}` });
   const sol = el("div", "cpp-sol", {}, anlat, gorev);
 
   if (!acik) {
@@ -152,7 +151,7 @@ function ders(d: CppDersi) {
       el("h2", "", {}, "Bu ders henüz kapalı"),
       el("p", "atolye-ipucu atolye-ipucu--kilit", {}, `Bu ders, modüldeki bir önceki dersi (${onceki.ad}) bitirince açılır. Anlatımı ve örneği şimdiden okuyabilirsin.`),
       el("div", "atolye-dugmeler", {}, el("a", "atolye-dugme atolye-dugme--ana", { href: `#${onceki.kimlik}` }, `${onceki.ad} dersine git`)));
-    kok.replaceChildren(el("main", "atolye cpp", {}, ust, el("div", "cpp-izgara", {}, sol, kilit)));
+    kok.replaceChildren(ust, el("main", "atolye cpp", {}, el("div", "cpp-izgara", {}, sol, kilit)));
     return;
   }
 
@@ -178,7 +177,7 @@ function ders(d: CppDersi) {
     el("div", "atolye-dugmeler", {}, kontrolDugme, calistirDugme, sifirDugme),
     ciktiKutusu,
     sonuc);
-  kok.replaceChildren(el("main", "atolye cpp", {}, ust, el("div", "cpp-izgara", {}, sol, masa)));
+  kok.replaceChildren(ust, el("main", "atolye cpp", {}, el("div", "cpp-izgara", {}, sol, masa)));
 
   let hataliSatir = 0;
   const numarala = () => {

@@ -8,6 +8,7 @@ import {
   bolumAcik, DERS_BOLUMLERI, DersDeposu, dersBul, dersDurumu, DERSLER, dersXp, ilkBolum, kayitOku, LAB_KAYIT_ANAHTARI, labGorevYildizi, PARCALAR, ROBOTIK, SAHNE_ANLARI,
   seviyeHesapla, XP, type DersBolumu, type DersTanimi
 } from "@sra/mufredat";
+import { sonYeriYaz } from "@sra/tasarim/serit";
 import { uygulama } from "../uygulama";
 import { acilisSeviyesi } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
@@ -71,6 +72,24 @@ const STIL = `
 .dr-bolumler button[aria-current="step"]{background:var(--sra2-mor);color:#fff;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-mor-taban)}
 .dr-bolumler button:disabled{background:#EFEAE0;color:#605B78;box-shadow:none;cursor:not-allowed}
 .dr-bolumler button:focus-visible{box-shadow:var(--sra2-odak)}
+.dr-bolumler .dr-bolum-istege{margin-left:12px;padding-left:16px;border-left:2px dashed var(--sra2-lavanta-taban)}
+.dr-istege{font-weight:700;font-size:12px;opacity:.8;margin-left:2px}
+.dr-ipucu{max-width:1184px;margin:12px auto 0;font-weight:700;color:var(--sra2-murekkep-2)}
+.dr-etiketler{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
+.dr-sure{font-weight:800;color:var(--sra2-murekkep-2);font-size:var(--sra2-boy-1)}
+.dr-kazanim{margin-top:8px;font-weight:600;color:var(--sra2-murekkep-2)}
+.dr-kazanim summary{cursor:pointer;font-weight:800;color:var(--sra2-mor-taban)}
+.dr-kazanim p{margin:6px 0 0;max-width:62ch}
+@media (max-width:700px){
+  .dr-ust{padding-bottom:16px}
+  .dr-bas{margin-top:12px;align-items:flex-start}
+  .dr-bas h1{font-size:var(--sra2-boy-5)}
+  #dr-xp{display:none}
+  .dr-bolumler{margin-top:12px;gap:6px}
+  .dr-bolumler button{white-space:nowrap;padding:0 12px;gap:6px}
+  .dr-bolumler .dr-bolum-istege{margin-left:0;padding-left:0;border-left:0}
+  .dr-ipucu{font-size:var(--sra2-boy-1);margin-top:6px}
+}
 .dr-govde{flex:1;width:100%;max-width:1232px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 56px;display:flex;flex-direction:column;gap:20px}
 .dr-anlat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:start}
 .dr-gorsel{aspect-ratio:4/3;border-radius:var(--sra2-kose-3);background:var(--sra2-gece);color:var(--sra2-murekkep-acik);display:grid;place-items:center;text-align:center;padding:20px;box-shadow:0 var(--sra2-taban-2) 0 var(--sra2-gece-taban);overflow:hidden}
@@ -158,14 +177,18 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const xpYeri = el("div", "", { id: "dr-xp" });
   const bolumNav = el("ol", "dr-bolumler", { "aria-label": "Dersin bölümleri" });
   const icerik = el("main", "dr-govde", { id: "ana", tabindex: "-1" });
+  /* başlık kısa: atölyeye dönüş, modül etiketi, dersin adı; kazanım öğretmene, öğrenciye süre ve robot */
+  const bolumIpucu = el("p", "dr-ipucu", { id: "dr-ipucu", "aria-live": "polite" });
   const ust = el("header", "as-ust dr-ust", {}, ustCubuk(),
     el("div", "dr-bas", {},
       el("div", "", {},
-        el("a", "at-geri", { href: `#atolye/${d.atolye}` }, ikon("geri"), modul ? `${ROBOTIK.ad} · ${modul.ad}` : "Atölye"),
+        el("a", "at-geri", { href: `#atolye/${d.atolye}` }, ikon("geri"), `${ROBOTIK.ad} atölyesi`),
+        el("div", "dr-etiketler", {}, modul ? hap(modul.ad, "mor", "robot") : null, el("span", "dr-sure", {}, `${d.sure} dk${d.robot ? " · " + d.robot : ""}`)),
         el("h1", "s2-baslik", {}, d.ad),
-        el("p", "", {}, d.kazanim)),
+        ogretmen ? el("details", "dr-kazanim", {}, el("summary", "", {}, "Öğretmen için: kazanım"), el("p", "", {}, d.kazanim)) : null),
       xpYeri),
-    bolumNav);
+    bolumNav, bolumIpucu);
+  sonYeriYaz({ adres: `#ders/${d.kimlik}`, ad: d.ad, atolye: ROBOTIK.ad });
   sayfa.append(ust, icerik, el("footer", "as-alt", {}, el("div", "", {}, el("span", "", {}, "© Sivas Robotik Akademi"), el("span", "", {}, `${d.sure} dakika · ${d.robot ?? ""}`))));
   /* masa düzeni: 3D masa ayrı parça olarak yüklenir; sayfadan çıkılınca kapanır */
   let masa: import("../gorsel/masa-zemini").MasaZemini | null = null;
@@ -198,12 +221,20 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
     const bitmis: Record<DersBolumu, boolean> = { anlat: s.anlat, dene: s.dene, gorev: s.gorev, gercek: s.gercek };
     bolumNav.replaceChildren(...DERS_BOLUMLERI.map(([b, ad], i) => {
       const acik = bolumAcik(s, b, { ogretmen, deneyVar });
-      const btn = el("button", bitmis[b] ? "bitti" : "", { type: "button", "data-bolum": b }, ikon(bitmis[b] ? "tamam" : acik ? "oynat" : "kilit"), `${i + 1} · ${ad}`);
+      const istege = b === "gercek";
+      const btn = el("button", bitmis[b] ? "bitti" : "", { type: "button", "data-bolum": b }, ikon(bitmis[b] ? "tamam" : acik ? "oynat" : "kilit"),
+        istege ? ad : `${i + 1} · ${ad}`, istege ? el("small", "dr-istege", {}, "isteğe bağlı") : null);
       if (!acik) { btn.disabled = true; btn.title = b === "dene" ? "Önce anlatımı bitir" : "Önce denemeyi bitir"; }
       if (b === bolum) btn.setAttribute("aria-current", "step");
       btn.addEventListener("click", () => { bolum = b; if (b === "anlat") adim = 0; ciz(); icerik.focus({ preventScroll: true }); });
-      return el("li", "", {}, btn);
+      return el("li", istege ? "dr-bolum-istege" : "", {}, btn);
     }));
+    /* şimdi ne yapmalı: kilitli bölümler sessizce durmasın, neyin onları açacağı yazsın */
+    bolumIpucu.textContent = s.bitti ? "Ders bitti. İstersen gerçek robotta dene ya da sıradaki derse geç."
+      : !s.anlat ? "Önce anlatımı sonuna kadar izle; bitince Dene açılır."
+      : !s.dene && deneyVar ? "Şimdi Dene: deneyde farklı değerler dene; bitince Görev açılır."
+      : !s.gorev ? "Şimdi Görev: görevi başarınca ders biter."
+      : "Dersi bitirmek için Dene bölümü de bitmeli.";
   };
   const ciz = () => {
     ses.durdur();

@@ -1,5 +1,6 @@
 /* Blok Atölyesi ekranları: dünya haritası ve bölüm ekranı. Az yazı, büyük düğmeler, sesli yönerge. */
-import { dugme, el, ikon, ustBar } from "@sra/tasarim";
+import { dugme, el, ikon } from "@sra/tasarim";
+import { platformSeridi } from "@sra/tasarim/serit";
 import { Ogretmen } from "@sra/bulut";
 import { Bahce } from "./bahce";
 import { bitSvg } from "./bit";
@@ -10,11 +11,9 @@ import { blokSay, calistir, pythona, yildizHesapla } from "./model";
 import { ses } from "./ses";
 import { uygulama } from "./uygulama";
 
-const ustKisim = (...sag: Node[]) => {
-  const b = ustBar([...sag, el("a", "sra-dugme sra-dugme--hayalet sra-dugme--kucuk", { href: "../#atolye/kodla-oyna", "aria-label": "Platforma dön" }, ikon("panel"), el("span", "sra-dugme__yazi", {}, "Platform"))], "../");
-  b.querySelector(".sra-marka small")!.textContent = "Blok Atölyesi";
-  return b;
-};
+/** platform şeridi: Kodla Oyna atölyesine dönüş; bölüm ekranında bölümün adı ve yeri */
+const ustKisim = (b?: Bolum) => platformSeridi({ kok: "../", atolyeAdresi: "#atolye/kodla-oyna", atolye: "Kodla Oyna",
+  ...(b ? { baslik: b.ad, konum: `${DUNYALAR[b.dunya - 1].ad} · ${b.sira}`, sonAdres: `blok/#b/${b.kimlik}` } : {}) });
 const acikMi = (b: Bolum) => { const i = BOLUMLER.indexOf(b); return i === 0 || ilerleme.yildiz(BOLUMLER[i - 1].kimlik) > 0 || uygulama.kullanici instanceof Ogretmen; };
 const yildizlar = (n: number) => el("span", "bk-yildizlar", { "aria-label": `${n} / 3 yıldız` }, ...[0, 1, 2].map((i) => el("i", i < n ? "dolu" : "")));
 
@@ -85,9 +84,8 @@ export function bolumEkrani(root: HTMLElement, kimlik: string) {
     python);
   kod.querySelector("#bk-temizle")!.addEventListener("click", () => duz.temizle());
   const bas = el("div", "bk-bolum-bas sra-sarmal", {},
-    el("a", "bk-geri", { href: "#", "aria-label": "Bölümlere dön" }, "←"),
     el("div", "", {}, el("p", "bk-ust", { style: `color:${d.renk}` }, `${d.ad} · ${b.sira}`), el("h1", "", {}, b.ad)));
-  root.replaceChildren(ustKisim(), el("main", "bk-bolum", { id: "ana" }, bas, el("div", "bk-izgara sra-sarmal", {}, el("div", "bk-sol-sutun", {}, yonerge, sahne), kod), sonuc));
+  root.replaceChildren(ustKisim(b), el("main", "bk-bolum", { id: "ana" }, bas, el("div", "bk-izgara sra-sarmal", {}, el("div", "bk-sol-sutun", {}, yonerge, sahne), kod), sonuc));
   setTimeout(() => ses.oku(b.yonerge), 300);
 
   let oynuyor = false;

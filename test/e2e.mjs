@@ -47,10 +47,10 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "ilkokul", "ilk açılışta seviye ilkokul");
   ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab,lab", "ilkokul: Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
   ok(await p.isVisible("#p-giris"), "üst barda Giriş yap");
-  ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-kapi-egitim"), "girişte Oyun ve Eğitim kapıları");
-  await p.click("#p-kapi-egitim");
+  ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-basla") && (await p.$$(".as-menu a")).length === 3, "girişte tek ana eylem (Derslere başla), Oyun kartı ve üç maddelik menü");
+  await p.click("#p-basla");
   await p.waitForFunction(() => { const r = document.getElementById("atolyeler").getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
-  ok(true, "Eğitim kapısı atölyelere götürüyor");
+  ok(true, "Derslere başla atölyelere götürüyor");
   await p.evaluate(() => scrollTo(0, 0));
   await p.click("#p-kapi-oyun");
   await p.waitForURL(/\/oyun\/$/);
@@ -249,7 +249,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.click("#at-devam"); await p.waitForURL(/\/blok\/#b\/2-1$/); await hazir(p);
   ok(true, "devam düğmesi Blok'ta doğru bölümü açtı");
   await p.goto(ADRES + "blok/"); await hazir(p);
-  await p.click('a[aria-label="Platforma dön"]'); await p.waitForSelector("#at-ozet");
+  await p.click("#sra-serit-geri"); await p.waitForSelector("#at-ozet");
   ok(await p.evaluate(() => location.hash) === "#atolye/kodla-oyna", "Blok'tan Platform: Kodla Oyna atölyesine dönüyor");
   await p.goto(ADRES + "lab/"); await hazir(p);
   await p.click('a[href="../#atolye/robotik"]'); await p.waitForSelector("#at-ozet");
@@ -1665,7 +1665,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     ok(true, "başka cihazda Arduino ilerlemesi sunucudan geri geldi");
     await p.goto(ADRES + "oyun/atolye.html#mors"); await p.waitForSelector("#atolye-basla");
   }
-  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  await p.click("#sra-serit-geri"); await p.waitForSelector("#at-ozet");
   ok((await p.textContent("#at-ozet")).includes("1 / 17") || (await p.textContent("#at-ozet")).includes("1/17"), "atölye sayfasında 1 ders bitti görünüyor");
   /* C++ Atölyesi (ortaokul): dersler tarayıcıda çalışan derleyiciyle */
   await p.goto(ADRES + "#atolye/cpp"); await p.waitForSelector("#at-ozet");
@@ -1702,7 +1702,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem("sra-sahte-sunucu")).ilerleme?.["o1|cpp"]?.gorevler?.merhaba?.yildiz === 3; } catch { return false; } }, null, { timeout: 8000 });
     ok(true, "giriş yapmış öğrencinin C++ ilerlemesi sunucuya yazıldı");
   }
-  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  await p.click("#sra-serit-geri"); await p.waitForSelector("#at-ozet");
   ok(/1 ?\/ ?16/.test(await p.textContent("#at-ozet")), "C++ atölye sayfasında 1 ders bitti görünüyor");
   ok(hatalar.length === 0, "konsol hatası yok");
   await ctx.close();
@@ -1788,7 +1788,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     ok(true, "başka cihazda oyun ilerlemesi sunucudan geri geldi (6 / 12)");
   } else {
     await p.goto(ADRES + "oyun/etkinlik.html#fare-yolu"); await p.waitForSelector(".etk-basari, .etk-yol");
-    await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+    await p.click("#sra-serit-geri"); await p.waitForSelector("#at-ozet");
     ok(/4 ?\/ ?12/.test(await p.textContent("#at-ozet")), "Bilgisayarla Tanışma sayfasında 4 oyun bitti görünüyor");
   }
   /* İlk Robotum: parçaları bul, robotu havuca götür */
@@ -1819,7 +1819,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok((await p.evaluate(() => window.__etkinlik.kayitOku().gorevler["robot-yonleri"]?.yildiz)) === 3, "robot üç bölümde de havuca ulaşıyor");
   ok(await tasmaYok(p), "robot oyununda taşma yok");
   await p.screenshot({ path: resolve(EKRAN, `etkinlik-yon-${ad}.png`), fullPage: true });
-  await p.click(".atolye-geri"); await p.waitForSelector("#at-ozet");
+  await p.click("#sra-serit-geri"); await p.waitForSelector("#at-ozet");
   ok(/2 ?\/ ?4/.test(await p.textContent("#at-ozet")), "İlk Robotum sayfasında 2 oyun bitti görünüyor");
   ok(hatalar.length === 0, "konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 3).join(" | ") : ""));
   await ctx.close();

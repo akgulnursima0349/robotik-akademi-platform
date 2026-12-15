@@ -3,6 +3,7 @@
 import { atolyeKarti, dugme, el, hap, ikon, kok, secici } from "@sra/tasarim/v2";
 import { KURSLAR, Ogrenci, Ogretmen } from "@sra/bulut";
 import logo from "@sra/tasarim/logo.webp";
+import { sonYeriOku } from "@sra/tasarim/serit";
 import { uygulama } from "../uygulama";
 import { acilisSeviyesi, SEVIYE_ADLARI, SEVIYE_ATOLYELERI, seviyeYaz, type Seviye } from "../atolyeler";
 
@@ -26,16 +27,15 @@ const STIL = `
 .as-kim{font-weight:800;max-width:18ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .as-menu-dugme{display:none}
 .as-kahraman{position:relative;max-width:1184px;margin:36px auto 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:40px;align-items:center}
-.as-kahraman:not(:has(.as-yan)){grid-template-columns:minmax(0,1fr)}
-.as-kahraman:not(:has(.as-yan)) p{max-width:64ch}
 .as-kahraman h1{font-size:var(--sra2-boy-8);margin:0 0 14px}
 .as-kahraman h1 span{color:var(--sra2-kirmizi)}
 .as-kahraman p{margin:0 0 22px;max-width:52ch;font-size:var(--sra2-boy-3);font-weight:600;color:var(--sra2-murekkep-2)}
 .as-eylem{display:flex;flex-wrap:wrap;gap:14px}
 .as-eylem:empty{display:none}
-.as-yan{display:flex;flex-direction:column;gap:12px}
-.as-yan h2{font-size:var(--sra2-boy-5);margin:0}
-.as-yan p{margin:0;color:var(--sra2-murekkep-2);font-weight:700}
+.as-yan{display:flex;flex-direction:column;gap:16px}
+.as-yan__kart{display:flex;flex-direction:column;gap:10px}
+.as-yan__kart h2{font-size:var(--sra2-boy-5);margin:0}
+.as-yan__kart p{margin:0;color:var(--sra2-murekkep-2);font-weight:700}
 .as-robotlar{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
 .as-govde{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:36px clamp(16px,4vw,48px) 56px;display:flex;flex-direction:column;gap:48px}
 .as-bolum-bas{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 24px;margin-bottom:22px}
@@ -56,8 +56,6 @@ const STIL = `
 .as-alt{background:var(--sra2-gece);color:#fff;padding:22px clamp(16px,4vw,48px)}
 .as-alt div{max-width:1184px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;font-weight:700;font-size:var(--sra2-boy-1)}
 .as-alt span:last-child{color:var(--sra2-murekkep-acik)}
-/* giriş kapıları: oyun ve eğitim */
-.as-kapilar{position:relative;max-width:1184px;margin:28px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .as-kapi{display:flex;flex-direction:column;gap:10px;padding:24px 24px 22px;border-radius:var(--sra2-kose-4,28px);text-decoration:none;color:inherit;background:#fff;box-shadow:0 6px 0 var(--sra2-lavanta-taban);transition:transform var(--sra2-hizli),box-shadow var(--sra2-hizli)}
 .as-kapi:hover{transform:translateY(-3px);box-shadow:0 9px 0 var(--sra2-lavanta-taban)}
 .as-kapi:active{transform:translateY(2px);box-shadow:0 3px 0 var(--sra2-lavanta-taban)}
@@ -71,7 +69,7 @@ const STIL = `
 .as-kapi p{margin:0;color:var(--sra2-murekkep-2);font-weight:600;max-width:46ch}
 .as-kapi__git{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--sra2-mor-taban)}
 .as-kapi__git .s2-ikon{width:20px;height:20px}
-@media (max-width:760px){.as-kapilar{grid-template-columns:1fr;gap:14px}.as-kapi{padding:18px}.as-kapi__ikon{width:48px;height:48px}}
+@media (max-width:760px){.as-kapi{padding:18px}.as-kapi__ikon{width:48px;height:48px}}
 @media (max-width:900px){
   .as-kahraman{grid-template-columns:1fr;gap:24px}
   .as-adimlar{grid-template-columns:1fr}
@@ -111,36 +109,41 @@ export function anaSayfa(root: HTMLElement): void {
   const bar = ustCubuk("atolyeler");
 
   /* ---------- kahraman ---------- */
+  /* tek ana eylem: öğrencide kursu, öğretmende panelleri, ötekilerde kaldığı yer ya da derslerin başı */
+  const son = ogrenci || k ? null : sonYeriOku(depo());
   const eylem = el("div", "as-eylem");
   if (ogrenci) eylem.append(dugme({ metin: `${ogrenci.gorunenAd}, kursuna devam et`, tur: "ana", ikon: "oynat", ikonSonda: true, href: ogrenci.hedef(), id: "p-devam" }));
   else if (k) eylem.append(dugme({ metin: "Panellerim", tur: "ana", ikon: "panel", href: "#panellerim", id: "p-panellerim" }));
-  else if (uygulama.hesapli) eylem.append(dugme({ metin: "Sınıf koduyla gir", tur: "ana", ikon: "giris", href: "#giris" }));
-
-  let yan: HTMLElement | null = null;
-  if (ogrenci) {
-    const kurs = KURSLAR[ogrenci.kurs];
-    yan = el("a", "s2-kart s2-kart--lavanta as-yan", { href: ogrenci.hedef(), style: "text-decoration:none;color:inherit", id: "p-devam-kart" },
-      el("div", "", { style: "display:flex;align-items:center;gap:10px" }, hap("Devam ediyor"), el("span", "", { style: "margin-left:auto;font-weight:800;color:var(--sra2-murekkep-2)" }, kurs.siniflar)),
-      el("h2", "s2-baslik", {}, kurs.ad),
-      el("p", "", {}, `${ogrenci.sinif} sınıfı · kaldığın yerden açılır`));
-  } else if (k) {
-    yan = el("div", "s2-kart s2-kart--lavanta as-yan", {},
-      el("h2", "s2-baslik", {}, "Sınıfların"),
-      el("p", "", {}, "Panellerim'de sınıflarını aç, öğrencilerinin ilerlemesini ve zorlandıkları yerleri gör."));
+  else if (son) eylem.append(dugme({ metin: "Kaldığın yerden devam et", ek: son.ad, tur: "ana", ikon: "oynat", ikonSonda: true, href: son.adres, id: "p-son" }));
+  else {
+    const basla = dugme({ metin: "Derslere başla", tur: "ana", ikon: "ileri", ikonSonda: true, href: "#atolyeler", id: "p-basla" });
+    basla.addEventListener("click", (e) => { e.preventDefault(); document.getElementById("atolyeler")?.scrollIntoView({ behavior: "smooth" }); document.querySelector<HTMLElement>('#as-seviye [aria-checked="true"]')?.focus({ preventScroll: true }); });
+    eylem.append(basla);
   }
 
-  /* ---------- giriş kapıları: oyun ve eğitim ---------- */
-  const kapi = (tur: "oyun" | "egitim", etiket: string, baslik: string, aciklama: string, git: string, href: string) =>
-    el("a", `as-kapi as-kapi--${tur}`, { href, id: `p-kapi-${tur}` },
-      el("span", "as-kapi__ust", {}, el("span", "as-kapi__ikon", { "aria-hidden": "true" }, ikon(tur)), el("span", "as-kapi__tur", {}, etiket)),
-      el("h2", "s2-baslik", {}, baslik),
-      el("p", "", {}, aciklama),
-      el("span", "as-kapi__git", {}, git, ikon("ileri")));
-  const egitimKapisi = kapi("egitim", "Eğitim", "Atölyeler ve dersler", "Seviyeni seç; bloklar, Python, robotik, Arduino ve C++ derslerine başla.", "Eğitime gir", "#atolyeler");
-  egitimKapisi.addEventListener("click", (e) => { e.preventDefault(); document.getElementById("atolyeler")?.scrollIntoView({ behavior: "smooth" }); });
-  const kapilar = el("nav", "as-kapilar", { "aria-label": "Giriş" },
-    kapi("oyun", "Oyun", "Kızılırmak Macerası", "Sivas'ta geçen 3B macera: Arduino'yla devre kur, robotlarla görevleri çöz.", "Oyuna gir", "oyun/"),
-    egitimKapisi);
+  const yan = el("div", "as-yan");
+  if (ogrenci) {
+    const kurs = KURSLAR[ogrenci.kurs];
+    yan.append(el("a", "s2-kart s2-kart--lavanta as-yan__kart", { href: ogrenci.hedef(), style: "text-decoration:none;color:inherit", id: "p-devam-kart" },
+      el("div", "", { style: "display:flex;align-items:center;gap:10px" }, hap("Devam ediyor"), el("span", "", { style: "margin-left:auto;font-weight:800;color:var(--sra2-murekkep-2)" }, kurs.siniflar)),
+      el("h2", "s2-baslik", {}, kurs.ad),
+      el("p", "", {}, `${ogrenci.sinif} sınıfı · kaldığın yerden açılır`)));
+  } else if (k) {
+    yan.append(el("div", "s2-kart s2-kart--lavanta as-yan__kart", {},
+      el("h2", "s2-baslik", {}, "Sınıfların"),
+      el("p", "", {}, "Panellerim'de sınıflarını aç, öğrencilerinin ilerlemesini ve zorlandıkları yerleri gör.")));
+  } else if (son) {
+    yan.append(el("a", "s2-kart s2-kart--lavanta as-yan__kart", { href: son.adres, style: "text-decoration:none;color:inherit", id: "p-son-kart" },
+      el("div", "", {}, hap("Kaldığın yer")),
+      el("h2", "s2-baslik", {}, son.ad),
+      el("p", "", {}, `${son.atolye} atölyesi · dokun, oradan sürdür`)));
+  }
+  /* oyun: tek kart (eğitim zaten hemen aşağıda) */
+  yan.append(el("a", "as-kapi as-kapi--oyun", { href: "oyun/", id: "p-kapi-oyun" },
+    el("span", "as-kapi__ust", {}, el("span", "as-kapi__ikon", { "aria-hidden": "true" }, ikon("oyun")), el("span", "as-kapi__tur", {}, "Oyun")),
+    el("h2", "s2-baslik", {}, "Kızılırmak Macerası"),
+    el("p", "", {}, "Sivas'ta geçen 3B macera: Arduino'yla devre kur, robotlarla görevleri çöz."),
+    el("span", "as-kapi__git", {}, "Oyuna gir", ikon("ileri"))));
   const ust = el("header", "as-ust", {},
     el("div", "as-ust__sus", { "aria-hidden": "true" }),
     bar,
@@ -149,8 +152,7 @@ export function anaSayfa(root: HTMLElement): void {
         el("h1", "s2-baslik", { id: "as-baslik" }, "Robotunu kur, kodla, ", el("span", "", {}, "kazan!")),
         el("p", "", {}, "Kodlama, yapay zekâ ve robotik tek çatı altında. Atölyedeki robotların dijital ikizleriyle okul öncesinden liseye, her seviyeye kendi atölyesi."),
         eylem),
-      yan),
-    kapilar);
+      yan));
   ust.querySelector(".as-ust__sus")!.innerHTML = `<svg width="100%" height="100%" preserveAspectRatio="xMaxYMax slice" viewBox="0 0 1280 520"><g fill="#E2DBFF"><circle cx="1180" cy="520" r="190"/><circle cx="930" cy="560" r="90"/></g></svg>`;
 
   /* ---------- atölyeler ---------- */
@@ -169,7 +171,7 @@ export function anaSayfa(root: HTMLElement): void {
   const atolyeler = el("section", "", { id: "atolyeler", "aria-labelledby": "atolyeler-baslik", style: "scroll-margin-top:16px" },
     el("div", "as-bolum-bas", {},
       el("div", "", {}, el("h2", "s2-baslik", { id: "atolyeler-baslik" }, "Atölyeler"),
-        el("p", "", {}, ogrenci ? "Senin atölyen kırmızı. Diğer seviyelere de göz atabilirsin." : "Seviyeni seç, sana uygun atölyeleri gör. Seçimin bu cihazda hatırlanır.")),
+        el("p", "", {}, ogrenci ? "Senin atölyen kırmızı. Diğer seviyelere de göz atabilirsin." : "Hangi seviyedesin? Seç, sana uygun atölyeler gelsin.")),
       seviyeSec),
     izgara);
 
@@ -198,8 +200,7 @@ export function ustCubuk(aktif: "atolyeler" | "yok" = "yok"): HTMLElement {
   const k = uygulama.kullanici;
   const menu = el("ul", "as-menu", { id: "as-menu" },
     el("li", "", {}, el("a", "", { href: "#atolyeler", ...(aktif === "atolyeler" ? { "aria-current": "page" } : {}) }, "Atölyeler")),
-    el("li", "", {}, el("a", "", { href: "lab/" }, "Robotik Laboratuvarı")),
-    el("li", "", {}, el("a", "", { href: "lab/#lig" }, "Sumo Ligi")),
+    el("li", "", {}, el("a", "", { href: "oyun/" }, "Oyun")),
     el("li", "", {}, el("a", "", { href: k instanceof Ogretmen ? "#panellerim" : uygulama.hesapli ? "#giris" : "#nasil" }, "Öğretmen")));
   const menuDugme = dugme({ metin: "Menü", ikon: "menu", yalnizIkon: true, kucuk: true }) as HTMLButtonElement;
   menuDugme.classList.add("as-menu-dugme");

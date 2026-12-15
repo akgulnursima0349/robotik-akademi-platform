@@ -2,10 +2,8 @@
 html, body.atolye-govde { background: #f3efe6; color: var(--murekkep); overflow: auto; }
 .atolye { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 18px clamp(14px, 4vw, 40px) 40px; gap: 18px; }
 .atolye[hidden] { display: none; }
-.atolye-ust { width: min(760px, 100%); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.atolye-geri { color: var(--mor); font-weight: 700; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
-.atolye-geri:hover, .atolye-geri:focus-visible { text-decoration: underline; }
-.atolye-modul { color: var(--soluk); font-weight: 600; }
+/* masa açıkken platform şeridi üstte görünür kalır */
+.atolye-govde .lab { top: 58px; }
 .atolye-kart { width: min(760px, 100%); background: var(--kagit); border-radius: 24px; padding: clamp(18px, 4vw, 32px); box-shadow: 0 10px 30px rgba(23,20,74,.08); display: grid; gap: 10px; }
 .atolye-kart h1 { margin: 0; font: 800 clamp(1.7rem, 4vw, 2.3rem)/1.15 var(--oyun); }
 .atolye-kart h2 { margin: 8px 0 0; font: 700 1.1rem var(--oyun); }
