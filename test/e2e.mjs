@@ -57,6 +57,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await p.title() === "Kızılırmak Macerası · Sivas Robotik", "Oyun kapısı Kızılırmak Macerası'nı açıyor");
   await p.goto(ADRES); await hazir(p);
   ok(await tasmaYok(p), "yatay taşma yok");
+  /* tembel yüklenen çizimler ekrana gelmeden inmez: hepsini indirip hiçbirinin kırık olmadığına bak */
+  await p.evaluate(() => document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = "eager"; }));
   await p.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0));
   await shot("1_karsilama");
 
