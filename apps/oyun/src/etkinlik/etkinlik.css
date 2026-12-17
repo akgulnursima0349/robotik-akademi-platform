@@ -4,6 +4,21 @@
 .etk-bas { display: grid; gap: 6px; }
 .etk-yonerge { display: flex; align-items: flex-start; gap: 12px; background: #f7f4ff; border: 1px solid #e2dcf7; border-radius: 18px; padding: 12px 14px; }
 .etk-yonerge p { margin: 0; flex: 1; font-size: 1.12rem; line-height: 1.5; }
+/* önce öğren: oyundan önceki kısa konu anlatımı */
+.etk-ogren { border: 1px solid #d8ecdf; background: #f3fbf6; border-radius: 18px; }
+.etk-ogren > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; cursor: pointer; list-style: none; font-weight: 700; }
+.etk-ogren > summary::-webkit-details-marker { display: none; }
+.etk-ogren > summary::after { content: "▾"; margin-left: auto; color: #0f6b3a; transition: transform .2s ease; }
+.etk-ogren[open] > summary::after { transform: rotate(180deg); }
+.etk-ogren > summary:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; border-radius: 18px; }
+.etk-ogren-etiket { padding: 3px 10px; border-radius: 999px; background: #0f6b3a; color: #fff; font-size: .82rem; letter-spacing: .02em; }
+.etk-ogren-konu { color: #24412f; }
+.etk-ogren-govde { display: grid; gap: 10px; padding: 0 16px 16px; }
+.etk-ogren-govde p { margin: 0; font-size: 1.06rem; line-height: 1.6; max-width: 70ch; }
+.etk-ogren-adimlar { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; line-height: 1.5; }
+.etk-biliyor { border-left: 4px solid var(--sari); background: #fff; border-radius: 0 12px 12px 0; padding: 10px 14px; }
+.etk-biliyor strong { display: block; margin-bottom: 2px; color: #7a5300; }
+.etk-ogren-govde .etk-dinle { justify-self: start; }
 .etk-dinle { flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--mor); background: #fff; color: var(--mor); font-weight: 700; cursor: pointer; }
 .etk-dinle:focus-visible, .etk button:focus-visible, .etk [tabindex="0"]:focus-visible, .etk-parca:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }
 .etk-cubuk { height: 12px; border-radius: 999px; background: var(--kum); overflow: hidden; }

@@ -243,12 +243,18 @@ describe("etkinlik sayfası", () => {
     expect($("h1")?.textContent).toBe("Balonları patlat");
     expect($("#etk-yonerge")?.textContent).toMatch(/balon/);
     expect($("#sra-serit-geri")?.getAttribute("href")).toBe("../#atolye/bilgisayar");
+    expect($<HTMLDetailsElement>("#etk-ogren")?.open).toBe(true);
+    expect($("#etk-ogren")?.textContent).toMatch(/Önce öğren/);
   });
   it("etkinlik bitince yıldız saklanır, başarı kartı sıradaki oyuna götürür", () => {
     $$<HTMLButtonElement>(".etk-nesne").forEach((b) => b.click());
     expect($(".etk-basari")).not.toBeNull();
     expect(JSON.parse(localStorage.getItem("sra-etkinlik-v1")!).gorevler.balonlar.yildiz).toBe(3);
     expect($("#etk-sonraki")?.getAttribute("href")).toBe("#hediyeler");
+  });
+  it("bitmiş derste konu anlatımı kapalı gelir", async () => {
+    await hashGit("#hediyeler"); await hashGit("#balonlar");
+    expect($<HTMLDetailsElement>("#etk-ogren")?.open).toBe(false);
   });
   it("önceki bitmeden ders kilitli; modülün ilk dersi hep açık", async () => {
     await hashGit("#meyveler");
@@ -268,5 +274,19 @@ describe("etkinlik sayfası", () => {
     $<HTMLButtonElement>("#etk-tekrar")!.click();
     for (const x of $$<HTMLButtonElement>(".etk-kutu-nesne")) { x.click(); x.click(); }
     expect(JSON.parse(localStorage.getItem("sra-etkinlik-v1")!).gorevler.hediyeler.yildiz).toBe(3);
+  });
+});
+
+describe("Önce öğren", () => {
+  it("her etkinlik dersinin konu anlatımı var; ilkokul dersleri en az iki paragraf", async () => {
+    const { ETKINLIK_OGREN, ETKINLIK_DERSLERI, etkinlikYeri } = await import("@sra/mufredat/etkinlik");
+    for (const d of ETKINLIK_DERSLERI) {
+      const o = ETKINLIK_OGREN[d.kimlik];
+      expect(o, d.kimlik).toBeDefined();
+      const ilkokul = etkinlikYeri(d.kimlik)!.modul.seviyeler.includes("ilkokul");
+      expect(o.metin.length, d.kimlik).toBeGreaterThanOrEqual(ilkokul ? 2 : 1);
+      for (const p of o.metin) expect(p.length, d.kimlik).toBeLessThan(400);
+    }
+    expect(Object.keys(ETKINLIK_OGREN).filter((k) => !ETKINLIK_DERSLERI.some((d) => d.kimlik === k))).toEqual([]);
   });
 });

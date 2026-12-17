@@ -6,7 +6,7 @@ import "../arayuz/stil.css";
 import "../atolye/atolye.css";
 import "./etkinlik.css";
 import {
-  ETKINLIK_KAYIT_ANAHTARI, etkinlikBirlestir, etkinlikDersi, etkinlikKaydiDuzelt, etkinlikSonraki, etkinlikYeri, etkinlikYildizi,
+  ETKINLIK_KAYIT_ANAHTARI, ETKINLIK_OGREN, etkinlikBirlestir, etkinlikDersi, etkinlikKaydiDuzelt, etkinlikSonraki, etkinlikYeri, etkinlikYildizi,
   type EtkinlikDersi, type EtkinlikKaydi
 } from "@sra/mufredat/etkinlik";
 import { baglantiKur, IlerlemeEsitleyici, Ogrenci, Oturum, type PlatformAyari } from "@sra/bulut";
@@ -64,6 +64,24 @@ function yildizlar(n: number) {
   return el("span", "atolye-yildiz", { role: "img", "aria-label": `${n} yıldız` }, ..."★★★".split("").map((y, i) => el("span", i < n ? "dolu" : "", { "aria-hidden": "true" }, y)));
 }
 
+/** "Önce öğren": oyundan önce okunan kısa konu anlatımı. İlk kez oynanırken açık, bitmiş derste kapalı gelir. */
+function ogrenBolumu(d: EtkinlikDersi, acik: boolean): HTMLElement | null {
+  const o = ETKINLIK_OGREN[d.kimlik];
+  if (!o) return null;
+  const okunacak = [...o.metin, ...(o.adimlar ?? []), ...(o.biliyor ? ["Biliyor muydun? " + o.biliyor] : [])].join(" ");
+  const govde = el("div", "etk-ogren-govde", {}, ...o.metin.map((p) => el("p", "", {}, p)));
+  if (o.adimlar) govde.append(el("ol", "etk-ogren-adimlar", {}, ...o.adimlar.map((a) => el("li", "", {}, a))));
+  if (o.biliyor) govde.append(el("aside", "etk-biliyor", {}, el("strong", "", {}, "Biliyor muydun?"), el("p", "", {}, o.biliyor)));
+  if ("speechSynthesis" in window) {
+    const dinle = el("button", "etk-dinle", { type: "button", "aria-label": "Konu anlatımını sesli dinle" }, "🔊 Dinle");
+    dinle.addEventListener("click", () => seslendir(okunacak));
+    govde.append(dinle);
+  }
+  const bolum = el("details", "etk-ogren", { id: "etk-ogren" }, el("summary", "", {}, el("span", "etk-ogren-etiket", {}, "Önce öğren"), el("span", "etk-ogren-konu", {}, d.ogretir)), govde);
+  (bolum as HTMLDetailsElement).open = acik;
+  return bolum;
+}
+
 function ders(d: EtkinlikDersi) {
   temizle?.(); temizle = null;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -93,7 +111,7 @@ function ders(d: EtkinlikDersi) {
   const durum = el("p", "etk-durum", { id: "etk-durum", "aria-live": "polite" });
   const alan = el("div", `etk-alan etk-alan--${d.veri.tur}`, { id: "etk-alan" });
   const sonuc = el("div", "etk-sonuc", { id: "etk-sonuc" });
-  const kart = el("section", "atolye-kart etk-kart-ana", { "aria-labelledby": "etk-baslik" }, bas, yonerge, ilerleme, alan, durum, sonuc);
+  const kart = el("section", "atolye-kart etk-kart-ana", { "aria-labelledby": "etk-baslik" }, bas, ogrenBolumu(d, yildiz === 0), yonerge, ilerleme, alan, durum, sonuc);
   kok.replaceChildren(ust, el("main", "atolye etk", {}, kart));
 
   let hata = 0, bitti = false;

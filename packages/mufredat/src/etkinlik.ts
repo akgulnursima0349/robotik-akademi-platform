@@ -3,6 +3,7 @@
    internette güvenlik ve robotun parçaları, yönleri, sensörleri. Her ders üç yıldızlı bir görevdir; yıldız hatalara göre verilir.
    Saf veri ve fonksiyonlar (DOM ve depolama yok). */
 import type { Atolye, IlerlemeKaydi, Seviye } from "./model";
+export { ETKINLIK_OGREN, type EtkinlikOgren } from "./etkinlik-ogren";
 
 export const ETKINLIK_KAYIT_ANAHTARI = "sra-etkinlik-v1";
 
