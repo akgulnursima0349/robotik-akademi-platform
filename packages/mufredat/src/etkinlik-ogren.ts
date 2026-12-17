@@ -6,6 +6,8 @@ export interface EtkinlikOgren {
   metin: string[];
   adimlar?: string[];
   biliyor?: string;
+  /** konu çizimi: portalın gorseller/ klasöründeki dosyanın adı (uzantısız) */
+  gorsel?: string;
 }
 
 export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {

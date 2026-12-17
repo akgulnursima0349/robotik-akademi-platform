@@ -15,6 +15,7 @@
 .etk-ogren-konu { color: #24412f; }
 .etk-ogren-govde { display: grid; gap: 10px; padding: 0 16px 16px; }
 .etk-ogren-govde p { margin: 0; font-size: 1.06rem; line-height: 1.6; max-width: 70ch; }
+.etk-ogren-gorsel { width: min(320px, 100%); height: auto; justify-self: center; border-radius: 16px; background: #fff; }
 .etk-ogren-adimlar { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; line-height: 1.5; }
 .etk-biliyor { border-left: 4px solid var(--sari); background: #fff; border-radius: 0 12px 12px 0; padding: 10px 14px; }
 .etk-biliyor strong { display: block; margin-bottom: 2px; color: #7a5300; }

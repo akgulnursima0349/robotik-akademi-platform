@@ -70,6 +70,7 @@ function ogrenBolumu(d: EtkinlikDersi, acik: boolean): HTMLElement | null {
   if (!o) return null;
   const okunacak = [...o.metin, ...(o.adimlar ?? []), ...(o.biliyor ? ["Biliyor muydun? " + o.biliyor] : [])].join(" ");
   const govde = el("div", "etk-ogren-govde", {}, ...o.metin.map((p) => el("p", "", {}, p)));
+  if (o.gorsel) govde.prepend(el("img", "etk-ogren-gorsel", { src: `../gorseller/${o.gorsel}.webp`, alt: "", width: "640", height: "480", loading: "lazy", decoding: "async" }));
   if (o.adimlar) govde.append(el("ol", "etk-ogren-adimlar", {}, ...o.adimlar.map((a) => el("li", "", {}, a))));
   if (o.biliyor) govde.append(el("aside", "etk-biliyor", {}, el("strong", "", {}, "Biliyor muydun?"), el("p", "", {}, o.biliyor)));
   if ("speechSynthesis" in window) {
