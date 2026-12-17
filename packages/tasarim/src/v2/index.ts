@@ -72,12 +72,17 @@ export function dugme(a: DugmeAyari): HTMLButtonElement | HTMLAnchorElement {
 /* ---------- atölye kartı ---------- */
 export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | "arduino" | "robotik";
 const ATOLYE_IKON: Record<AtolyeKimligi, Ikon2> = { bilgisayar: "bilgisayar", fare: "fare", blok: "yapboz", python: "terminal", cpp: "kod", arduino: "islemci", robotik: "robot" };
-export interface AtolyeAyari { kimlik: AtolyeKimligi; ad: string; aciklama: string; href: string; secili?: boolean; kilitli?: boolean }
+/** gorsel: kartın üstündeki resim (saydam arka planlı çizim; yoksa simge). meta: altta küçük bilgi ("25 bölüm"). */
+export interface AtolyeAyari { kimlik: AtolyeKimligi; ad: string; aciklama: string; href: string; secili?: boolean; kilitli?: boolean; gorsel?: string; meta?: string }
 export function atolyeKarti(a: AtolyeAyari): HTMLAnchorElement {
+  const ust = a.gorsel && !a.kilitli
+    ? el("span", "s2-atolye__ikon s2-atolye__gorsel", {}, el("img", "", { src: a.gorsel, alt: "", loading: "lazy", decoding: "async", width: "640", height: "480" }))
+    : el("span", "s2-atolye__ikon", {}, ikon(a.kilitli ? "kilit" : ATOLYE_IKON[a.kimlik]));
   const k = el("a", "s2-atolye" + (a.kilitli ? " s2-atolye--kilitli" : ""), { href: a.href, style: `--atolye: var(--sra2-atolye-${a.kimlik})` },
-    el("span", "s2-atolye__ikon", {}, ikon(a.kilitli ? "kilit" : ATOLYE_IKON[a.kimlik])),
+    ust,
     el("span", "s2-atolye__ad", {}, a.ad),
-    el("span", "s2-atolye__aciklama", {}, a.kilitli ? "Yakında" : a.aciklama));
+    el("span", "s2-atolye__aciklama", {}, a.kilitli ? "Yakında" : a.aciklama),
+    a.meta && !a.kilitli ? el("span", "s2-atolye__meta", {}, a.meta, ikon("ileri")) : null);
   if (a.secili) k.setAttribute("aria-current", "true");
   if (a.kilitli) { k.setAttribute("aria-disabled", "true"); k.removeAttribute("href"); }
   return k;

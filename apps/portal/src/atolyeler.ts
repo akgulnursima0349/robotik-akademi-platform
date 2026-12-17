@@ -9,7 +9,8 @@ export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | 
 
 /** Kartın gittiği yer: bugünkü kurslardan biri ya da Lab. null → yakında. */
 export type Hedef = { kurs: KursKimligi | "lab"; yol: string } | null;
-export interface Atolye { kimlik: AtolyeKimligi; ad: string; aciklama: string; hedef: Hedef }
+/** meta: kartın altındaki kısa bilgi (ders ve görev sayısı); sayılar testte müfredatla karşılaştırılır */
+export interface Atolye { kimlik: AtolyeKimligi; ad: string; aciklama: string; hedef: Hedef; meta?: string; gorsel?: string }
 
 /* kartlar atölye sayfalarına gider; dersler ve kurslar oradan açılır */
 const BLOK: Hedef = { kurs: "ilkokul", yol: "#atolye/kodla-oyna" };
@@ -28,32 +29,32 @@ const FARE: Hedef = { kurs: "lab", yol: "fare/" };
 /** İlk Robotum (okul öncesi): robotun parçaları, yönleri ve sensörleri */
 const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 
-const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef): Atolye => ({ kimlik, ad, aciklama, hedef });
+const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, meta?: string): Atolye => ({ kimlik, ad, aciklama, hedef, meta });
 
 /** Seviye → atölyeler (açıklar önce, yakında olanlar sonra) */
 export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
   "okul-oncesi": [
-    a("blok", "Kodla Oyna", "Bloklarla robotu yürüt; her yönerge sesli okunur.", BLOK),
-    a("fare", "Fareyi Öğreniyorum", "Robi ile 15 bölüm: tıkla, sürükle, topla.", FARE),
-    a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT)
+    a("blok", "Kodla Oyna", "Bloklarla robotu yürüt; her yönerge sesli okunur.", BLOK, "8 bölüm · 2 dünya"),
+    a("fare", "Fareyi Öğreniyorum", "Robi ile tıkla, sürükle, topla.", FARE, "15 bölüm"),
+    a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT, "4 oyun")
   ],
   ilkokul: [
-    a("blok", "Kodla Oyna", "Sürükle-bırak bloklarla bulmaca çöz.", BLOK),
-    a("python", "Python", "Adım adım Python ve yapay zekâ (4–6. sınıf).", JUNIOR),
-    a("robotik", "Robotik", "Akademinin robotları 3D: SiroLine, Kenshin, RizBot.", LAB),
-    a("bilgisayar", "Bilgisayarla Tanışma", "Klavye, dosya, internet güvenliği.", BILGISAYAR)
+    a("blok", "Kodla Oyna", "Eğer, döngü ve hata ayıklama: bloklarla bulmaca çöz.", BLOK, "17 bölüm · 4 dünya"),
+    a("python", "Python", "Adım adım Python ve yapay zekâ (4–6. sınıf).", JUNIOR, "Tarayıcıda gerçek Python"),
+    a("robotik", "Robotik", "Akademinin robotları 3D: SiroLine, Kenshin, RizBot.", LAB, "8 ders · 6 görev"),
+    a("bilgisayar", "Bilgisayarla Tanışma", "Bilgisayarın içi, klavye, dosyalar, araştırma ve güvenlik.", BILGISAYAR, "17 oyun · 5 konu")
   ],
   ortaokul: [
-    a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON),
-    a("robotik", "Robotik", "Kenshin'i kodla, sumo liginde yarıştır.", LAB),
-    a("arduino", "Arduino", "LED, sensör, motor: devre kur, kodla.", ARDUINO),
-    a("cpp", "C++", "Yaz, çalıştır, görevle öğren: robotların dili.", CPP)
+    a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON, "Tarayıcıda gerçek Python"),
+    a("robotik", "Robotik", "Kenshin'i kodla, sumo liginde yarıştır.", LAB, "18 ders · 15 görev"),
+    a("arduino", "Arduino", "LED, sensör, motor: devre kur, kodla.", ARDUINO, "17 görev"),
+    a("cpp", "C++", "Yaz, çalıştır, görevle öğren: robotların dili.", CPP, "10 görev")
   ],
   lise: [
-    a("python", "Python", "Gerçek Python ve makine öğrenmesi.", PYTHON),
-    a("robotik", "Robotik", "Gerçek fizikle robot tasarla ve yarıştır.", LAB),
-    a("arduino", "Arduino", "Sensörler, LCD, kumanda ve mBot.", ARDUINO),
-    a("cpp", "C++", "Algoritmalar, bit işlemleri ve gömülü sistem mantığı.", CPP)
+    a("python", "Python", "Gerçek Python ve makine öğrenmesi.", PYTHON, "Tarayıcıda gerçek Python"),
+    a("robotik", "Robotik", "Gerçek fizikle robot tasarla ve yarıştır.", LAB, "24 ders · 9 görev"),
+    a("arduino", "Arduino", "Sensörler, LCD, kumanda ve mBot.", ARDUINO, "17 görev"),
+    a("cpp", "C++", "Algoritmalar, bit işlemleri ve gömülü sistem mantığı.", CPP, "16 görev")
   ]
 };
 

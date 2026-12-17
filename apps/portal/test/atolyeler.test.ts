@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acilisSeviyesi, kursSeviyesi, SEVIYE_ATOLYELERI, seviyeOku, seviyeYaz, VARSAYILAN_SEVIYE } from "../src/atolyeler";
+import { acilisSeviyesi, kursSeviyesi, SEVIYE_ATOLYELERI, seviyeOku, seviyeYaz, VARSAYILAN_SEVIYE, type Seviye } from "../src/atolyeler";
 
 const acik = (s: keyof typeof SEVIYE_ATOLYELERI) => SEVIYE_ATOLYELERI[s].filter((a) => a.hedef).map((a) => `${a.kimlik}:${a.hedef!.kurs}`);
 const yakinda = (s: keyof typeof SEVIYE_ATOLYELERI) => SEVIYE_ATOLYELERI[s].filter((a) => !a.hedef).map((a) => a.kimlik).sort();
@@ -52,5 +52,23 @@ describe("seviye seçimi", () => {
     expect(seviyeOku({ getItem: () => { throw new Error("kapalı"); } })).toBe(VARSAYILAN_SEVIYE);
     expect(seviyeOku(null)).toBe(VARSAYILAN_SEVIYE);
     expect(() => seviyeYaz({ setItem: () => { throw new Error("dolu"); } }, "lise")).not.toThrow();
+  });
+});
+
+describe("kartların ders ve görev sayıları müfredatla aynı", () => {
+  it("her açık kartın meta bilgisi seviyenin önerilen modüllerinden sayılır", async () => {
+    const m = await import("@sra/mufredat");
+    const atolye: Record<string, import("@sra/mufredat").Atolye> = { "#atolye/kodla-oyna": m.KODLA_OYNA, "#atolye/bilgisayar": m.BILGISAYAR, "#atolye/ilk-robot": m.ILK_ROBOT, "#atolye/robotik": m.ROBOTIK, "#atolye/arduino": m.ARDUINO, "#atolye/cpp": m.CPP };
+    const birim: Record<string, string> = { "#atolye/kodla-oyna": "bölüm", "#atolye/bilgisayar": "oyun", "#atolye/ilk-robot": "oyun" };
+    for (const [sev, liste] of Object.entries(SEVIYE_ATOLYELERI)) for (const a of liste) {
+      expect(a.meta, `${sev} ${a.ad}`).toBeTruthy();
+      const at = a.hedef && atolye[a.hedef.yol];
+      if (!at) continue;
+      const ms = m.seviyeSirasi(at, sev as Seviye).onerilen;
+      const say = (t: string) => ms.flatMap((x) => x.dersler).filter((d) => d.tur === t).length;
+      const b = birim[a.hedef!.yol];
+      const beklenen = b ? `${say("gorev")} ${b}` : [say("ders") ? `${say("ders")} ders` : "", `${say("gorev")} görev`].filter(Boolean).join(" · ");
+      expect(a.meta!.startsWith(beklenen), `${sev} ${a.ad}: ${a.meta} / ${beklenen}`).toBe(true);
+    }
   });
 });

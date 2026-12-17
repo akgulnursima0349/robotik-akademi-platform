@@ -159,7 +159,7 @@ export function anaSayfa(root: HTMLElement): void {
   const izgara = el("div", "as-izgara", { id: "as-izgara", "aria-live": "polite" });
   const doldur = () => {
     izgara.replaceChildren(...SEVIYE_ATOLYELERI[seviye].map((a) => {
-      const kart = atolyeKarti({ kimlik: a.kimlik, ad: a.ad, aciklama: a.aciklama, href: a.hedef?.yol ?? "", kilitli: !a.hedef, secili: !!a.hedef && a.hedef.kurs === ogrenci?.kurs });
+      const kart = atolyeKarti({ kimlik: a.kimlik, ad: a.ad, aciklama: a.aciklama, meta: a.meta, gorsel: a.gorsel, href: a.hedef?.yol ?? "", kilitli: !a.hedef, secili: !!a.hedef && a.hedef.kurs === ogrenci?.kurs });
       kart.dataset.atolye = a.kimlik;
       if (a.hedef) kart.dataset.kurs = a.hedef.kurs;
       return kart;

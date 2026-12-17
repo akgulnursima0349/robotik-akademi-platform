@@ -26,6 +26,7 @@ export const MOTOR_VE_TEKER: DersTanimi = {
         aciklama: "Büyük tekerin çevresi daha uzun. Bir turda çevresi kadar yol alır."
       }
     },
+    { bit: "anlatiyor", metin: "Bisiklet de böyle çalışır: teker bir tur dönünce bisiklet tekerin çevresi kadar ilerler. Tekeri büyük olan bisiklet aynı pedal turuyla daha uzağa gider.", gorsel: { tur: "cizim", ad: "teker-cevresi" } },
     { bit: "ipucu", metin: "mBot'un tekeri yaklaşık 6 santimetre. Bir turda yaklaşık 20 santimetre gider: bir cetvel boyu kadar!", gorsel: { tur: "sahne", ad: "mbot-tekerler" } }
   ],
   dene: {
@@ -63,6 +64,7 @@ export const DONMEK: DersTanimi = {
         aciklama: "Hızlı teker daha çok yol alır, robot yavaş tekerin yanına doğru döner: sağa."
       }
     },
+    { bit: "anlatiyor", metin: "İş makinelerinin ve tankların direksiyonu yoktur. Bir tarafın paleti yavaşlar ya da geri döner, öteki ileri gider; araç böyle döner. mBot da aynı yolu kullanır.", gorsel: { tur: "cizim", ad: "iki-teker-hizlari" } },
     { bit: "ipucu", metin: "Programda dönmek kolay: Sağa dön ya da Sola dön kartı robotu yerinde çeyrek tur çevirir.", gorsel: { tur: "sahne", ad: "mbot-tekerler" } }
   ],
   dene: {
@@ -94,6 +96,7 @@ export const SENSOR_NE_GORUR: DersTanimi = {
     { bit: "anlatiyor", metin: M.sensorler, gorsel: { tur: "cizim", ad: "mbot-sensorleri" } },
     { bit: "anlatiyor", metin: "Işık sensörü odanın aydınlık mı karanlık mı olduğunu bilir. Çizgi sensörü yerin siyah mı beyaz mı olduğunu görür.", gorsel: { tur: "sahne", ad: "mbot-kart" } },
     { bit: "sasiriyor", metin: M.yanki, gorsel: { tur: "cizim", ad: "ultrasonik-yanki" } },
+    { bit: "anlatiyor", metin: "Arabaların park sensörü de böyle çalışır: tampondan ses gönderir. Yankı ne kadar çabuk dönerse engel o kadar yakındır ve uyarı sesi sıklaşır.", gorsel: { tur: "cizim", ad: "ultrasonik-yanki" } },
     {
       bit: "dusunuyor", metin: "Yarasalar da karanlıkta böyle yol bulur! Peki robot bir duvara yaklaşırsa ne olur?",
       gorsel: { tur: "sahne", ad: "mbot-ultrasonik" },
@@ -149,6 +152,7 @@ export const EGER_DEGILSE: DersTanimi = {
         aciklama: "Önü kapalı değil, öyleyse \"değilse\" kısmı çalışır: robot ileri gider."
       }
     },
+    { bit: "anlatiyor", metin: "Çevremizdeki makineler de karar verir: otomatik kapı eğer önünde biri varsa açılır, değilse kapalı kalır. Sokak lambası eğer hava karardıysa yanar.", gorsel: { tur: "cizim", ad: "eger-degilse" } },
     { bit: "ipucu", metin: "Eğer kartını Tekrarla kartının içine koyarsan robot her adımda yeniden bakar ve karar verir.", gorsel: { tur: "cizim", ad: "eger-degilse" } }
   ],
   dene: {
@@ -179,6 +183,7 @@ export const DONGU_VE_SENSOR: DersTanimi = {
   anlat: [
     { bit: "anlatiyor", metin: "Tekrarla kartı bir işi kaç kez yapacağını bilir: 3 kez, 5 kez. Ama sokağın kaç kare olduğunu bilmiyorsak?", gorsel: { tur: "cizim", ad: "surece-dongu" } },
     { bit: "anlatiyor", metin: M.surece, gorsel: { tur: "cizim", ad: "surece-dongu" } },
+    { bit: "anlatiyor", metin: "Günlük hayatta da böyle döngüler kurarız: bardak dolana kadar su koy, zil çalana kadar oyna. Kaç kez tekrar edeceğimizi bilmeyiz, koşula bakarız.", gorsel: { tur: "cizim", ad: "surece-dongu" } },
     {
       bit: "dusunuyor", metin: "Aynı program kısa sokakta da uzun sokakta da çalışır. Robot her adımda önüne bakar.", gorsel: { tur: "cizim", ad: "surece-dongu" },
       soru: {
@@ -223,6 +228,7 @@ export const ENERJI_DERSI: DersTanimi = {
         aciklama: "Her karlı kare 2 enerji: 3 × 2 = 6. Batarya 5, yetmez."
       }
     },
+    { bit: "anlatiyor", metin: "Telefonun bataryası da oyun oynarken ve ekran parlakken daha çabuk biter. Robot da hızlı gittiğinde, yük taşıdığında ya da yokuş çıktığında daha çok enerji harcar.", gorsel: { tur: "cizim", ad: "batarya-enerji" } },
     { bit: "ipucu", metin: "Uzun bir yolda önce planla: batarya nerede biter? Şarj istasyonuna o zamandan önce uğra.", gorsel: { tur: "cizim", ad: "batarya-enerji" } }
   ],
   dene: {
@@ -260,6 +266,7 @@ export const CIZGIYI_IZLE: DersTanimi = {
         aciklama: "Robot çizginin sağına kaymış; çizgiye geri dönmek için sola döner."
       }
     },
+    { bit: "anlatiyor", metin: "Fabrikalarda ve depolarda malzeme taşıyan robotlar da yerdeki çizgileri izleyerek yol bulur. Yolu değiştirmek için yere yeni bir çizgi çekmek yeter.", gorsel: { tur: "cizim", ad: "iki-goz-cizgi" } },
     { bit: "ipucu", metin: "İki göz de beyazda kalırsa robot çizgiyi kaybetmiştir. Biraz geri gidip yeniden arayabilir.", gorsel: { tur: "sahne", ad: "mbot-cizgi-sensoru" } }
   ],
   dene: {
@@ -290,6 +297,7 @@ export const MINI_PROJE: DersTanimi = {
   anlat: [
     { bit: "seviniyor", metin: M.tasarim, gorsel: { tur: "cizim", ad: "harita-tasarla" } },
     { bit: "anlatiyor", metin: "İyi bir görev ne zor ne çok kolaydır. Birkaç köşe, biraz kar, belki bir şarj istasyonu.", gorsel: { tur: "cizim", ad: "harita-tasarla" } },
+    { bit: "anlatiyor", metin: "Mühendisler de önce plan yapar: çizer, dener, hatayı bulur ve düzeltir. Haritanı bitirince önce kendin çöz; zorlandığın yeri değiştir.", gorsel: { tur: "cizim", ad: "harita-tasarla" } },
     { bit: "ipucu", metin: "Haritanın bir kodu var. Kodu arkadaşına ver; o da senin haritanı açıp çözsün.", gorsel: { tur: "cizim", ad: "harita-tasarla" } }
   ],
   dene: {

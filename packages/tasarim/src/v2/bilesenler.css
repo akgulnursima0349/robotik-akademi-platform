@@ -45,6 +45,13 @@
 .s2-atolye:focus-visible { box-shadow: 0 var(--sra2-taban-2) 0 var(--sra2-kart-taban), var(--sra2-odak); border-radius: var(--sra2-kose-3) }
 .s2-atolye__ikon { height: 72px; border-radius: var(--sra2-kose-2); display: grid; place-items: center; background: var(--atolye, var(--sra2-mor-acik)) }
 .s2-atolye__ikon .s2-ikon { width: 38px; height: 38px }
+.s2-atolye__gorsel { height: auto; aspect-ratio: 4 / 3; overflow: hidden; place-items: end center }
+.s2-atolye__gorsel img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform var(--sra2-orta) var(--sra2-yay) }
+.s2-atolye:hover .s2-atolye__gorsel img { transform: scale(1.04) }
+.s2-atolye__meta { margin-top: auto; padding-top: var(--sra2-b2); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--sra2-boy-1); font-weight: 800; color: var(--sra2-mor-taban) }
+.s2-atolye__meta .s2-ikon { width: 18px; height: 18px; transition: transform var(--sra2-hizli) }
+.s2-atolye:hover .s2-atolye__meta .s2-ikon { transform: translateX(3px) }
+.s2-atolye[aria-current="true"] .s2-atolye__meta { color: #fff }
 .s2-atolye__ad { font-family: var(--sra2-yazi-baslik); font-weight: 800; font-size: var(--sra2-boy-4); line-height: 1.1 }
 .s2-atolye__aciklama { font-size: var(--sra2-boy-1); font-weight: 700; color: var(--sra2-murekkep-2) }
 .s2-atolye[aria-current="true"] { background: var(--sra2-kirmizi); color: #fff; box-shadow: 0 var(--sra2-taban-2) 0 var(--sra2-kirmizi-taban) }
