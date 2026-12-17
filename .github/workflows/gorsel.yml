@@ -1,0 +1,94 @@
+# Gemini ile görsel üretimi. Kendiliğinden çalışmaz: Actions sekmesinden elle başlatılır ya da gorsel-istek dalına
+# istek.json içeren bir commit gönderilince çalışır. Anahtar depoda değil, GEMINI_API_KEY adlı repo secret'ında durur.
+# Sonuç (son/*.webp, gunluk.json, kayit.txt) gorsel-sonuc dalına yazılır; seçilen görseller ayrı bir commit'le main'e girer.
+name: Görsel üret
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "modeller (anahtarı ve erişilebilen modelleri dener, ücretsiz) ya da uret"
+        default: modeller
+        type: choice
+        options: [modeller, uret]
+      kimlik:
+        description: "Üretilecek görseller (virgülle), boşsa grup kullanılır"
+        default: ""
+      grup:
+        description: "istemler.json'daki grup adı ya da hepsi"
+        default: ""
+      aday:
+        description: "Her görsel için aday sayısı (1-4)"
+        default: "1"
+      model:
+        description: "Boşsa istemler.json'daki model"
+        default: ""
+  push:
+    branches: [gorsel-istek]
+permissions:
+  contents: write
+concurrency: { group: gorsel, cancel-in-progress: false }
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: İstek
+        id: istek
+        env:
+          OLAY: ${{ github.event_name }}
+          G_MOD: ${{ inputs.mod }}
+          G_KIMLIK: ${{ inputs.kimlik }}
+          G_GRUP: ${{ inputs.grup }}
+          G_ADAY: ${{ inputs.aday }}
+          G_MODEL: ${{ inputs.model }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            let i = { mod: process.env.G_MOD, kimlik: process.env.G_KIMLIK, grup: process.env.G_GRUP, aday: process.env.G_ADAY, model: process.env.G_MODEL };
+            if (process.env.OLAY === "push") i = JSON.parse(fs.readFileSync("araclar/gorsel/istek.json", "utf8"));
+            const temiz = (v, d) => String(v || d || "").replace(/[^A-Za-z0-9,._-]/g, "");
+            const satir = [["mod", temiz(i.mod, "modeller")], ["kimlik", temiz(i.kimlik)], ["grup", temiz(i.grup)], ["aday", temiz(i.aday, "1")], ["model", temiz(i.model)]];
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, satir.map(([k, v]) => k + "=" + v).join("\n") + "\n");
+          '
+      - name: sharp (yalnızca bu iş için)
+        if: steps.istek.outputs.mod == 'uret'
+        run: mkdir -p /tmp/arac && cd /tmp/arac && npm init -y >/dev/null && npm i --no-audit --no-fund sharp@0.34
+      - name: Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SHARP_DIZIN: /tmp/arac
+          MOD: ${{ steps.istek.outputs.mod }}
+          KIMLIK: ${{ steps.istek.outputs.kimlik }}
+          GRUP: ${{ steps.istek.outputs.grup }}
+          ADAY: ${{ steps.istek.outputs.aday }}
+          MODEL: ${{ steps.istek.outputs.model }}
+        run: |
+          mkdir -p araclar/gorsel/cikti
+          set --
+          if [ "$MOD" = "modeller" ]; then set -- --modeller; else
+            [ -n "$KIMLIK" ] && set -- "$@" --kimlik "$KIMLIK"
+            [ -n "$GRUP" ] && set -- "$@" --grup "$GRUP"
+            set -- "$@" --aday "$ADAY"
+            [ -n "$MODEL" ] && set -- "$@" --model "$MODEL"
+          fi
+          set -o pipefail
+          node araclar/gorsel/uret.mjs "$@" 2>&1 | tee araclar/gorsel/cikti/kayit.txt
+      - name: Sonucu gorsel-sonuc dalına yaz
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          d=$(mktemp -d)
+          cp -r araclar/gorsel/cikti/. "$d"/ 2>/dev/null || true
+          rm -rf "$d/ham"
+          cd "$d"
+          git init -q -b gorsel-sonuc
+          git config user.name "github-actions[bot]"
+          git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q --allow-empty -m "Görsel üretimi: ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" gorsel-sonuc
