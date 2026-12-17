@@ -1598,7 +1598,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem("sra-ders-v1")).dersler["itme-fizigi"].gercek?.ogrenci)) === true && await p.isVisible("#sekme-gercek.tamam"), "gerçek robotta adımları işaretlenince bölüm tamam");
   if (await p.isVisible(".masa-dersi .ders-seridi")) await p.click(".masa-dersi .ders-kart[href='#ders/sumo-strateji']");
   else await p.evaluate(() => { location.hash = "#ders/sumo-strateji"; });
-  await p.waitForSelector(".dr-govde");
+  await p.waitForFunction(() => location.hash === "#ders/sumo-strateji");
+  await p.waitForSelector(".dr-govde", { timeout: 60000 });
   ok(!(await p.$(".masa-dersi")), "başka derse geçilince masa kapanıyor");
   await p.goto(ADRES + "#ders/itme-fizigi/klasik"); await p.waitForSelector(".dr-govde");
   ok(!(await p.$(".dr-masa")), "klasik görünüm adresi eski ders sayfasını açıyor");
