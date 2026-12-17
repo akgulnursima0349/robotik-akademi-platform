@@ -35,7 +35,9 @@ const ATOLYE_GORSELI: Partial<Record<AtolyeKimligi, string>> = {
   blok: "gorseller/atolye-blok.webp",
   robotik: "gorseller/atolye-robotik.webp",
   cpp: "gorseller/atolye-cpp.webp",
-  bilgisayar: "gorseller/atolye-bilgisayar.webp"
+  bilgisayar: "gorseller/atolye-bilgisayar.webp",
+  arduino: "gorseller/atolye-arduino.webp",
+  fare: "gorseller/atolye-fare.webp"
 };
 
 const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, meta?: string, gorsel?: string): Atolye => ({ kimlik, ad, aciklama, hedef, meta, gorsel: gorsel ?? ATOLYE_GORSELI[kimlik] });
