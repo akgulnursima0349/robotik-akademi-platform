@@ -29,7 +29,12 @@ const FARE: Hedef = { kurs: "lab", yol: "fare/" };
 /** İlk Robotum (okul öncesi): robotun parçaları, yönleri ve sensörleri */
 const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 
-const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, meta?: string): Atolye => ({ kimlik, ad, aciklama, hedef, meta });
+/** Atölye kartlarının çizimleri (public/gorseller altında, saydam arka planlı) */
+const ATOLYE_GORSELI: Partial<Record<AtolyeKimligi, string>> = {
+  python: "gorseller/atolye-python.webp"
+};
+
+const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, meta?: string): Atolye => ({ kimlik, ad, aciklama, hedef, meta, gorsel: ATOLYE_GORSELI[kimlik] });
 
 /** Seviye → atölyeler (açıklar önce, yakında olanlar sonra) */
 export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
