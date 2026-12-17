@@ -1,4 +1,4 @@
-/* Etkinlik atölyeleri: Bilgisayarla Tanışma (okul öncesi ve ilkokul) ve İlk Robotum (okul öncesi).
+/* Etkinlik atölyeleri: Bilgisayarla Tanışma (ilkokul; fareyle tanış modülü okul öncesi içindir) ve İlk Robotum (okul öncesi).
    Dersler oyunun etkinlik sayfasında (oyun/etkinlik.html#<kimlik>) açılır: fareyle tıklama, sürükleme, klavye, dosyalar,
    internette güvenlik ve robotun parçaları, yönleri, sensörleri. Her ders üç yıldızlı bir görevdir; yıldız hatalara göre verilir.
    Saf veri ve fonksiyonlar (DOM ve depolama yok). */
@@ -27,10 +27,12 @@ export interface CopVerisi { tur: "cop"; dosyalar: { ad: string; simge: string }
 export interface SecVerisi { tur: "sec"; sorular: { soru: string; mesaj?: string; secenekler: { yazi: string; simge?: string }[]; dogru: number; aciklama: string }[] }
 /** Bulma: resimde söylenen parçaya dokunulur */
 export interface BulVerisi { tur: "bul"; resim: "robot"; sorular: { parca: string; soru: string; aciklama: string }[] }
+/** Kısayol: anlatılan iş için doğru Ctrl kısayoluna basılır (ekrandaki Ctrl ve harf tuşlarıyla da olur) */
+export interface KisayolVerisi { tur: "kisayol"; gorevler: { durum: string; tus: string; ad: string; aciklama: string }[] }
 /** Yön: oklarla robotun programı yazılır, robot hedefe gider */
 export interface YonVerisi { tur: "yon"; bolumler: { genislik: number; yukseklik: number; robot: [number, number]; hedef: [number, number]; engeller: [number, number][]; enCokAdim: number }[] }
 
-export type EtkinlikVerisi = TiklaVerisi | CiftTiklaVerisi | AyirVerisi | YolVerisi | HarfVerisi | KelimeVerisi | DuzeltVerisi | CopVerisi | SecVerisi | BulVerisi | YonVerisi;
+export type EtkinlikVerisi = TiklaVerisi | CiftTiklaVerisi | AyirVerisi | YolVerisi | HarfVerisi | KelimeVerisi | DuzeltVerisi | CopVerisi | SecVerisi | BulVerisi | YonVerisi | KisayolVerisi;
 export type EtkinlikTuru = EtkinlikVerisi["tur"];
 
 export interface EtkinlikDersi {
@@ -49,7 +51,7 @@ export interface EtkinlikAtolyesi { kimlik: "bilgisayar" | "ilk-robot"; ad: stri
 
 /* ---------- Bilgisayarla Tanışma ---------- */
 const FARE: EtkinlikModulu = {
-  kimlik: "fare", ad: "Fareyle tanış", aciklama: "Tıkla, iki kez tıkla, sürükle ve yolu izle.", seviyeler: ["okul-oncesi", "ilkokul"],
+  kimlik: "fare", ad: "Fareyle tanış", aciklama: "Tıkla, iki kez tıkla, sürükle ve yolu izle.", seviyeler: ["okul-oncesi"],
   dersler: [
     { kimlik: "balonlar", ad: "Balonları patlat", ogretir: "Tıklamak", yonerge: "Farenin okunu bir balonun üstüne getir ve bir kez tıkla. Bütün balonları patlat!",
       veri: { tur: "tikla", nesne: "🎈", nesneAdi: "balon", adet: 8 }, sonuc: "Tıklamak, bilgisayara 'bunu seçtim' demektir." },
@@ -67,6 +69,34 @@ const FARE: EtkinlikModulu = {
       sonuc: "Eline hâkim oldun: fareyi istediğin yere götürebiliyorsun." }
   ]
 };
+const DONANIM: EtkinlikModulu = {
+  kimlik: "donanim", ad: "Bilgisayarın içi", aciklama: "Girdi, çıktı, işlemci, bellek ve depolama.", seviyeler: ["ilkokul"],
+  dersler: [
+    { kimlik: "girdi-cikti", ad: "Girdi mi, çıktı mı?", ogretir: "Girdi, çıktı ve depolama aygıtları",
+      yonerge: "Bilgisayara bilgi veren aygıtlar girdi, bilgisayardan bize bilgi getirenler çıktıdır. Bilgiyi saklayanlar ise depolama aygıtıdır. Her aygıtı doğru kutuya sürükle.",
+      veri: { tur: "ayir", kutular: [{ kimlik: "girdi", ad: "Girdi", simge: "⬇️" }, { kimlik: "cikti", ad: "Çıktı", simge: "⬆️" }, { kimlik: "depo", ad: "Depolama", simge: "🗄️" }],
+        kartlar: [
+          { ad: "Klavye", simge: "⌨️", kutu: "girdi", neden: "Klavyeyle bilgisayara harf ve komut gönderirsin." },
+          { ad: "Ekran", simge: "🖥️", kutu: "cikti", neden: "Ekran, bilgisayarın sonucunu sana gösterir." },
+          { ad: "Mikrofon", simge: "🎙️", kutu: "girdi", neden: "Mikrofon sesini bilgisayara taşır." },
+          { ad: "Hoparlör", simge: "🔊", kutu: "cikti", neden: "Hoparlör bilgisayardaki sesi duymanı sağlar." },
+          { ad: "USB bellek", simge: "💾", kutu: "depo", neden: "USB bellek dosyaları saklar ve taşır." },
+          { ad: "Fare", simge: "🖱️", kutu: "girdi", neden: "Fareyle neyi seçtiğini bilgisayara söylersin." },
+          { ad: "Yazıcı", simge: "🖨️", kutu: "cikti", neden: "Yazıcı bilgisayardaki belgeyi kâğıda çıkarır." },
+          { ad: "Kamera", simge: "📷", kutu: "girdi", neden: "Kamera görüntüyü bilgisayara gönderir." },
+          { ad: "Sabit disk", simge: "🗄️", kutu: "depo", neden: "Bilgisayar kapansa da dosyalar diskte kalır." }] },
+      sonuc: "Girdi → işlem → çıktı: her bilgisayar ve her robot bu sırayla çalışır. Robotun sensörü girdi, motoru çıktıdır." },
+    { kimlik: "bilgisayarin-beyni", ad: "Bilgisayarın beyni", ogretir: "İşlemci, RAM ve depolama",
+      yonerge: "Bilgisayarı bir mutfak gibi düşün: aşçı işlemci, tezgâh RAM, dolap depolamadır. Her soruda doğru cevabı seç.",
+      veri: { tur: "sec", sorular: [
+        { soru: "Hesapları yapan, komutları çalıştıran parça hangisi?", secenekler: [{ yazi: "İşlemci (CPU)", simge: "🧠" }, { yazi: "Hoparlör", simge: "🔊" }, { yazi: "Fare", simge: "🖱️" }], dogru: 0, aciklama: "İşlemci saniyede milyarlarca işlem yapar; bilgisayarın aşçısıdır." },
+        { soru: "Bilgisayar kapanınca içindeki her şey silinen bellek hangisi?", secenekler: [{ yazi: "Sabit disk" }, { yazi: "RAM" }, { yazi: "USB bellek" }], dogru: 1, aciklama: "RAM çalışma tezgâhıdır: hızlıdır ama elektrik gidince boşalır. Bu yüzden işini kaydetmelisin." },
+        { soru: "Çok sayıda program aynı anda açılınca bilgisayar yavaşladı. En çok hangisi dolmuş olabilir?", secenekler: [{ yazi: "RAM" }, { yazi: "Klavye" }, { yazi: "Ekran" }], dogru: 0, aciklama: "Açık her program tezgâhta yer kaplar. Tezgâh dolunca işler yavaşlar; kullanmadığın programları kapat." },
+        { soru: "Fotoğrafların yıllarca kalması için nereye kaydedilir?", secenekler: [{ yazi: "RAM'e" }, { yazi: "Sabit diske ya da buluta" }, { yazi: "İşlemciye" }], dogru: 1, aciklama: "Depolama dolaba benzer: kalıcıdır. Önemli dosyaların bir kopyasını da başka yerde tut." },
+        { soru: "Robotumuzun beyni olan Arduino kartında da işlemci var mı?", secenekler: [{ yazi: "Evet, küçük bir işlemcisi var" }, { yazi: "Hayır, sadece kablo var" }], dogru: 0, aciklama: "Arduino'nun küçük bir işlemcisi (mikrodenetleyici) vardır; yazdığın kodu o çalıştırır." }] },
+      sonuc: "İşlemci düşünür, RAM o anki işi tutar, depolama kalıcı olarak saklar." }
+  ]
+};
 const KLAVYE: EtkinlikModulu = {
   kimlik: "klavye", ad: "Klavye", aciklama: "Harfleri bul, kelime yaz, hataları düzelt.", seviyeler: ["ilkokul"],
   dersler: [
@@ -81,7 +111,18 @@ const KLAVYE: EtkinlikModulu = {
         { baslangic: "Sivasgüzel", hedef: "Sivas güzel", yonerge: "İki kelime birleşmiş. Araya boşluk koy." },
         { baslangic: "kenshin kazandı", hedef: "Kenshin kazandı", yonerge: "Robotun adı büyük harfle başlamalı. Baştaki k harfini büyük yap." },
         { baslangic: "Kar yağdı", hedef: "Kar yağıyor", yonerge: "Sondaki 'yağdı' kelimesini silip yerine 'yağıyor' yaz." }] },
-      sonuc: "Backspace solundakini, Delete sağındakini siler. Enter bitirdiğini söyler." }
+      sonuc: "Backspace solundakini, Delete sağındakini siler. Enter bitirdiğini söyler." },
+    { kimlik: "kisayollar", ad: "Kısayol ustası", ogretir: "Ctrl+C, Ctrl+V, Ctrl+Z ve diğerleri",
+      yonerge: "Kısayol, iki tuşa birlikte basarak işi hızlıca yapmaktır. Ctrl tuşunu basılı tut ve harfe bas. Mac'te Ctrl yerine ⌘ Cmd tuşu kullanılır.",
+      veri: { tur: "kisayol", gorevler: [
+        { durum: "Ödevindeki bir cümleyi seçtin. Onu kopyala.", tus: "c", ad: "Kopyala", aciklama: "Ctrl+C seçtiğini kopyalar; İngilizce copy kelimesinden gelir." },
+        { durum: "Kopyaladığın cümleyi yeni yere yapıştır.", tus: "v", ad: "Yapıştır", aciklama: "Ctrl+V kopyalananı imlecin olduğu yere yapıştırır." },
+        { durum: "Eyvah, yanlışlıkla bir paragrafı sildin! Geri al.", tus: "z", ad: "Geri al", aciklama: "Ctrl+Z son yaptığını geri alır. En çok işe yarayan kısayoldur." },
+        { durum: "Sayfadaki her şeyi seçmek istiyorsun.", tus: "a", ad: "Tümünü seç", aciklama: "Ctrl+A sayfadaki her şeyi seçer (all: hepsi)." },
+        { durum: "Bir resmi bulunduğu yerden kesip başka yere taşıyacaksın. Önce kes.", tus: "x", ad: "Kes", aciklama: "Ctrl+X seçtiğini keser; sonra Ctrl+V ile başka yere koyarsın." },
+        { durum: "İşini kaybetmemek için kaydet.", tus: "s", ad: "Kaydet", aciklama: "Ctrl+S kaydeder (save). Sık sık kaydetmek iyi bir alışkanlıktır." },
+        { durum: "Uzun bir sayfada 'robot' kelimesini arıyorsun.", tus: "f", ad: "Bul", aciklama: "Ctrl+F sayfada kelime arar (find)." }] },
+      sonuc: "Kopyala C, yapıştır V, geri al Z, kes X, tümünü seç A, kaydet S, bul F. Artık bir bilgisayar ustası gibi çalışıyorsun!" }
   ]
 };
 const DOSYA: EtkinlikModulu = {
@@ -100,7 +141,61 @@ const DOSYA: EtkinlikModulu = {
     { kimlik: "cop-kutusu", ad: "Çöp kutusu", ogretir: "Silmek ve geri yüklemek", yonerge: "Önce eski-çizim.png dosyasını çöp kutusuna at. Sonra çöp kutusunu aç ve yanlışlıkla silinen ödevi geri yükle.",
       veri: { tur: "cop", dosyalar: [{ ad: "eski-çizim.png", simge: "🖼️" }, { ad: "hikâye.docx", simge: "📄" }, { ad: "şarkı.mp3", simge: "🎵" }],
         silinecek: "eski-çizim.png", copteki: { ad: "ödev.docx", simge: "📄" }, geriYuklenecek: "ödev.docx" },
-      sonuc: "Silinen dosya önce çöp kutusuna gider; çöp kutusu boşaltılana kadar geri getirilebilir." }
+      sonuc: "Silinen dosya önce çöp kutusuna gider; çöp kutusu boşaltılana kadar geri getirilebilir." },
+    { kimlik: "uzanti-dedektifi", ad: "Uzantı dedektifi", ogretir: "Dosya uzantıları ve dosya türleri",
+      yonerge: "Dosya adının sonundaki noktadan sonraki harfler, dosyanın ne olduğunu söyler. Her dosyayı doğru gruba sürükle.",
+      veri: { tur: "ayir", kutular: [{ kimlik: "kod", ad: "Kod", simge: "💻" }, { kimlik: "video", ad: "Video", simge: "🎬" }, { kimlik: "tablo", ad: "Tablo ve sunum", simge: "📊" }, { kimlik: "zip", ad: "Sıkıştırılmış", simge: "🗜️" }],
+        kartlar: [
+          { ad: "robot.py", simge: "📄", kutu: "kod", neden: ".py bir Python programıdır." },
+          { ad: "led-yak.ino", simge: "📄", kutu: "kod", neden: ".ino bir Arduino programıdır." },
+          { ad: "yarisma.mp4", simge: "🎞️", kutu: "video", neden: ".mp4 bir video dosyasıdır." },
+          { ad: "notlar.xlsx", simge: "📊", kutu: "tablo", neden: ".xlsx bir tablo (hesap tablosu) dosyasıdır." },
+          { ad: "proje.pptx", simge: "📊", kutu: "tablo", neden: ".pptx bir sunum dosyasıdır." },
+          { ad: "fotograflar.zip", simge: "🗜️", kutu: "zip", neden: ".zip birçok dosyayı tek ve küçük bir pakette toplar." },
+          { ad: "sumo.mov", simge: "🎞️", kutu: "video", neden: ".mov da bir video dosyasıdır." },
+          { ad: "oyun.html", simge: "📄", kutu: "kod", neden: ".html bir web sayfasının kodudur." }] },
+      sonuc: "Uzantıya bakarak bir dosyayı açmadan ne olduğunu anlayabilirsin. Tanımadığın uzantıdaki dosyayı (ör. .exe) açmadan önce bir büyüğüne sor." },
+    { kimlik: "dosya-yolu", ad: "Dosya nerede?", ogretir: "Klasör içinde klasör ve dosya yolu",
+      yonerge: "Klasörler iç içe durur. 'Belgeler › Okul › Fen' yazısı, Belgeler klasörünün içindeki Okul klasörünün içindeki Fen klasörü demektir. Her soruyu cevapla.",
+      veri: { tur: "sec", sorular: [
+        { soru: "Belgeler › Okul › Fen › deney.docx yolunda deney.docx hangi klasörün içinde?", secenekler: [{ yazi: "Belgeler" }, { yazi: "Okul" }, { yazi: "Fen" }], dogru: 2, aciklama: "Dosya, yoldaki son klasörün içindedir: Fen." },
+        { soru: "Fen klasöründen bir üst klasöre çıkınca nereye varırsın?", secenekler: [{ yazi: "Okul" }, { yazi: "Belgeler" }, { yazi: "Masaüstü" }], dogru: 0, aciklama: "Bir üst klasör, yolda bir önceki adımdır." },
+        { soru: "Matematik ödevlerini nereye kaydetmek en düzenli olur?", secenekler: [{ yazi: "Masaüstüne, diğer her şeyin yanına" }, { yazi: "Belgeler › Okul › Matematik klasörüne" }, { yazi: "İndirilenler klasörüne" }], dogru: 1, aciklama: "Her konuya bir klasör açarsan dosyalarını saniyeler içinde bulursun." },
+        { soru: "Aynı klasörde iki dosyanın adı tamamen aynı olabilir mi?", secenekler: [{ yazi: "Evet" }, { yazi: "Hayır" }], dogru: 1, aciklama: "Bir klasörde her dosyanın adı farklı olmalıdır; aynı adla kaydedersen eskisinin üstüne yazılır." }] },
+      sonuc: "Düzenli klasörler, dosyaları kaybetmemenin en kolay yoludur." }
+  ]
+};
+const ARASTIRMA: EtkinlikModulu = {
+  kimlik: "arastirma", ad: "İnternette araştırma", aciklama: "Doğru kelimeyle ara, güvenilir kaynağı seç.", seviyeler: ["ilkokul"],
+  dersler: [
+    { kimlik: "anahtar-kelime", ad: "Akıllı arama", ogretir: "Anahtar kelime seçmek",
+      yonerge: "Arama motoruna uzun cümle yerine en önemli kelimeleri yazarsan daha iyi sonuç alırsın. Her soruda en iyi aramayı seç.",
+      veri: { tur: "sec", sorular: [
+        { soru: "Kızılırmak'ın uzunluğunu öğrenmek istiyorsun. Hangisini yazarsın?", secenekler: [{ yazi: "merhaba bana bir nehir hakkında bilgi verir misin" }, { yazi: "Kızılırmak uzunluğu" }, { yazi: "nehir" }], dogru: 1, aciklama: "Konunun adı ve aradığın bilgi yeterli: kısa ve net." },
+        { soru: "Arduino ile LED yakmayı öğrenmek istiyorsun.", secenekler: [{ yazi: "Arduino LED yakma" }, { yazi: "ışık" }, { yazi: "elektrik nedir" }], dogru: 0, aciklama: "Araç adı + yapmak istediğin iş en iyi sonucu getirir." },
+        { soru: "Sivas'ta yarın hava nasıl olacak?", secenekler: [{ yazi: "hava" }, { yazi: "Sivas yarın hava durumu" }, { yazi: "bulut" }], dogru: 1, aciklama: "Yer ve zaman eklemek aramayı daraltır." },
+        { soru: "Arama sonuçlarının en üstünde 'Sponsorlu' yazan bağlantı nedir?", secenekler: [{ yazi: "En doğru bilgi" }, { yazi: "Para verilerek öne çıkarılmış reklam" }], dogru: 1, aciklama: "Sponsorlu sonuçlar reklamdır; en iyi cevap olmak zorunda değildir." }] },
+      sonuc: "İyi arama: konu + aradığın bilgi. Reklamları ayırt et." },
+    { kimlik: "guvenilir-kaynak", ad: "Güvenilir mi?", ogretir: "Kaynağı değerlendirmek",
+      yonerge: "İnternetteki her bilgi doğru değildir. Her kaynağı sürükle: güvenebileceklerini yeşil kutuya, önce kontrol etmen gerekenleri sarı kutuya bırak.",
+      veri: { tur: "ayir", kutular: [{ kimlik: "guven", ad: "Güvenilir", simge: "✅" }, { kimlik: "kontrol", ad: "Önce kontrol et", simge: "⚠️" }],
+        kartlar: [
+          { ad: "Bakanlığın resmî sitesi (.gov.tr)", simge: "🏛️", kutu: "guven", neden: ".gov.tr uzantılı siteler devlet kurumlarınındır." },
+          { ad: "Üniversite sitesi (.edu.tr)", simge: "🎓", kutu: "guven", neden: ".edu.tr uzantılı siteler okullar ve üniversitelerindir." },
+          { ad: "\"Şok! Bu bilgiyi kimse bilmiyor!\" başlıklı video", simge: "📢", kutu: "kontrol", neden: "Abartılı başlıklar tıklanmak için yazılır; bilgiyi başka yerden doğrula." },
+          { ad: "Adı yazmayan bir blog yazısı", simge: "❔", kutu: "kontrol", neden: "Kimin yazdığını bilmediğin bilgiyi en az iki kaynakla karşılaştır." },
+          { ad: "Ansiklopedi", simge: "📚", kutu: "guven", neden: "Ansiklopedilerde bilgiler kaynak gösterilerek yazılır." },
+          { ad: "Arkadaş grubunda dolaşan mesaj", simge: "💬", kutu: "kontrol", neden: "Çok paylaşılan bir mesaj doğru olduğu anlamına gelmez." },
+          { ad: "Müzenin resmî sitesi", simge: "🏺", kutu: "guven", neden: "Kurumların kendi siteleri kendi konuları için güvenilirdir." }] },
+      sonuc: "Kim yazmış? Ne zaman yazmış? Başka kaynak da aynısını söylüyor mu? Bu üç soruyu hep sor." },
+    { kimlik: "gercek-mi-fikir-mi", ad: "Gerçek mi, fikir mi?", ogretir: "Bilgi ile görüşü ayırmak",
+      yonerge: "Gerçek, kanıtla doğrulanabilen bilgidir. Fikir ise birinin düşüncesidir. Her cümle için doğru olanı seç.",
+      veri: { tur: "sec", sorular: [
+        { soru: "\"Sivas, Türkiye'nin yüz ölçümü en büyük ikinci ilidir.\"", secenekler: [{ yazi: "Gerçek" }, { yazi: "Fikir" }], dogru: 0, aciklama: "Haritalardan ve resmî kayıtlardan doğrulanabilir." },
+        { soru: "\"En güzel oyun Kızılırmak Macerası'dır.\"", secenekler: [{ yazi: "Gerçek" }, { yazi: "Fikir" }], dogru: 1, aciklama: "'En güzel' bir düşüncedir; herkes başka oyunu sevebilir." },
+        { soru: "\"Su 100 derecede kaynar.\"", secenekler: [{ yazi: "Gerçek" }, { yazi: "Fikir" }], dogru: 0, aciklama: "Deneyle doğrulanabilir (deniz seviyesinde)." },
+        { soru: "\"Robotlar insanlardan daha akıllıdır.\"", secenekler: [{ yazi: "Gerçek" }, { yazi: "Fikir" }], dogru: 1, aciklama: "Bu bir görüştür; robotlar ancak programlandıkları işleri yapar." }] },
+      sonuc: "Bir yazıyı okurken hangi cümlenin gerçek, hangisinin fikir olduğunu ayırmak seni iyi bir araştırmacı yapar." }
   ]
 };
 const GUVENLIK: EtkinlikModulu = {
@@ -130,7 +225,15 @@ const GUVENLIK: EtkinlikModulu = {
         { soru: "Ne yaparsın?", mesaj: "Merhaba, ben de 9 yaşındayım. Adresini söyler misin? Sana hediye göndereceğim.", secenekler: [{ yazi: "Adresimi söylemem ve aileme haber veririm" }, { yazi: "Hediye için adresimi yazarım" }], dogru: 0, aciklama: "İnternette kim olduğunu bilmediğin kişilere adresini verme; aileni hemen haberdar et." },
         { soru: "Ne yaparsın?", mesaj: "Bu bağlantıya tıkla, bedava süper hız kazan: bedava-hiz.xyz", secenekler: [{ yazi: "Hemen tıklarım" }, { yazi: "Tıklamam" }], dogru: 1, aciklama: "Tanımadığın bağlantılar bilgisayarına zarar verebilir." },
         { soru: "Biri seni internette üzecek sözler yazarsa ne yaparsın?", secenekler: [{ yazi: "Ben de kötü sözlerle cevap veririm" }, { yazi: "Cevap vermem, bir büyüğüme söylerim" }], dogru: 1, aciklama: "Cevap vermeden bir büyüğüne göster; birlikte engelleyip bildirebilirsiniz." }] },
-      sonuc: "Şüphelendiğin her şeyi bir büyüğüne göster. Sormak her zaman doğru seçimdir." }
+      sonuc: "Şüphelendiğin her şeyi bir büyüğüne göster. Sormak her zaman doğru seçimdir." },
+    { kimlik: "sahte-site", ad: "Sahte siteyi yakala", ogretir: "Adres çubuğunu okumak",
+      yonerge: "Dolandırıcılar gerçek sitelere çok benzeyen sahte siteler kurar. Adresi harf harf oku ve her soruda gerçek olanı seç.",
+      veri: { tur: "sec", sorular: [
+        { soru: "Hangisi gerçek e-Okul adresi?", secenekler: [{ yazi: "e-okul.meb.gov.tr" }, { yazi: "e-okul-meb-gov.tr.odul.xyz" }], dogru: 0, aciklama: "Asıl ad, ilk eğik çizgiden (/) önceki en sondaki kısımdır: meb.gov.tr. İkincisi aslında odul.xyz sitesidir." },
+        { soru: "Hangisi şüpheli?", secenekler: [{ yazi: "www.youtube.com" }, { yazi: "www.y0utube.com" }], dogru: 1, aciklama: "O harfi yerine sıfır (0) yazılmış. Tek harflik farklar en sık kullanılan tuzaktır." },
+        { soru: "Adres çubuğunda kilit simgesi ve https varsa ne anlama gelir?", secenekler: [{ yazi: "Site kesinlikle güvenilirdir" }, { yazi: "Bağlantı şifrelidir ama site yine de sahte olabilir" }], dogru: 1, aciklama: "Kilit yalnızca bağlantının gizli olduğunu söyler. Sitenin kime ait olduğunu adresten kontrol et." },
+        { soru: "Bir site, oyun hesabına girmek için annenin telefonuna gelen kodu istiyor. Ne yaparsın?", secenekler: [{ yazi: "Kodu hemen yazarım" }, { yazi: "Annemle birlikte sitenin gerçek olup olmadığına bakarız" }], dogru: 1, aciklama: "Telefona gelen kodlar hesabın anahtarıdır; kimseyle paylaşılmaz." }] },
+      sonuc: "Tıklamadan önce adrese bak, emin değilsen bir büyüğüne sor. Sahte siteyi yakalayan dedektif sensin!" }
   ]
 };
 
@@ -174,8 +277,8 @@ const ROBOTLA_TANIS: EtkinlikModulu = {
 
 export const BILGISAYAR_ATOLYESI: EtkinlikAtolyesi = {
   kimlik: "bilgisayar", ad: "Bilgisayarla Tanışma",
-  aciklama: "Fareyle tıklamaktan klavyeye, dosyalardan internette güvenliğe: bilgisayarı oyunla tanı.",
-  moduller: [FARE, KLAVYE, DOSYA, GUVENLIK]
+  aciklama: "Bilgisayarın içinden klavye kısayollarına, dosya düzeninden güvenli araştırmaya: bilgisayarı bir usta gibi kullan.",
+  moduller: [DONANIM, KLAVYE, DOSYA, ARASTIRMA, GUVENLIK, FARE]
 };
 export const ILK_ROBOT_ATOLYESI: EtkinlikAtolyesi = {
   kimlik: "ilk-robot", ad: "İlk Robotum",
@@ -194,12 +297,16 @@ export function etkinlikYeri(kimlik: string): { atolye: EtkinlikAtolyesi; modul:
   }
   return undefined;
 }
-/** aynı atölyede sıradaki ders (modül biterse sonraki modülün ilki); atölye bitince undefined */
+/** aynı atölyede sıradaki ders (modül biterse aynı seviyedeki sonraki modülün ilki); atölye bitince undefined.
+    Başka seviyenin modülüne geçilmez: ilkokulun güvenlik dersinden okul öncesinin fare dersine atlanmaz. */
 export function etkinlikSonraki(kimlik: string): EtkinlikDersi | undefined {
   const y = etkinlikYeri(kimlik);
   if (!y) return undefined;
-  const hepsi = y.atolye.moduller.flatMap((m) => m.dersler);
-  return hepsi[hepsi.findIndex((d) => d.kimlik === kimlik) + 1];
+  if (y.sira + 1 < y.modul.dersler.length) return y.modul.dersler[y.sira + 1];
+  const moduller = y.atolye.moduller;
+  for (let i = moduller.indexOf(y.modul) + 1; i < moduller.length; i++)
+    if (moduller[i].seviyeler.some((s) => y.modul.seviyeler.includes(s))) return moduller[i].dersler[0];
+  return undefined;
 }
 
 /** Hatalara göre yıldız: hiç ya da bir hata 3, iki-dört hata 2, daha çok 1 */

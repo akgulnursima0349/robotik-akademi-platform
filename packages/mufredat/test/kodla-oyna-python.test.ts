@@ -17,10 +17,18 @@ describe("Kodla Oyna atölyesi Blok ile aynı", () => {
     const yarim = blokKaydiOku(JSON.stringify({ yildiz: Object.fromEntries(d1.slice(0, -1).map((b) => [b.kimlik, 2])) }));
     const m = [...modulIlerlemeleri(KODLA_OYNA, yarim).values()];
     expect(m[1].dersler[0].durum).toBe("kilitli");
-    expect(kaldigiYer(KODLA_OYNA, yarim, "ilkokul")!.ders.anahtar).toBe(d1[d1.length - 1].kimlik);
+    expect(kaldigiYer(KODLA_OYNA, yarim, "okul-oncesi")!.ders.anahtar).toBe(d1[d1.length - 1].kimlik);
     const tam = blokKaydiOku(JSON.stringify({ yildiz: Object.fromEntries(d1.map((b) => [b.kimlik, 2])) }));
     expect([...modulIlerlemeleri(KODLA_OYNA, tam).values()][1].dersler[0].durum).toBe("acik");
     expect(atolyeOzeti(KODLA_OYNA, tam).biten).toBe(d1.length);
+  });
+  it("ilkokul dünyaları okul öncesini beklemez, kendi içinde zincirlenir", () => {
+    const m = [...modulIlerlemeleri(KODLA_OYNA, blokKaydiOku(null)).values()];
+    expect(m.map((x) => x.modul.seviyeler)).toEqual(DUNYALAR.map((d) => [d.seviye]));
+    const ilk = DUNYALAR.findIndex((d) => d.seviye === "ilkokul");
+    expect(m[ilk].dersler[0].durum).toBe("acik");
+    expect(m[ilk + 1].dersler[0].durum).toBe("kilitli");
+    expect(seviyeSirasi(KODLA_OYNA, "ilkokul").onerilen.map((x) => x.kimlik)).toEqual(DUNYALAR.filter((d) => d.seviye === "ilkokul").map((d) => `dunya-${d.no}`));
   });
 });
 

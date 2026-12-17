@@ -28,7 +28,8 @@ export interface Ders {
 export interface Modul { kimlik: string; ad: string; aciklama: string; robot?: string; seviyeler: Seviye[]; dersler: Ders[] }
 export interface Atolye {
   kimlik: string; ad: string; aciklama: string; moduller: Modul[];
-  /** görev kilidi: her modülde ayrı başlar (varsayılan) ya da bütün atölye boyunca sürer (Blok: dünya 2'nin ilk bölümü dünya 1'in sonunu bekler) */
+  /** görev kilidi: her modülde ayrı başlar (varsayılan) ya da atölye boyunca sürer (Blok: dünya 2'nin ilk bölümü dünya 1'in sonunu bekler).
+      Zincir, ilk seviyesi bir öncekinden farklı olan modülde yeniden başlar: ilkokul dünyaları okul öncesini beklemez. */
   kilit?: "modul" | "atolye";
 }
 
@@ -106,7 +107,10 @@ export function modulIlerlemesi(m: Modul, k: IlerlemeKaydi, hepsiAcik = false, o
 export function modulIlerlemeleri(a: Atolye, k: IlerlemeKaydi, hepsiAcik = false): Map<Modul, ModulIlerlemesi> {
   const r = new Map<Modul, ModulIlerlemesi>();
   let onceki = true;
+  let oncekiSeviye: Seviye | undefined;
   for (const m of a.moduller) {
+    if (m.seviyeler[0] !== oncekiSeviye) onceki = true;
+    oncekiSeviye = m.seviyeler[0];
     const mi = modulIlerlemesi(m, k, hepsiAcik, a.kilit === "atolye" ? onceki : true);
     const gorevler = mi.dersler.filter((d) => d.ders.tur === "gorev");
     if (gorevler.length) onceki = gorevler[gorevler.length - 1].durum === "bitti";

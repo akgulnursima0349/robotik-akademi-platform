@@ -25,6 +25,7 @@ import panel from "lucide-static/icons/layout-dashboard.svg?raw";
 import okul from "lucide-static/icons/school.svg?raw";
 import oyun from "lucide-static/icons/gamepad-2.svg?raw";
 import egitim from "lucide-static/icons/graduation-cap.svg?raw";
+import fare from "lucide-static/icons/mouse.svg?raw";
 
-export const IKONLAR2 = { bilgisayar, yapboz, terminal, kod, islemci, robot, oynat, yildiz, tamam, geri, ileri, ses, ampul, kilit, hata, basari, bilgi, yukleniyor, menu, kapat, cikis, giris, panel, okul, oyun, egitim } as const;
+export const IKONLAR2 = { bilgisayar, fare, yapboz, terminal, kod, islemci, robot, oynat, yildiz, tamam, geri, ileri, ses, ampul, kilit, hata, basari, bilgi, yukleniyor, menu, kapat, cikis, giris, panel, okul, oyun, egitim } as const;
 export type Ikon2 = keyof typeof IKONLAR2;

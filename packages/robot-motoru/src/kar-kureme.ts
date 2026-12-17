@@ -56,6 +56,10 @@ export class KarKureme {
 
   /* sensörler: iz yazmaz, enerji harcamaz */
   onuAcik(): boolean { return this.izgara.gecilebilir(this.x + DX[this.yon], this.y + DY[this.yon]); }
+  sagiAcik(): boolean { const y = sagaDon(this.yon); return this.izgara.gecilebilir(this.x + DX[y], this.y + DY[y]); }
+  soluAcik(): boolean { const y = solaDon(this.yon); return this.izgara.gecilebilir(this.x + DX[y], this.y + DY[y]); }
+  /** döngü hiç adım atmadan sürerse (sonsuz döngü) program durdurulur */
+  sonsuzDongu(): never { if (this.durdu) throw new RobotDurdu(this.durdu); return this.dur("cok_adim"); }
   onundeKarVar(): boolean { return this.izgara.karVar(this.x + DX[this.yon], this.y + DY[this.yon]); }
   istasyondaMi(): boolean { return this.izgara.hucre(this.x, this.y) === "istasyon"; }
 }

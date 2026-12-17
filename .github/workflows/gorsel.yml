@@ -1,0 +1,62 @@
+# Gemini ile görsel üretimi (yalnızca elle başlatılır). Anahtar depoda değil, GEMINI_API_KEY adlı repo secret'ında durur.
+# Üretilen görseller bir artifact olarak yüklenir; incelenip seçilenler ayrı bir commit'le depoya girer.
+name: Görsel üret
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "modeller (anahtarı ve erişilebilen modelleri dener, ücretsiz) ya da uret"
+        default: modeller
+        type: choice
+        options: [modeller, uret]
+      kimlik:
+        description: "Üretilecek görseller (virgülle), boşsa grup kullanılır"
+        default: ""
+      grup:
+        description: "istemler.json'daki grup adı ya da hepsi"
+        default: ""
+      aday:
+        description: "Her görsel için aday sayısı (1-4)"
+        default: "1"
+      model:
+        description: "Boşsa istemler.json'daki model"
+        default: ""
+permissions:
+  contents: read
+concurrency: { group: gorsel, cancel-in-progress: false }
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: sharp (yalnızca bu iş için)
+        run: mkdir -p /tmp/arac && cd /tmp/arac && npm init -y >/dev/null && npm i --no-audit --no-fund sharp@0.34
+      - name: Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SHARP_DIZIN: /tmp/arac
+          MOD: ${{ inputs.mod }}
+          KIMLIK: ${{ inputs.kimlik }}
+          GRUP: ${{ inputs.grup }}
+          ADAY: ${{ inputs.aday }}
+          MODEL: ${{ inputs.model }}
+        run: |
+          set --
+          if [ "$MOD" = "modeller" ]; then set -- --modeller; else
+            [ -n "$KIMLIK" ] && set -- "$@" --kimlik "$KIMLIK"
+            [ -n "$GRUP" ] && set -- "$@" --grup "$GRUP"
+            set -- "$@" --aday "$ADAY"
+            [ -n "$MODEL" ] && set -- "$@" --model "$MODEL"
+          fi
+          node araclar/gorsel/uret.mjs "$@"
+      - uses: actions/upload-artifact@v4
+        if: always() && inputs.mod == 'uret'
+        with:
+          name: gorseller
+          path: araclar/gorsel/cikti/
+          if-no-files-found: ignore
+          retention-days: 7

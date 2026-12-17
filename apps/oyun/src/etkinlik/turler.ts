@@ -1,7 +1,7 @@
 /* Etkinlik türleri. Her tür alanı kurar, öğrencinin hamlelerini olay'a bildirir ve temizleme fonksiyonu döner.
    Hepsi fareyle, dokunmayla ve klavyeyle oynanabilir. */
 import type {
-  AyirVerisi, BulVerisi, CiftTiklaVerisi, CopVerisi, DuzeltVerisi, EtkinlikVerisi, HarfVerisi, KelimeVerisi, SecVerisi, TiklaVerisi, YolVerisi, YonVerisi
+  AyirVerisi, BulVerisi, CiftTiklaVerisi, CopVerisi, DuzeltVerisi, EtkinlikVerisi, HarfVerisi, KelimeVerisi, KisayolVerisi, SecVerisi, TiklaVerisi, YolVerisi, YonVerisi
 } from "@sra/mufredat/etkinlik";
 import { el } from "../arayuz/el";
 
@@ -290,6 +290,52 @@ const harf: Kurucu<HarfVerisi> = (alan, v, olay) => {
   alan.append(el("p", "etk-not", {}, "Bu harfin tuşuna bas:"), hedef, klavye);
   yaz(); olay.ilerleme(0, v.harfler.length);
   return () => { document.removeEventListener("keydown", tus); hedef.remove(); klavye.remove(); alan.replaceChildren(); };
+};
+
+/* ---------- kısayol: Ctrl (Mac'te Cmd) basılıyken harf; ekranda önce Ctrl'ye sonra harfe dokunulur ---------- */
+const kisayol: Kurucu<KisayolVerisi> = (alan, v, olay) => {
+  let i = 0, ctrlSecili = false;
+  const durum = el("p", "etk-kisayol-durum", { "aria-live": "polite", id: "etk-kisayol-durum" });
+  const harfler = [...new Set([..."acfsvxz", ...v.gorevler.map((g) => g.tus)])].sort();
+  const ctrl = el("button", "etk-tus etk-tus--genis", { type: "button", "data-tus": "ctrl", "aria-pressed": "false" }, "Ctrl");
+  const tuslar = harfler.map((h) => {
+    const t = el("button", "etk-tus", { type: "button", "data-tus": h }, trBuyuk(h));
+    t.addEventListener("click", () => {
+      if (!ctrlSecili) { sallaKisa(t); olay.hata(`Yalnız ${trBuyuk(h)} harf yazar. Kısayol için önce Ctrl'ye dokun, sonra harfe.`); return; }
+      ctrlSec(false); bas(h);
+    });
+    return t;
+  });
+  const ctrlSec = (a: boolean) => { ctrlSecili = a; ctrl.setAttribute("aria-pressed", String(a)); ctrl.classList.toggle("etk-tus--hedef", a); };
+  ctrl.addEventListener("click", () => ctrlSec(!ctrlSecili));
+  const goster = () => { durum.textContent = v.gorevler[i].durum; };
+  const bas = (h: string) => {
+    if (i >= v.gorevler.length) return;
+    const g = v.gorevler[i];
+    const t = tuslar.find((x) => x.dataset.tus === h);
+    if (h === g.tus) {
+      t?.classList.add("etk-tus--dogru"); setTimeout(() => t?.classList.remove("etk-tus--dogru"), 300);
+      i++; olay.ilerleme(i, v.gorevler.length);
+      olay.dogru(`Ctrl+${trBuyuk(g.tus)}: ${g.ad}. ${g.aciklama}`);
+      if (i === v.gorevler.length) { durum.textContent = "✓"; olay.bitti(); return; }
+      goster();
+    } else {
+      if (t) sallaKisa(t);
+      const yanlis = v.gorevler.find((x) => x.tus === h);
+      olay.hata(yanlis ? `Ctrl+${trBuyuk(h)} ${yanlis.ad.toLocaleLowerCase("tr-TR")} demek. Başka bir kısayol dene.` : `Ctrl+${trBuyuk(h)} bu işi yapmaz. Başka bir kısayol dene.`);
+    }
+  };
+  const tus = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.length !== 1) return;
+    const h = trKucuk(e.key);
+    if (!/[a-z]/.test(h)) return;
+    e.preventDefault(); bas(h);
+  };
+  document.addEventListener("keydown", tus);
+  const klavye = el("div", "etk-klavye", { role: "group", "aria-label": "Ekran klavyesi: önce Ctrl, sonra harf" }, el("div", "etk-klavye-satir", {}, ctrl, ...tuslar));
+  alan.append(el("p", "etk-not", {}, "Ne yapman gerekiyor?"), durum, klavye);
+  goster(); olay.ilerleme(0, v.gorevler.length);
+  return () => { document.removeEventListener("keydown", tus); alan.replaceChildren(); };
 };
 
 /** yazı kutusuyla çalışan türler için ortak satır */
@@ -605,7 +651,7 @@ const yon: Kurucu<YonVerisi> = (alan, v, olay) => {
 };
 
 const KURUCULAR: { [K in EtkinlikVerisi["tur"]]: Kurucu<Extract<EtkinlikVerisi, { tur: K }>> } = {
-  "tikla": tikla, "cift-tikla": ciftTikla, "ayir": ayir, "yol": yol, "harf": harf, "kelime": kelime, "duzelt": duzelt, "cop": cop, "sec": sec, "bul": bul, "yon": yon
+  "tikla": tikla, "cift-tikla": ciftTikla, "ayir": ayir, "yol": yol, "harf": harf, "kelime": kelime, "duzelt": duzelt, "cop": cop, "sec": sec, "bul": bul, "yon": yon, "kisayol": kisayol
 };
 export function etkinlikKur(alan: HTMLElement, veri: EtkinlikVerisi, olay: Olay): () => void {
   return (KURUCULAR[veri.tur] as Kurucu<EtkinlikVerisi>)(alan, veri, olay);

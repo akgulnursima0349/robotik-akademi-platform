@@ -29,10 +29,11 @@ describe("etkinlik müfredatı", () => {
     const k = ETKINLIK_DERSLERI.map((d) => d.kimlik);
     expect(new Set(k).size).toBe(k.length);
     expect(ETKINLIK_ATOLYELERI.map((a) => a.kimlik)).toEqual(["bilgisayar", "ilk-robot"]);
-    expect(BILGISAYAR_ATOLYESI.moduller.map((m) => m.dersler.length)).toEqual([4, 3, 2, 3]);
-    expect(BILGISAYAR.moduller[0].seviyeler).toEqual(["okul-oncesi", "ilkokul"]);
+    expect(BILGISAYAR_ATOLYESI.moduller.map((m) => m.kimlik)).toEqual(["donanim", "klavye", "dosya", "arastirma", "guvenlik", "fare"]);
+    expect(BILGISAYAR_ATOLYESI.moduller.map((m) => m.dersler.length)).toEqual([2, 4, 4, 3, 4, 4]);
+    expect(BILGISAYAR.moduller.map((m) => m.seviyeler.join())).toEqual(["ilkokul", "ilkokul", "ilkokul", "ilkokul", "ilkokul", "okul-oncesi"]);
     expect(ILK_ROBOT.moduller[0].seviyeler).toEqual(["okul-oncesi"]);
-    expect(BILGISAYAR.moduller[0].dersler[0].adres).toBe("oyun/etkinlik.html#balonlar");
+    expect(BILGISAYAR.moduller[0].dersler[0].adres).toBe("oyun/etkinlik.html#girdi-cikti");
     for (const d of ETKINLIK_DERSLERI) expect(d.yonerge.length).toBeGreaterThan(20);
   });
   it("ayırma ve seçme verileri tutarlı: her kartın kutusu var, doğru seçenek sınır içinde", () => {
@@ -43,10 +44,13 @@ describe("etkinlik müfredatı", () => {
       if (v.tur === "yol") v.hucreler.slice(1).forEach(([x, y], i) => { const [a, b] = v.hucreler[i]; expect(Math.abs(x - a) + Math.abs(y - b)).toBe(1); });
     }
   });
-  it("sıradaki ders modül bitince sonraki modüle geçer, atölye bitince yok", () => {
+  it("sıradaki ders modül bitince aynı seviyedeki sonraki modüle geçer, atölye bitince yok", () => {
     expect(etkinlikSonraki("balonlar")?.kimlik).toBe("hediyeler");
-    expect(etkinlikSonraki("fare-yolu")?.kimlik).toBe("harfler");
-    expect(etkinlikSonraki("supheli-mesaj")).toBeUndefined();
+    expect(etkinlikSonraki("bilgisayarin-beyni")?.kimlik).toBe("harfler");
+    expect(etkinlikSonraki("dosya-yolu")?.kimlik).toBe("anahtar-kelime");
+    expect(etkinlikSonraki("supheli-mesaj")?.kimlik).toBe("sahte-site");
+    expect(etkinlikSonraki("sahte-site")).toBeUndefined(); // okul öncesinin fare modülüne geçmez
+    expect(etkinlikSonraki("fare-yolu")).toBeUndefined();
     expect(etkinlikSonraki("robot-dansi")).toBeUndefined();
   });
   it("yıldız hata sayısına göre", () => {
@@ -60,10 +64,10 @@ describe("etkinlik müfredatı", () => {
   });
   it("öğrenci özeti atölye başına bitenleri ve sıradakini verir", () => {
     const o = etkinlikOgrenciOzeti({ gorevler: { balonlar: { yildiz: 3 }, hediyeler: { yildiz: 2 }, "robot-parcalari": { yildiz: 3 } } });
-    expect(o.atolyeler.bilgisayar).toEqual({ biten: 2, toplam: 12, yildiz: 5 });
+    expect(o.atolyeler.bilgisayar).toEqual({ biten: 2, toplam: 21, yildiz: 5 });
     expect(o.atolyeler["ilk-robot"]).toEqual({ biten: 1, toplam: 4, yildiz: 3 });
     expect(o.biten).toBe(3);
-    expect(o.siradaki?.kimlik).toBe("meyveler");
+    expect(o.siradaki?.kimlik).toBe("girdi-cikti");
     expect(etkinlikOgrenciOzeti(undefined).biten).toBe(0);
   });
 });
@@ -127,6 +131,25 @@ describe("etkinlik türleri", () => {
     temizle();
     tus("a"); // dinleyici kaldırıldı
     expect(kayit.hata).toHaveLength(1);
+  });
+  it("kısayol: harf tek başına iş yapmaz, Ctrl+harf ilerletir; ekranda Ctrl sonra harf de olur", () => {
+    const { alan, kayit, temizle, veri } = kur("kisayollar");
+    if (veri.tur !== "kisayol") throw new Error();
+    const ctrl = (key: string, meta = false) => document.dispatchEvent(new KeyboardEvent("keydown", { key, ctrlKey: !meta, metaKey: meta, bubbles: true, cancelable: true }));
+    expect($("#etk-kisayol-durum", alan)?.textContent).toMatch(/kopyala/i);
+    tikla($('[data-tus="c"]', alan));
+    expect(kayit.hata.at(-1)).toMatch(/Ctrl/);
+    ctrl("v");
+    expect(kayit.hata.at(-1)).toMatch(/yapıştır/);
+    ctrl("c");
+    expect(kayit.ilerleme).toEqual([1, veri.gorevler.length]);
+    tikla($('[data-tus="ctrl"]', alan)); tikla($('[data-tus="v"]', alan));
+    expect(kayit.ilerleme[0]).toBe(2);
+    for (const g of veri.gorevler.slice(2)) ctrl(g.tus.toUpperCase(), g.tus === "z");
+    expect(kayit.bitti).toBe(1);
+    temizle();
+    ctrl("c");
+    expect(kayit.ilerleme[0]).toBe(veri.gorevler.length);
   });
   it("kelime: büyük harf hatası söylenir, doğru yazınca ilerler", () => {
     const { alan, kayit, veri } = kur("kelimeler");

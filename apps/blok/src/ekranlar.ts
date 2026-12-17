@@ -7,14 +7,23 @@ import { bitSvg } from "./bit";
 import { BOLUMLER, DUNYALAR, type Bolum } from "@sra/robot-motoru";
 import { Duzenleyici } from "./duzenleyici";
 import { ilerleme } from "./ilerleme";
-import { blokSay, calistir, pythona, yildizHesapla } from "./model";
+import { blokSay, calistir, kisaYazim, pythona, yildizHesapla } from "./model";
 import { ses } from "./ses";
 import { uygulama } from "./uygulama";
 
 /** platform şeridi: Kodla Oyna atölyesine dönüş; bölüm ekranında bölümün adı ve yeri */
 const ustKisim = (b?: Bolum) => platformSeridi({ kok: "../", atolyeAdresi: "#atolye/kodla-oyna", atolye: "Kodla Oyna",
   ...(b ? { baslik: b.ad, konum: `${DUNYALAR[b.dunya - 1].ad} · ${b.sira}`, sonAdres: `blok/#b/${b.kimlik}` } : {}) });
-const acikMi = (b: Bolum) => { const i = BOLUMLER.indexOf(b); return i === 0 || ilerleme.yildiz(BOLUMLER[i - 1].kimlik) > 0 || uygulama.kullanici instanceof Ogretmen; };
+const dunyasi = (b: Bolum) => DUNYALAR[b.dunya - 1];
+/** Bölüm açık mı: ilk bölüm, bir öncekini bitirmiş olmak, öğretmen olmak ya da yeni bir seviyenin ilk bölümü olmak
+    (ilkokul öğrencisi okul öncesi dünyalarını bitirmeden Dolambaçlı Yol'dan başlayabilir) */
+const acikMi = (b: Bolum) => {
+  const i = BOLUMLER.indexOf(b);
+  if (i === 0 || uygulama.kullanici instanceof Ogretmen) return true;
+  const onceki = BOLUMLER[i - 1];
+  return ilerleme.yildiz(onceki.kimlik) > 0 || dunyasi(onceki).seviye !== dunyasi(b).seviye;
+};
+const SEVIYE_BASLIGI: Record<string, string> = { "okul-oncesi": "Okul öncesi", ilkokul: "İlkokul" };
 const yildizlar = (n: number) => el("span", "bk-yildizlar", { "aria-label": `${n} / 3 yıldız` }, ...[0, 1, 2].map((i) => el("i", i < n ? "dolu" : "")));
 
 function sesDugmesi(metin: () => string) {
@@ -33,11 +42,14 @@ export function harita(root: HTMLElement) {
   const yazi = "Merhaba! Ben Bit. Bana yolu bloklarla göster, birlikte havuç toplayalım!";
   merhaba.append(el("div", "bk-balon", {}, el("p", "", {}, yazi), sesDugmesi(() => yazi)));
   ana.append(merhaba);
+  let sonSeviye = "";
   for (const d of DUNYALAR) {
+    if (d.seviye !== sonSeviye) { sonSeviye = d.seviye; ana.append(el("h2", "bk-seviye-baslik", { "data-seviye": d.seviye }, SEVIYE_BASLIGI[d.seviye])); }
     const bolumler = BOLUMLER.filter((b) => b.dunya === d.no);
     const kart = el("section", "bk-dunya sra-kart sra-belir", { "data-dunya": String(d.no) });
     kart.style.setProperty("--renk", d.renk);
-    kart.append(el("header", "", {}, el("span", "bk-dunya-no", {}, String(d.no)), el("div", "", {}, el("h2", "", {}, d.ad), el("p", "", {}, d.ogrettigi))));
+    kart.append(el("header", "", {}, el("span", "bk-dunya-no", {}, String(d.no)), el("div", "", {}, el("h2", "", {}, d.ad), el("p", "", {}, d.ogrettigi))),
+      el("p", "bk-dunya-tanitim", {}, d.tanitim));
     const yol = el("ol", "bk-yol");
     for (const b of bolumler) {
       const acik = acikMi(b), y = ilerleme.yildiz(b.kimlik);
@@ -55,7 +67,8 @@ export function bolumEkrani(root: HTMLElement, kimlik: string) {
   const b = BOLUMLER.find((x) => x.kimlik === kimlik);
   if (!b || !acikMi(b)) { location.hash = ""; return; }
   const d = DUNYALAR[b.dunya - 1];
-  const duz = new Duzenleyici(b.palet, ilerleme.program(b.kimlik) ?? []);
+  const hazirProgram = () => (b.baslangic ? kisaYazim(b.baslangic) : []);
+  const duz = new Duzenleyici(b.palet, ilerleme.program(b.kimlik) ?? hazirProgram());
   const bahce = new Bahce();
   bahce.yukle(b.harita, b.yon);
   const sayac = el("span", "bk-sayac", { "aria-live": "polite" });
@@ -78,14 +91,17 @@ export function bolumEkrani(root: HTMLElement, kimlik: string) {
   const kod = el("section", "bk-kod sra-kart", {},
     el("div", "bk-kod-bas", {}, el("h2", "", {}, "Bloklar"), sayac),
     duz.palet,
-    el("div", "bk-kod-bas", {}, el("h2", "", {}, "Programın"), el("button", "bk-temizle", { type: "button", id: "bk-temizle" }, "Hepsini sil")),
+    el("div", "bk-kod-bas", {}, el("h2", "", {}, "Programın"), el("div", "bk-kod-dugmeler", {},
+      ...(b.baslangic ? [el("button", "bk-temizle", { type: "button", id: "bk-hatali" }, "Hatalı programı geri getir")] : []),
+      el("button", "bk-temizle", { type: "button", id: "bk-temizle" }, "Hepsini sil"))),
     duz.alan,
     el("div", "bk-eylem", {}, baslat, sifirla, pyDugme),
     python);
   kod.querySelector("#bk-temizle")!.addEventListener("click", () => duz.temizle());
+  kod.querySelector("#bk-hatali")?.addEventListener("click", () => { if (duz.kilitli) return; duz.program = hazirProgram(); duz.ciz(); duz.degisince?.(); });
   const bas = el("div", "bk-bolum-bas sra-sarmal", {},
     el("div", "", {}, el("p", "bk-ust", { style: `color:${d.renk}` }, `${d.ad} · ${b.sira}`), el("h1", "", {}, b.ad)));
-  root.replaceChildren(ustKisim(b), el("main", "bk-bolum", { id: "ana" }, bas, el("div", "bk-izgara sra-sarmal", {}, el("div", "bk-sol-sutun", {}, yonerge, sahne), kod), sonuc));
+  root.replaceChildren(ustKisim(b), el("main", "bk-bolum", { id: "ana" }, bas, el("div", "bk-izgara sra-sarmal", {}, el("div", "bk-sol-sutun", {}, yonerge, ...(b.sira === 1 ? [el("div", "bk-kavram sra-kart", { style: `--renk:${d.renk}`, id: "bk-kavram" }, el("strong", "", {}, `Yeni: ${d.ogrettigi}`), el("p", "", {}, d.tanitim))] : []), sahne), kod), sonuc));
   setTimeout(() => ses.oku(b.yonerge), 300);
 
   let oynuyor = false;
@@ -105,7 +121,9 @@ export function bolumEkrani(root: HTMLElement, kimlik: string) {
     if (basarili) { ilerleme.yildizKaydet(b.kimlik, y); bahce.sevin(); } else bahce.uzul();
     const metin = basarili
       ? y === 3 ? "Harika! En az blokla bitirdin!" : `Bitirdin! Daha az blokla dene: ${b.enAz} blok yeter.`
-      : r.durdu === "carpma" ? "Ah! Bit ağaca çarptı. Yolu kontrol et." : "Bazı havuçlar kaldı. Biraz daha blok ekle!";
+      : r.durdu === "carpma" ? "Ah! Bit ağaca çarptı. Yolu kontrol et."
+      : r.durdu === "cok_adim" ? "Bit'in döngüsü hiç bitmiyor! Döngünün içinde Bit havuçlara doğru ilerlemeli."
+      : b.baslangic && blokSay(duz.program) > 0 ? "Bazı havuçlar kaldı. Bit'in nerede durduğuna bak: hata orada." : "Bazı havuçlar kaldı. Biraz daha blok ekle!";
     ses.oku(metin);
     const i = BOLUMLER.indexOf(b), sonraki = BOLUMLER[i + 1];
     const kart = el("div", "bk-sonuc sra-kart sra-belir" + (basarili ? " basarili" : ""), { role: "status" }, yildizlar(y), el("p", "", {}, metin));

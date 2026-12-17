@@ -63,6 +63,8 @@
 .etk-tus--cikinti { background-image: linear-gradient(var(--murekkep), var(--murekkep)); background-size: 30% 2px; background-repeat: no-repeat; background-position: 50% 85%; }
 .etk-tus--hedef { background-color: #fff1c7; border-color: var(--sari); }
 .etk-tus--dogru { background-color: #dff5e8; border-color: var(--yesil); }
+.etk-tus--genis { width: clamp(56px, 13vw, 84px); }
+.etk-kisayol-durum { margin: 0; text-align: center; font: 700 clamp(1.15rem, 3.6vw, 1.5rem)/1.35 var(--yazi); color: var(--murekkep); min-height: 3em; }
 .etk-yazi-satir { display: flex; gap: 10px; flex-wrap: wrap; }
 .etk-yazi { flex: 1 1 220px; min-height: 52px; border-radius: 14px; border: 2px solid var(--cizgi); padding: 0 14px; font: 600 1.3rem var(--yazi); color: var(--murekkep); background: #fff; }
 .etk-yazi:focus { outline: 3px solid var(--sari); outline-offset: 1px; }

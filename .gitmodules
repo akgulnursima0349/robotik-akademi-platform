@@ -4,3 +4,6 @@
 [submodule "kurslar/ortaokul"]
 	path = kurslar/ortaokul
 	url = https://github.com/akgulnursima0349/python-atolyesi
+[submodule "kurslar/fare"]
+	path = kurslar/fare
+	url = https://github.com/akgulnursima0349/mause-game

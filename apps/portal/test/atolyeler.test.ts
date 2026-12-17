@@ -6,8 +6,9 @@ const yakinda = (s: keyof typeof SEVIYE_ATOLYELERI) => SEVIYE_ATOLYELERI[s].filt
 const depo = (ilk?: string) => { const m = new Map<string, string>(ilk === undefined ? [] : [["sra-seviye", ilk]]); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
 
 describe("seviye → atölye eşlemesi", () => {
-  it("okul öncesi: Kodla Oyna, Bilgisayarla Tanışma ve İlk Robotum açık", () => {
-    expect(acik("okul-oncesi")).toEqual(["blok:ilkokul", "bilgisayar:lab", "robotik:lab"]);
+  it("okul öncesi: Kodla Oyna, Fareyi Öğreniyorum ve İlk Robotum açık", () => {
+    expect(acik("okul-oncesi")).toEqual(["blok:ilkokul", "fare:lab", "robotik:lab"]);
+    expect(SEVIYE_ATOLYELERI["okul-oncesi"].find((a) => a.kimlik === "fare")?.hedef?.yol).toBe("fare/");
     expect(yakinda("okul-oncesi")).toEqual([]);
     expect(SEVIYE_ATOLYELERI["okul-oncesi"].find((a) => a.kimlik === "robotik")?.hedef?.yol).toBe("#atolye/ilk-robot");
   });

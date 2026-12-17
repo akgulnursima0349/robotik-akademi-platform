@@ -5,10 +5,11 @@
      dist/oyun/       Eğitici oyun
      dist/junior/     Python Atölyesi Junior (submodule)
      dist/ortaokul/   Python Atölyesi (submodule, site/ klasörü)
+     dist/fare/       Fareyi Öğreniyorum (submodule; derleme yok, dosyalar olduğu gibi kopyalanır)
    ve uygulamaların ayarlar.js dosyasını ayarlar/platform.json'dan yeniden yazar.
    Kullanım: node scripts/derle.mjs [--deneme] */
 import { execSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 
 const KOK = resolve(import.meta.dirname, "..");
@@ -88,5 +89,16 @@ writeFileSync(join(DIST, "oyun", "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
     sh(`npx vite build --outDir ${hedef} --emptyOutDir`, k.dizin);
     writeFileSync(join(hedef, "ayarlar.js"), ayarDosyasi(k.degisken, kursAyari, true));
   }
+}
+/* Fareyi Öğreniyorum (okul öncesi): saf HTML/JS, derlenmez; yalnızca platforma dönüş düğmesi eklenir. Oyunun kendi deposu değişmez. */
+{
+  console.log("• Kurs: fare");
+  const kaynak = join(KOK, "kurslar/fare");
+  if (!existsSync(join(kaynak, "index.html"))) sh("git submodule update --init --depth 1 kurslar/fare", KOK);
+  const hedef = join(DIST, "fare");
+  cpSync(kaynak, hedef, { recursive: true, filter: (y) => !/[\\/](\.git|\.github)([\\/]|$)|README\.md$/.test(y) });
+  writeFileSync(join(hedef, "platform.js"), `/* Platform derlemesi tarafından eklendi (scripts/derle.mjs). */\n${PLATFORM_DUGMESI}`);
+  const sayfa = join(hedef, "index.html");
+  writeFileSync(sayfa, readFileSync(sayfa, "utf8").replace("</body>", '<script src="platform.js"></script>\n</body>'));
 }
 console.log(`\n✓ Hazır: dist/  (npm run sun ile aç)\n`);
