@@ -77,7 +77,13 @@ export class Goruntu {
     }
   }
   /** sahne geçişi olmadan bir sahneyi çiz (ör. açılış) */
-  ciz(dt: number) { this.cizici.info.reset(); this.birlestirici.render(dt); }
+  ciz(dt: number) {
+    this.cizici.info.reset();
+    /* parlama kapalıyken ara çizim hedefi ve ekran kopyası gereksiz: sahne doğrudan ekrana çizilir
+       (ton eşleme ve renk uzayını çizici kendisi uygular) */
+    if (this.parlama.enabled) this.birlestirici.render(dt);
+    else this.cizici.render(this.gecis.scene, this.kamera);
+  }
   /** çizimin bitmesini bekler (ölçüm için): bir pikseli okumak sırayı boşaltır */
   esitle() { const gl = this.cizici.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   get bilgi() { const i = this.cizici.info; return { cizim: i.render.calls, ucgen: i.render.triangles, geometri: i.memory.geometries, doku: i.memory.textures }; }

@@ -11,6 +11,15 @@ import { OutlinePass } from "three/examples/jsm/postprocessing/OutlinePass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
+/** ekran kartı zayıf mı: yazılım çizimi ya da işlemciyle birleşik kart (okul bilgisayarlarının çoğu) */
+function zayifKart(r: THREE.WebGLRenderer): boolean {
+  try {
+    const gl = r.getContext(), uz = gl.getExtension("WEBGL_debug_renderer_info");
+    const ad = String(gl.getParameter(uz ? uz.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+    return /swiftshader|llvmpipe|softpipe|software|basic render|intel|mali|adreno|powervr|vivante/i.test(ad);
+  } catch { return false; }
+}
+
 export const RING = { yaricap: 0.385, kenarIc: 0.36, yukseklik: 0.025 } as const;
 export const ARKA_RENK = 0xf1ede4;
 const MUREKKEP = 0x231f33;
@@ -110,16 +119,23 @@ export class Sahne {
   guncelle: (dt: number) => void = () => {};
   private gecis: { p0: THREE.Vector3; p1: THREE.Vector3; h0: THREE.Vector3; h1: THREE.Vector3; t: number; sure: number } | null = null;
   private sarsinti = 0;
+  private ao: GTAOPass;
+  /** çizim çözünürlüğü üst sınırı (zayıf kartta 1) */
+  private oranSiniri = 2;
+  /** sahne ekranda görünüyor mu (kaydırılıp çıkınca çizim durur, fizik sürer) */
+  private gorunur = true;
   hareketAzalt = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   constructor(readonly kap: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    const zayif = zayifKart(this.renderer);
+    if (zayif) this.oranSiniri = 1;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.oranSiniri));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = zayif ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.domElement.className = "tuval";
     this.renderer.domElement.setAttribute("aria-hidden", "true");
     kap.append(this.renderer.domElement);
@@ -138,7 +154,7 @@ export class Sahne {
     this.gunes = new THREE.DirectionalLight(0xfff1de, 2.6);
     this.gunes.position.set(0.9, 1.6, 0.6);
     this.gunes.castShadow = true;
-    this.gunes.shadow.mapSize.set(4096, 4096);
+    this.gunes.shadow.mapSize.set(zayif ? 1024 : 4096, zayif ? 1024 : 4096);
     const gk = this.gunes.shadow.camera; gk.left = gk.bottom = -0.75; gk.right = gk.top = 0.75; gk.near = 0.2; gk.far = 4;
     this.gunes.shadow.bias = -0.00012; this.gunes.shadow.normalBias = 0.0015; this.gunes.shadow.radius = 4;
     this.sahne.add(this.gunes, this.gunes.target);
@@ -165,7 +181,9 @@ export class Sahne {
     /* son işlem */
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.sahne, this.kamera));
-    const ao = new GTAOPass(this.sahne, this.kamera, 1, 1);
+    const ao = this.ao = new GTAOPass(this.sahne, this.kamera, 1, 1);
+    /* ortam kapatması en pahalı geçiş: zayıf kartta kapalı başlar */
+    ao.enabled = !zayif;
     ao.updateGtaoMaterial({ radius: 0.035, distanceExponent: 1.4, thickness: 0.6, scale: 1.1, samples: 16 });
     ao.blendIntensity = 0.85;
     this.composer.addPass(ao);
@@ -183,6 +201,7 @@ export class Sahne {
     this.kamera.position.set(0.78, 0.6, 0.86);
     this.kontrol.target.set(0, 0.03, 0);
     new ResizeObserver(() => this.boyutla()).observe(kap);
+    new IntersectionObserver(([g]) => { this.gorunur = g.isIntersecting; }).observe(kap);
     this.boyutla();
     let son = performance.now();
     /* ?sabit: kareler elle ilerletilir (window.__kare), her kare 1/30 sn: ekran kaydı ve sınama için */
@@ -195,8 +214,27 @@ export class Sahne {
       this.etiketleriYerlestir();
     };
     if (sabit) { (window as unknown as { __kare: (n?: number) => void }).__kare = (n = 1) => { for (let i = 0; i < n; i++) adim(1 / 30); }; return; }
+    /* akıcılık: kare süresinin ortancası 4 sn boyunca 1/26 sn'yi aşarsa bir ayrıntı kapanır */
+    let olcum: number[] = [], olcumSure = 0, bekle = 4;
+    const akicilik = (gercek: number) => {
+      if (!this.gorunur || !(gercek > 0) || gercek > 0.5) return;
+      if (bekle > 0) { bekle -= gercek; return; }
+      olcum.push(gercek); olcumSure += gercek;
+      if (olcumSure < 4) return;
+      const ortanca = olcum.sort((a, b) => a - b)[olcum.length >> 1];
+      olcum = []; olcumSure = 0;
+      if (ortanca <= 1 / 26) return;
+      bekle = 3;
+      if (this.ao.enabled) this.ao.enabled = false;
+      else if (this.oranSiniri > 1) { this.oranSiniri = 1; this.boyutla(); }
+      else if (this.renderer.shadowMap.type !== THREE.PCFShadowMap || this.gunes.shadow.mapSize.x > 1024) {
+        this.renderer.shadowMap.type = THREE.PCFShadowMap;
+        this.gunes.shadow.mapSize.set(1024, 1024); this.gunes.shadow.map?.dispose(); this.gunes.shadow.map = null;
+      }
+    };
     const kare = (simdi: number) => {
-      const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi;
+      const gercek = (simdi - son) / 1000, dt = Math.min(0.05, gercek); son = simdi;
+      akicilik(gercek);
       this.guncelle(dt);
       this.kameraIlerle(dt);
       this.kontrol.update();
@@ -204,8 +242,7 @@ export class Sahne {
         const s = this.sarsinti * 0.0025; this.sarsinti = Math.max(0, this.sarsinti - dt * 4);
         this.kamera.position.add(new THREE.Vector3((Math.random() - 0.5) * s, (Math.random() - 0.5) * s, (Math.random() - 0.5) * s));
       }
-      this.composer.render(dt);
-      this.etiketleriYerlestir();
+      if (this.gorunur) { this.composer.render(dt); this.etiketleriYerlestir(); }
       if (!this.kapandi) requestAnimationFrame(kare);
     };
     requestAnimationFrame(kare);
@@ -267,7 +304,8 @@ export class Sahne {
     const w = Math.max(1, this.kap.clientWidth), h = Math.max(1, this.kap.clientHeight);
     this.renderer.setSize(w, h, false);
     this.composer.setSize(w, h);
-    this.composer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.oranSiniri));
+    this.composer.setPixelRatio(Math.min(devicePixelRatio, this.oranSiniri));
     this.kamera.aspect = w / h; this.kamera.updateProjectionMatrix();
   }
 

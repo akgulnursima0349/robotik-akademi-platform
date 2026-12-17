@@ -21,7 +21,7 @@ import { GorevMotoru, type Ilerleme, type OyunOlayi } from "./gorev/motor";
 import type { Adim, Eylem, LabAdi, Odul } from "./gorev/tipler";
 import { Envanter, bosEnvanter } from "./envanter/envanter";
 import { KayitDefteri, KAYIT_SURUMU, type Kayit } from "./kayit/kayit";
-import { ayarOku, ayarYaz, type Ayarlar } from "./ayar/ayar";
+import { altKalite, ayarOku, ayarYaz, type Ayarlar } from "./ayar/ayar";
 import { labAc } from "./lab";
 import { labKaydiOku } from "./lab/donusum";
 import { LABLAR } from "./veri/lablar";
@@ -33,6 +33,7 @@ import { kartGoster, yukleniyor } from "./arayuz/kart";
 import { anaMenu, duraklatma } from "./arayuz/menuler";
 import { haritaCiz, type HaritaDurumu } from "./arayuz/harita";
 import { GelistiriciPaneli } from "./gelistirici/panel";
+import { AkicilikBekcisi } from "./cekirdek/akicilik";
 import { GOREVLER } from "./veri/gorevler";
 import { KISILER, KONUSMALAR } from "./veri/konusmalar";
 import { AKSESUARLAR, KARTLAR, PARCALAR } from "./veri/esyalar";
@@ -122,6 +123,7 @@ export class Oyun {
   private sira: Promise<void> = Promise.resolve();
   private isaret = isaretKur();
   private gelistirici: GelistiriciPaneli | null = null;
+  private akicilikBekcisi = new AkicilikBekcisi();
   private zaman = 0;
   private acilisAci = 0;
   private etkilesiyor = false;
@@ -367,6 +369,8 @@ export class Oyun {
     zeminAyarla((x, z) => b.yukseklik(x, z));
     b.sahne.add(this.isaret);
     this.goruntu.bolgeyeUygula(b);
+    /* yeni bölgenin ilk saniyelerindeki yükleme takılmaları sayılmaz */
+    this.akicilikBekcisi.sifirla(3);
   }
   /** oyuncuyu ve Karabaş'ı bir bölgeye taşır */
   private async bolgeyeGec(ad: BolgeAdi, giris: { konum: THREE.Vector3; bakis: number }) {
@@ -859,12 +863,24 @@ export class Oyun {
   };
 
   /* ---------------- her kare ---------------- */
+  /** gerçek kare süresiyle her karede çağrılır: takılma sürerse kaliteyi bir basamak düşürür */
+  akicilik(gercekDt: number) {
+    /* masadaki ağır anlar dünyanın kalitesini düşürmesin */
+    if (this.labda) { this.akicilikBekcisi.sifirla(2); return; }
+    if (!this.ayar.kaliteOto || this.gelistirici || !this.akicilikBekcisi.olc(gercekDt)) return;
+    const alt = altKalite(this.ayar.kalite);
+    if (!alt) return;
+    this.ayar = { ...this.ayar, kalite: alt }; ayarYaz(this.ayar);
+    this.goruntu.kaliteUygula(alt);
+    this.hud.bildir("Oyun daha akıcı olsun diye grafik kalitesini düşürdüm. Ayarlar'dan değiştirebilirsin.", "bilgi", 5000);
+  }
   kare(dt: number) {
     this.zaman += dt;
     const o = this.o;
     if (!o) this.acilisKaresi(dt);
     else this.oyunKaresi(o, dt);
-    this.goruntu.ciz(dt);
+    /* çalışma masası tüm ekranı kapatır: arkadaki dünyayı boşuna çizme (masa kendi sahnesini çizer) */
+    if (!this.labda) this.goruntu.ciz(dt);
     this.gelistirici?.kare(dt, this.goruntu.bilgi);
   }
   private acilisKaresi(dt: number) {

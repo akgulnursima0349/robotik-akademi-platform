@@ -20,7 +20,7 @@ pencere.__oyun = oyun;
 if (new URLSearchParams(location.search).has("sabit")) pencere.__kare = (n = 1) => { for (let i = 0; i < n; i++) oyun.kare(1 / 30); };
 else {
   let son = performance.now();
-  const dongu = (simdi: number) => { const dt = Math.min(0.05, (simdi - son) / 1000); son = simdi; oyun.kare(dt); requestAnimationFrame(dongu); };
+  const dongu = (simdi: number) => { const gercek = (simdi - son) / 1000; son = simdi; oyun.kare(Math.min(0.05, gercek)); oyun.akicilik(gercek); requestAnimationFrame(dongu); };
   requestAnimationFrame(dongu);
 }
 void oyun.baslat();

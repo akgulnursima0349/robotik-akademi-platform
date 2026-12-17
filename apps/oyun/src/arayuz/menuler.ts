@@ -126,8 +126,8 @@ export function ayarPaneli(a: Ayarlar, degisti: (a: Ayarlar) => void): HTMLEleme
   };
   return el("div", "ayarlar", {},
     el("h3", "", {}, "Görüntü"),
-    secim<Kalite>("Grafik kalitesi", a.kalite, (["dusuk", "orta", "yuksek"] as Kalite[]).map((k) => [k, KALITE_ADI[k]]), (v) => (a.kalite = v)),
-    el("p", "ayar-not", {}, "Okul bilgisayarında oyun yavaşsa Düşük'ü seç: gölgeler ve parlamalar kapanır, ağaçlar azalır."),
+    secim<Kalite>("Grafik kalitesi", a.kalite, (["dusuk", "orta", "yuksek"] as Kalite[]).map((k) => [k, KALITE_ADI[k]]), (v) => { a.kalite = v; a.kaliteOto = false; }),
+    el("p", "ayar-not", {}, "Oyun takılırsa kaliteyi kendisi düşürür. Okul bilgisayarında hâlâ yavaşsa Düşük'ü seç: gölgeler ve parlamalar kapanır, ağaçlar azalır."),
     secim("Yazı boyutu", a.yazi, [["normal", "Normal"], ["buyuk", "Büyük"]], (v) => (a.yazi = v)),
     el("h3", "", {}, "Ses"),
     kaydirac("Müzik", a.muzik, 0, 1, 0.05, (v) => (a.muzik = v), yuzde),

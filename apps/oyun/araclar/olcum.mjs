@@ -14,7 +14,7 @@ const satirlar = [];
 try {
   for (const kalite of ["dusuk", "orta", "yuksek"]) {
     const b = await tarayici.newContext({ viewport: { width: 1366, height: 768 } });
-    await b.addInitScript((k) => localStorage.setItem("sra-oyun-ayarlar", JSON.stringify({ kalite: k })), kalite);
+    await b.addInitScript((k) => localStorage.setItem("sra-oyun-ayarlar", JSON.stringify({ kalite: k, kaliteOto: false })), kalite);
     const p = await b.newPage();
     const t0 = Date.now();
     await p.goto(ADRES + "?sabit");
