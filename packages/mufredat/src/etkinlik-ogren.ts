@@ -110,6 +110,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
 
   /* ---------- İnternette araştırma ---------- */
   "anahtar-kelime": {
+    gorsel: "bil-arama",
     metin: [
       "Arama motoru cümleni anlamaya çalışsa da en iyi sonuçları önemli kelimelerden bulur. Bu kelimelere anahtar kelime denir.",
       "“Benim ödevim için Kızılırmak nehri nereden doğuyor acaba” yerine “Kızılırmak nereden doğar” yazmak daha iyi sonuç verir. Konuyu ve ne öğrenmek istediğini söyleyen kelimeleri seç, gerisini at.",
@@ -118,6 +119,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     adimlar: ["Sorunun konusunu bul.", "Ne öğrenmek istediğini söyleyen kelimeyi ekle.", "Gereksiz kelimeleri çıkar.", "Sonuç kötüyse kelimeleri değiştir."]
   },
   "guvenilir-kaynak": {
+    gorsel: "bil-arama",
     metin: [
       "İnternette herkes bir şey yazabilir, bu yüzden her bilgi doğru değildir. Bir kaynağın güvenilir olup olmadığını anlamak için birkaç soru sorarız.",
       "Kim yazmış? Bir bakanlık, üniversite, müze ya da ansiklopedi mi, yoksa adı belli olmayan biri mi? Ne zaman yazılmış? Başka güvenilir kaynaklar da aynı şeyi söylüyor mu?",
@@ -125,6 +127,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     ]
   },
   "gercek-mi-fikir-mi": {
+    gorsel: "bil-arama",
     metin: [
       "Gerçek, doğru olup olmadığı kontrol edilebilen bilgidir: “Kızılırmak Türkiye'nin en uzun nehridir.” Fikir ise birinin düşüncesi ya da duygusudur: “Kızılırmak en güzel nehirdir.”",
       "Fikirlerde çoğu zaman “bence”, “en güzel”, “harika”, “sıkıcı” gibi kelimeler geçer. Bir yazıyı okurken hangi cümlelerin gerçek, hangilerinin fikir olduğunu ayırmak doğru karar vermene yardım eder."
@@ -133,6 +136,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
 
   /* ---------- İnternette güvenlik ---------- */
   sifre: {
+    gorsel: "bil-guvenlik",
     metin: [
       "Şifre hesabının anahtarıdır. Güçlü bir şifre uzundur ve tahmin edilemez: adın, doğum günün ya da 123456 gibi şifreler saniyeler içinde bulunur.",
       "Kolay hatırlanan ama güçlü bir şifre için birkaç ilgisiz kelimeyi birleştirip araya rakam ve işaret ekleyebilirsin: Bulut7-Kalem!Elma gibi.",
@@ -141,6 +145,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     biliyor: "Bir şifreye tek bir karakter eklemek, onu tahmin etmek için gereken denemeyi onlarca kat artırır."
   },
   "kisisel-bilgi": {
+    gorsel: "bil-guvenlik",
     metin: [
       "Kişisel bilgi seni bulmayı ya da tanımayı sağlayan bilgidir: tam adın, ev adresin, okulun, telefon numaran, şifren, nerede olduğun.",
       "İnternette tanımadığın kişilerle bu bilgileri paylaşma. En sevdiğin renk, sevdiğin oyun ya da bir çizim gibi seni bulmaya yaramayan şeyler paylaşılabilir.",
@@ -148,6 +153,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     ]
   },
   "supheli-mesaj": {
+    gorsel: "bil-guvenlik",
     metin: [
       "Bazı mesajlar seni kandırıp şifreni ya da bilgilerini almak için yazılır. Bunlara oltalama denir.",
       "Şüpheli mesajlarda çoğu zaman acele ettirme (“hemen tıkla!”), büyük ödül (“bedava telefon kazandın!”), korkutma (“hesabın kapanacak!”) ve şifre isteme vardır.",
@@ -155,6 +161,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     ]
   },
   "sahte-site": {
+    gorsel: "bil-guvenlik",
     metin: [
       "Sahte siteler gerçeklerine çok benzer; en kolay ayırt etme yolu adres çubuğunu okumaktır.",
       "Adresin asıl adını, ilk eğik çizgiden (/) hemen önce gelen kısımda ara: giris.okulum.gov.tr'de asıl ad okulum.gov.tr'dir. okulum-giris.xyz ya da okuIum.gov.tr (küçük l yerine büyük I) gibi küçük farklar bir uyarıdır.",
