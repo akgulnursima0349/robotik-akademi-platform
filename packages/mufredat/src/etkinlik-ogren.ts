@@ -46,6 +46,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
 
   /* ---------- Klavye ---------- */
   harfler: {
+    gorsel: "bil-klavye",
     metin: [
       "Klavyede harfler alfabe sırasıyla değil, en çok kullanılanlar parmaklarına yakın olacak şekilde dizilir. Türkçede yaygın olan bu düzene Q klavye denir.",
       "F ve J tuşlarının üstünde küçük çıkıntılar vardır. İşaret parmaklarını bu çıkıntılara koyarsan ekrana bakmadan da ellerinin doğru yerde olduğunu anlarsın. Buna temel sıra denir."
@@ -54,6 +55,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     biliyor: "On parmakla yazmayı öğrenenler zamanla klavyeye hiç bakmadan dakikada 40 kelimeden fazla yazabilir."
   },
   kelimeler: {
+    gorsel: "bil-klavye",
     metin: [
       "Türkçede ç, ğ, ı, ö, ş, ü harfleri vardır. Bunlar Türkçe Q klavyede ayrı tuşlardadır; örneğin ğ ve ü, P harfinin sağındadır.",
       "Büyük harf yazmak için Shift tuşunu basılı tutup harfe basarız. Özel isimler (Sivas, Ayşe) ve cümlenin ilk harfi büyük yazılır.",
@@ -68,6 +70,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     adimlar: ["Hatayı bul.", "İmleci ok tuşlarıyla hatanın yanına götür.", "Yanlış harfi sil, doğrusunu yaz.", "Bitince Enter'a bas."]
   },
   kisayollar: {
+    gorsel: "bil-klavye",
     metin: [
       "Kısayol, fareyle birkaç tıklamada yapılan bir işi tek hamlede yapmanın yoludur. Çoğu kısayolda Ctrl tuşunu basılı tutup bir harfe basarız.",
       "En çok kullanılanlar: Ctrl+C kopyalar, Ctrl+V yapıştırır, Ctrl+X keser, Ctrl+Z son yaptığını geri alır, Ctrl+A her şeyi seçer, Ctrl+S kaydeder, Ctrl+F sayfada arar.",
