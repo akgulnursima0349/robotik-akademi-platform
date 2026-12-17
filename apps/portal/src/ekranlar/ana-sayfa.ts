@@ -69,6 +69,10 @@ const STIL = `
 .as-kapi p{margin:0;color:var(--sra2-murekkep-2);font-weight:600;max-width:46ch}
 .as-kapi__git{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:8px;font-weight:800;color:var(--sra2-mor-taban)}
 .as-kapi__git .s2-ikon{width:20px;height:20px}
+.as-kapi__resim{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:220px;object-fit:contain;margin:-6px 0 2px}
+.as-resim{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:300px;object-fit:contain}
+.as-bolum-resim{width:112px;height:84px;object-fit:contain;flex:none}
+@media (max-width:760px){.as-bolum-resim{display:none}}
 @media (max-width:760px){.as-kapi{padding:18px}.as-kapi__ikon{width:48px;height:48px}}
 @media (max-width:900px){
   .as-kahraman{grid-template-columns:1fr;gap:24px}
@@ -138,9 +142,12 @@ export function anaSayfa(root: HTMLElement): void {
       el("h2", "s2-baslik", {}, son.ad),
       el("p", "", {}, `${son.atolye} atölyesi · dokun, oradan sürdür`)));
   }
+  /* misafirde yan sütun boş kalmasın: Robi çizimi */
+  else yan.append(el("img", "as-resim", { src: "gorseller/ana-kahraman.webp", alt: "", width: "960", height: "720", decoding: "async", fetchpriority: "high" }));
   /* oyun: tek kart (eğitim zaten hemen aşağıda) */
   yan.append(el("a", "as-kapi as-kapi--oyun", { href: "oyun/", id: "p-kapi-oyun" },
     el("span", "as-kapi__ust", {}, el("span", "as-kapi__ikon", { "aria-hidden": "true" }, ikon("oyun")), el("span", "as-kapi__tur", {}, "Oyun")),
+    el("img", "as-kapi__resim", { src: "gorseller/giris-oyun.webp", alt: "", width: "720", height: "540", decoding: "async" }),
     el("h2", "s2-baslik", {}, "Kızılırmak Macerası"),
     el("p", "", {}, "Sivas'ta geçen 3B macera: Arduino'yla devre kur, robotlarla görevleri çöz."),
     el("span", "as-kapi__git", {}, "Oyuna gir", ikon("ileri"))));
@@ -170,7 +177,8 @@ export function anaSayfa(root: HTMLElement): void {
   doldur();
   const atolyeler = el("section", "", { id: "atolyeler", "aria-labelledby": "atolyeler-baslik", style: "scroll-margin-top:16px" },
     el("div", "as-bolum-bas", {},
-      el("div", "", {}, el("h2", "s2-baslik", { id: "atolyeler-baslik" }, "Atölyeler"),
+      el("img", "as-bolum-resim", { src: "gorseller/giris-egitim.webp", alt: "", width: "240", height: "180", loading: "lazy", decoding: "async" }),
+      el("div", "", { style: "flex:1 1 260px" }, el("h2", "s2-baslik", { id: "atolyeler-baslik" }, "Atölyeler"),
         el("p", "", {}, ogrenci ? "Senin atölyen kırmızı. Diğer seviyelere de göz atabilirsin." : "Hangi seviyedesin? Seç, sana uygun atölyeler gelsin.")),
       seviyeSec),
     izgara);

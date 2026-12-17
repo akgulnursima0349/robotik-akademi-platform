@@ -33,7 +33,9 @@ const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 const ATOLYE_GORSELI: Partial<Record<AtolyeKimligi, string>> = {
   python: "gorseller/atolye-python.webp",
   blok: "gorseller/atolye-blok.webp",
-  robotik: "gorseller/atolye-robotik.webp"
+  robotik: "gorseller/atolye-robotik.webp",
+  cpp: "gorseller/atolye-cpp.webp",
+  bilgisayar: "gorseller/atolye-bilgisayar.webp"
 };
 
 const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, meta?: string, gorsel?: string): Atolye => ({ kimlik, ad, aciklama, hedef, meta, gorsel: gorsel ?? ATOLYE_GORSELI[kimlik] });
@@ -43,7 +45,7 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
   "okul-oncesi": [
     a("blok", "Kodla Oyna", "Bloklarla robotu yürüt; her yönerge sesli okunur.", BLOK, "8 bölüm · 2 dünya"),
     a("fare", "Fareyi Öğreniyorum", "Robi ile tıkla, sürükle, topla.", FARE, "15 bölüm"),
-    a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT, "4 oyun")
+    a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT, "4 oyun", "gorseller/atolye-ilk-robot.webp")
   ],
   ilkokul: [
     a("blok", "Kodla Oyna", "Eğer, döngü ve hata ayıklama: bloklarla bulmaca çöz.", BLOK, "17 bölüm · 4 dünya"),
