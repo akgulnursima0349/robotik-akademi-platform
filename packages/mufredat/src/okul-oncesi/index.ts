@@ -34,3 +34,6 @@ export const ooSonraki = (kimlik: string): OoBolum | undefined => {
   const [b, s] = kimlik.split(".").map(Number);
   return OO_BOLGELER[b - 1]?.bolumler[s];
 };
+
+export { FARE_KARTLARI, type FareKarti } from "./fare-kartlari";
+export { EKRANSIZ_DERSLER, type EkransizDers, type BasilacakKimlik } from "./ekransiz";
