@@ -5,7 +5,7 @@ import type { KursKimligi } from "@sra/bulut";
 export type Seviye = "okul-oncesi" | "ilkokul" | "ortaokul" | "lise";
 export const SEVIYE_ADLARI: [Seviye, string][] = [["okul-oncesi", "Okul öncesi"], ["ilkokul", "İlkokul"], ["ortaokul", "Ortaokul"], ["lise", "Lise"]];
 export const VARSAYILAN_SEVIYE: Seviye = "ilkokul";
-export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | "arduino" | "robotik";
+export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | "arduino" | "robotik" | "duzey1";
 
 /** Kartın gittiği yer: bugünkü kurslardan biri ya da Lab. null → yakında. */
 export type Hedef = { kurs: KursKimligi | "lab"; yol: string } | null;
@@ -26,6 +26,8 @@ const CPP: Hedef = { kurs: "lab", yol: "#atolye/cpp" };
 const BILGISAYAR: Hedef = { kurs: "lab", yol: "#atolye/bilgisayar" };
 /** Fareyi Öğreniyorum (okul öncesi): 15 bölümlük fare oyunu; derlemede dist/fare/ altına kopyalanır */
 const FARE: Hedef = { kurs: "lab", yol: "fare/" };
+/** Düzey I (5-6. sınıf): robotlar, algoritmalar ve blok kodlama dersleri; oyunun Düzey I sayfasında açılır */
+const DUZEY1: Hedef = { kurs: "lab", yol: "oyun/duzey1.html" };
 /** İlk Robotum (okul öncesi): robotun parçaları, yönleri ve sensörleri */
 const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 
@@ -56,6 +58,7 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
     a("bilgisayar", "Bilgisayarla Tanışma", "Bilgisayarın içi, klavye, dosyalar, araştırma ve güvenlik.", BILGISAYAR, "17 oyun · 5 konu")
   ],
   ortaokul: [
+    a("duzey1", "Robotik Düzey I", "5-6. sınıf: robotu tanı, algoritma kur, bloklarla kodla.", DUZEY1, "12 ders · 2 ünite"),
     a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON, "Tarayıcıda gerçek Python"),
     a("robotik", "Robotik", "Kenshin'i kodla, sumo liginde yarıştır.", LAB, "18 ders · 15 görev"),
     a("arduino", "Arduino", "LED, sensör, motor: devre kur, kodla.", ARDUINO, "17 görev"),

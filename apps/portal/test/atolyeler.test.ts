@@ -17,8 +17,9 @@ describe("seviye → atölye eşlemesi", () => {
     expect(yakinda("ilkokul")).toEqual([]);
     expect(SEVIYE_ATOLYELERI.ilkokul.find((a) => a.kimlik === "bilgisayar")?.hedef?.yol).toBe("#atolye/bilgisayar");
   });
-  it("ortaokul: Python (Python Atölyesi), Robotik, Arduino ve C++ açık", () => {
-    expect(acik("ortaokul")).toEqual(["python:ortaokul", "robotik:lab", "arduino:lab", "cpp:lab"]);
+  it("ortaokul: Robotik Düzey I, Python (Python Atölyesi), Robotik, Arduino ve C++ açık", () => {
+    expect(acik("ortaokul")).toEqual(["duzey1:lab", "python:ortaokul", "robotik:lab", "arduino:lab", "cpp:lab"]);
+    expect(SEVIYE_ATOLYELERI.ortaokul.find((a) => a.kimlik === "duzey1")?.hedef?.yol).toBe("oyun/duzey1.html");
     expect(yakinda("ortaokul")).toEqual([]);
     expect(SEVIYE_ATOLYELERI.ortaokul.find((a) => a.kimlik === "cpp")?.hedef?.yol).toBe("#atolye/cpp");
   });
