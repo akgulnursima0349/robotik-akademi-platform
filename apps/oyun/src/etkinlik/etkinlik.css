@@ -154,3 +154,94 @@
   .etk-nesne, .etk-salla, .etk-parca--yanlis { animation: none !important; }
   .etk-tahta-robot, .etk-cubuk-ic { transition: none; }
 }
+
+/* ---------- Düzey I kart sahneleri (Pamuk: lavanta #5563C1, şeftali #F2A08F, nane #7CC6A8, sarı #F5D581) ---------- */
+.etk-yer-tutucu { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #EEF0FB; border: 2px dashed #C3CAF4; color: #5563C1; font: 800 1.1rem var(--oyun); }
+.etk-kart-simge.etk-yer-tutucu, .etk-kutu-simge.etk-yer-tutucu { flex: none; }
+img.etk-kart-simge, img.etk-kutu-simge { width: 44px; height: 44px; object-fit: contain; }
+.etk-secenek--denendi { border-color: #F5D581; background: #FFFBEC; color: var(--murekkep); }
+
+/* bul: görsel gelene kadar bölge düğmeleri */
+.etk-resim-kutu { border-radius: 20px; background: #FAF7F2; border: 2px dashed #C3CAF4; padding: 14px; }
+.etk-resim-yer { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; min-height: 220px; align-content: center; }
+.etk-bolge { min-height: 88px; border-radius: 16px; border: 2px solid #C3CAF4; background: #fff; color: var(--murekkep); font: 700 1.05rem var(--yazi); }
+.etk-bolge:hover { filter: none; background: #F4F5FD; }
+.etk-parca--bulundu { border-color: #7CC6A8; background: #EAF7F1; }
+.etk-bul-sayac { margin: 0; font-weight: 700; color: #5563C1; }
+
+/* kur */
+.etk-kur { display: grid; gap: 8px; }
+.etk-kur-baslik { margin: 6px 0 0; font: 700 1.05rem var(--oyun); }
+.etk-kur-grup { display: flex; flex-wrap: wrap; gap: 8px; }
+.etk-kur-secenek { min-height: 48px; }
+.etk-kur-secenek[aria-checked="true"] { border-color: #5563C1; background: #EEF0FB; }
+.etk-kur-alt { display: grid; gap: 12px; justify-items: start; }
+.etk-kur-ad { min-height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid var(--cizgi); font: 600 1.1rem var(--yazi); width: min(320px, 100%); }
+.etk-kur-kart { display: grid; gap: 4px; width: min(360px, 100%); padding: 14px 18px; border-radius: 22px; background: #fff; border: 3px solid #5563C1; box-shadow: 0 6px 0 #C3CAF4; }
+.etk-kur-kart p { margin: 0; }
+.etk-kur-kart-ad { font: 800 1.4rem var(--oyun); color: #5563C1; }
+
+/* çoklu seçim ve sıralama */
+.etk-coklu { display: grid; gap: 12px; }
+.etk-coklu-secenek[aria-pressed="true"] { border-color: #5563C1; background: #EEF0FB; box-shadow: inset 0 0 0 2px #5563C1; }
+.etk-coklu-secenek[aria-pressed="true"]::before { content: "✓"; color: #5563C1; font-weight: 800; }
+.etk-coklu-baslik { margin: 0; font: 700 1.1rem var(--oyun); }
+.etk-coklu-baslik:focus { outline: none; }
+.etk-sirala { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.etk-sirala-satir { display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--cizgi); font-weight: 600; }
+.etk-sirala-satir > span:nth-child(2) { flex: 1; }
+.etk-sirala-sayi { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #C3CAF4; font-weight: 800; }
+.etk-sirala-ok { width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--cizgi); background: #FAF7F2; cursor: pointer; }
+.etk-sirala-ok:disabled { opacity: .35; cursor: default; }
+
+/* girdi → işlem → çıktı */
+.etk-doldur { display: grid; gap: 14px; }
+.etk-doldur-satir { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: end; gap: 8px; padding: 10px 12px; border-radius: 18px; background: #fff; border: 1px solid var(--cizgi); }
+.etk-doldur-ad { grid-column: 1 / -1; margin: 0; font: 700 1.05rem var(--oyun); }
+.etk-doldur-hucre { display: grid; gap: 4px; }
+.etk-doldur-etiket { font-size: .82rem; font-weight: 700; color: var(--soluk); }
+.etk-doldur-kutu { min-height: 60px; display: grid; place-items: center; padding: 6px 10px; border-radius: 14px; text-align: center; font: 600 .98rem var(--yazi); color: var(--murekkep); }
+.etk-doldur-hucre--girdi .etk-doldur-kutu { background: #EAF7F1; border: 2px solid #7CC6A8; }
+.etk-doldur-hucre--islem .etk-doldur-kutu { background: #EEF0FB; border: 2px solid #C3CAF4; }
+.etk-doldur-hucre--cikti .etk-doldur-kutu { background: #FDF0EC; border: 2px solid #F2A08F; }
+.etk-doldur-kutu--bos { border-style: dashed !important; background: #fff !important; font-size: 1.4rem; color: #5563C1; cursor: pointer; }
+.etk-doldur-kutu--acik { outline: 3px solid #F5D581; outline-offset: 2px; }
+.etk-doldur-kutu--dolu { font-size: .98rem; }
+.etk-doldur-ok { padding-bottom: 18px; font-size: 1.4rem; color: var(--soluk); }
+.etk-doldur-secenek[hidden] { display: none; }
+.etk-doldur-soru { grid-column: 1 / -1; margin: 0; font-weight: 700; }
+
+/* akış şeması */
+.etk-akis { display: grid; gap: 12px; }
+.etk-akis-tuval { position: relative; margin: 0 auto; max-width: 100%; }
+.etk-akis-oklar { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.etk-akis-ok { fill: none; stroke: #4A4860; stroke-width: 3; stroke-linejoin: round; }
+.etk-akis-ok--secili { stroke: #5563C1; stroke-width: 5; }
+.etk-akis-dugum { position: absolute; display: grid; place-items: center; padding: 4px 10px; border: 3px solid #4A4860; background: #fff; color: var(--murekkep); font: 700 .95rem/1.2 var(--yazi); text-align: center; cursor: pointer; }
+.etk-akis-dugum--uc { border-radius: 999px; background: #EAF7F1; border-color: #7CC6A8; }
+.etk-akis-dugum--is { border-radius: 10px; background: #EEF0FB; border-color: #5563C1; }
+.etk-akis-dugum--karar { border: 0; background: none; isolation: isolate; }
+.etk-akis-dugum--karar::before, .etk-akis-dugum--karar::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.etk-akis-dugum--karar::before { inset: -10px -14px; background: #E0B93D; }
+.etk-akis-dugum--karar::after { inset: -6px -9px; background: #FFF6D6; }
+.etk-akis-dugum--karar .etk-akis-yazi { position: relative; padding: 0 22px; }
+.etk-akis-dugum--bos { border-style: dashed; background: #fff; color: var(--soluk); }
+.etk-akis-dugum--bos.etk-akis-dugum--karar::after { background: #fff; }
+.etk-akis-dugum--bos.etk-akis-dugum--karar { border: 0; }
+.etk-akis--bekliyor .etk-akis-dugum--bos { box-shadow: 0 0 0 4px #F5D581; }
+.etk-akis-dugum--burada { box-shadow: 0 0 0 4px #F2A08F; }
+.etk-akis-etiketler { position: absolute; inset: 0; pointer-events: none; }
+.etk-akis-oketiket, .etk-akis-okdugme { position: absolute; padding: 2px 8px; border-radius: 999px; background: #FAF7F2; border: 2px solid #4A4860; font: 700 .85rem var(--yazi); }
+.etk-akis-okdugme { pointer-events: auto; min-width: 44px; min-height: 32px; cursor: pointer; }
+.etk-akis-okdugme--sade { opacity: .75; }
+.etk-akis-okdugme--secili { background: #5563C1; border-color: #5563C1; color: #fff; }
+.etk-akis-robi { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: #F2A08F; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(43,42,51,.25); transition: left .3s ease, top .3s ease; pointer-events: none; }
+.etk-akis-senaryo { margin: 0; font: 700 1.05rem var(--oyun); }
+.etk-akis-durum { margin: 0; min-height: 1.5em; color: #5563C1; font-weight: 600; }
+.etk-akis-kartlar { justify-content: center; }
+@media (max-width: 560px) {
+  .etk-doldur-satir { grid-template-columns: 1fr; }
+  .etk-doldur-ok { transform: rotate(90deg); padding: 0; justify-self: center; }
+  .etk-akis-tuval { transform: scale(.8); transform-origin: top center; }
+}
+@media (prefers-reduced-motion: reduce) { .etk-akis-robi { transition: none; } }
