@@ -163,7 +163,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["ilkokul,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
+  const beklenen = { "okul-oncesi": ["ilkokul,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["lab,ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
