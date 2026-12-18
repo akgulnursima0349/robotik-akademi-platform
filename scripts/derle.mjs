@@ -69,7 +69,7 @@ sh(`npx vite build --outDir ${DIST} --emptyOutDir`, join(KOK, "apps/portal"));
 writeFileSync(join(DIST, "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
 
 /* platformun kendi uygulamaları: portalla aynı ayar ve aynı oturum */
-for (const u of ["lab", "blok"]) {
+for (const u of ["lab", "blok", "oyun-bahcesi"]) {
   console.log(`• Uygulama: ${u}`);
   sh(`npx vite build --outDir ${join(DIST, u)} --emptyOutDir`, join(KOK, "apps", u));
   writeFileSync(join(DIST, u, "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));

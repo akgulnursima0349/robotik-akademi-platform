@@ -26,6 +26,8 @@ const CPP: Hedef = { kurs: "lab", yol: "#atolye/cpp" };
 const BILGISAYAR: Hedef = { kurs: "lab", yol: "#atolye/bilgisayar" };
 /** Fareyi Öğreniyorum (okul öncesi): 15 bölümlük fare oyunu; derlemede dist/fare/ altına kopyalanır */
 const FARE: Hedef = { kurs: "lab", yol: "fare/" };
+/** Robi ile Yol Bul (okul öncesi): yazısız, sesli 6 bölgelik oklarla kodlama oyunu; derlemede dist/oyun-bahcesi/ */
+const YOL_BUL: Hedef = { kurs: "lab", yol: "oyun-bahcesi/" };
 /** İlk Robotum (okul öncesi): robotun parçaları, yönleri ve sensörleri */
 const ILK_ROBOT: Hedef = { kurs: "lab", yol: "#atolye/ilk-robot" };
 
@@ -45,7 +47,7 @@ const a = (kimlik: AtolyeKimligi, ad: string, aciklama: string, hedef: Hedef, me
 /** Seviye → atölyeler (açıklar önce, yakında olanlar sonra) */
 export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
   "okul-oncesi": [
-    a("blok", "Kodla Oyna", "Bloklarla robotu yürüt; her yönerge sesli okunur.", BLOK, "8 bölüm · 2 dünya"),
+    a("blok", "Robi ile Yol Bul", "Oklarla Robi'yi köydeki dostlarına götür; her şey sesli.", YOL_BUL, "78 bölüm · 6 bölge"),
     a("fare", "Fareyi Öğreniyorum", "Robi ile tıkla, sürükle, topla.", FARE, "15 bölüm"),
     a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT, "4 oyun", "gorseller/atolye-ilk-robot.webp")
   ],

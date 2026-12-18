@@ -288,7 +288,7 @@ export class SahteBaglanti implements SunucuBaglantisi {
       }
       case "platform_ilerleme_kaydet": {
         if (!o.ogrenciId) throw new BulutHatasi("oturum_yok");
-        if (!["lab", "blok", "dersler", "arduino", "cpp", "etkinlik"].includes(String(p.p_uygulama)) || typeof p.p_veri !== "object" || Array.isArray(p.p_veri) || !p.p_veri) throw new BulutHatasi("veri_gecersiz");
+        if (!["lab", "blok", "dersler", "arduino", "cpp", "etkinlik", "oyun-bahcesi"].includes(String(p.p_uygulama)) || typeof p.p_veri !== "object" || Array.isArray(p.p_veri) || !p.p_veri) throw new BulutHatasi("veri_gecersiz");
         this.d.ilerleme ??= {}; this.d.sonGiris ??= {};
         this.d.ilerleme[`${o.ogrenciId}|${p.p_uygulama}`] = JSON.parse(JSON.stringify(p.p_veri));
         const t = new Date().toISOString();
@@ -303,7 +303,7 @@ export class SahteBaglanti implements SunucuBaglantisi {
           id: x.id, takma_ad: x.takmaAd, son_giris: this.d.sonGiris?.[x.id] ?? null,
           junior: this.d.junior?.[x.id] ?? {}, ortaokul: {},
           lab: this.d.ilerleme?.[`${x.id}|lab`] ?? {}, blok: this.d.ilerleme?.[`${x.id}|blok`] ?? {},
-          dersler: this.d.ilerleme?.[`${x.id}|dersler`] ?? {}, arduino: this.d.ilerleme?.[`${x.id}|arduino`] ? { gorevler: (this.d.ilerleme[`${x.id}|arduino`] as { gorevler?: unknown }).gorevler ?? {} } : {}, cpp: this.d.ilerleme?.[`${x.id}|cpp`] ? { gorevler: (this.d.ilerleme[`${x.id}|cpp`] as { gorevler?: unknown }).gorevler ?? {} } : {}, etkinlik: this.d.ilerleme?.[`${x.id}|etkinlik`] ? { gorevler: (this.d.ilerleme[`${x.id}|etkinlik`] as { gorevler?: unknown }).gorevler ?? {} } : {}, onaylar: { ...(this.d.onaylar?.[x.id] ?? {}) }
+          dersler: this.d.ilerleme?.[`${x.id}|dersler`] ?? {}, arduino: this.d.ilerleme?.[`${x.id}|arduino`] ? { gorevler: (this.d.ilerleme[`${x.id}|arduino`] as { gorevler?: unknown }).gorevler ?? {} } : {}, cpp: this.d.ilerleme?.[`${x.id}|cpp`] ? { gorevler: (this.d.ilerleme[`${x.id}|cpp`] as { gorevler?: unknown }).gorevler ?? {} } : {}, etkinlik: this.d.ilerleme?.[`${x.id}|etkinlik`] ? { gorevler: (this.d.ilerleme[`${x.id}|etkinlik`] as { gorevler?: unknown }).gorevler ?? {} } : {}, oyun_bahcesi: this.d.ilerleme?.[`${x.id}|oyun-bahcesi`] ? { bolumler: (this.d.ilerleme[`${x.id}|oyun-bahcesi`] as { bolumler?: unknown }).bolumler ?? {} } : {}, onaylar: { ...(this.d.onaylar?.[x.id] ?? {}) }
         }));
       }
       case "platform_ders_onayla": {

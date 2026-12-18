@@ -16,7 +16,7 @@ const yuzde = (x: number | null) => (x === null ? "—" : Math.round(x * 100) + 
 const bir = (x: number) => (Math.round(x * 10) / 10).toLocaleString("tr-TR");
 
 function donustur(r: RaporSatiri): RaporOgrenci {
-  return { id: r.id, takmaAd: r.takma_ad, sonGiris: r.son_giris, junior: r.junior as RaporOgrenci["junior"], lab: r.lab as RaporOgrenci["lab"], blok: r.blok as RaporOgrenci["blok"] };
+  return { id: r.id, takmaAd: r.takma_ad, sonGiris: r.son_giris, junior: r.junior as RaporOgrenci["junior"], lab: r.lab as RaporOgrenci["lab"], blok: r.blok as RaporOgrenci["blok"], oyunBahcesi: (r.oyun_bahcesi ?? {}) as RaporOgrenci["oyunBahcesi"] };
 }
 
 /** Grafiklerin ortak ipucu kutusu (fareyle üzerine gelince ve klavyeyle odaklanınca) */
