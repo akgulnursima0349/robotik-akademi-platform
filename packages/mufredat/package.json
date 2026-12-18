@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./arduino": "./src/arduino.ts",
     "./cpp": "./src/cpp.ts",
-    "./etkinlik": "./src/etkinlik.ts"
+    "./etkinlik": "./src/etkinlik.ts",
+    "./duzey1": "./src/duzey1/index.ts"
   },
   "dependencies": {
     "@sra/robot-motoru": "*"

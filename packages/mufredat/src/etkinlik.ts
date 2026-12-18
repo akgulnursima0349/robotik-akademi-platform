@@ -13,7 +13,13 @@ export interface TiklaVerisi { tur: "tikla"; nesne: string; nesneAdi: string; ad
 /** Çift tıklama: her kutu hızlıca iki kez tıklanınca açılır */
 export interface CiftTiklaVerisi { tur: "cift-tikla"; nesne: string; acilinca: string; nesneAdi: string; adet: number }
 /** Ayırma: kartlar sürüklenip (ya da önce kart, sonra kutu seçilip) doğru kutuya bırakılır */
-export interface AyirVerisi { tur: "ayir"; kutular: { kimlik: string; ad: string; simge: string }[]; kartlar: { ad: string; simge: string; kutu: string; neden?: string }[] }
+export interface AyirVerisi {
+  tur: "ayir"; kutular: { kimlik: string; ad: string; simge: string }[]; kartlar: { ad: string; simge: string; kutu: string; neden?: string }[];
+  /** sahne açılırken kartlar bu kutularda hazır durur (hata avı); yanlış yerdekiler taşınır */
+  yerlesik?: { kart: string; kutu: string }[];
+  /** gösteri: kartlar balonlarla birlikte kendiliğinden kutularına uçar */
+  kendiliginden?: boolean;
+}
 /** Yol: fare imleci başlangıçtan bitişe yolun dışına çıkmadan götürülür */
 export interface YolVerisi { tur: "yol"; genislik: number; yukseklik: number; hucreler: [number, number][]; basSimge: string; sonSimge: string }
 /** Harf: ekranda gösterilen tuşa basılır (ekrandaki klavyeyle de olur) */
@@ -25,15 +31,54 @@ export interface DuzeltVerisi { tur: "duzelt"; cumleler: { baslangic: string; he
 /** Çöp kutusu: bir dosya silinir, yanlışlıkla silinen dosya geri yüklenir */
 export interface CopVerisi { tur: "cop"; dosyalar: { ad: string; simge: string }[]; silinecek: string; copteki: { ad: string; simge: string }; geriYuklenecek: string }
 /** Seçme: her soruda doğru seçenek seçilir; seçince kısa açıklama görünür */
-export interface SecVerisi { tur: "sec"; sorular: { soru: string; mesaj?: string; secenekler: { yazi: string; simge?: string }[]; dogru: number; aciklama: string }[] }
+export interface SecVerisi {
+  tur: "sec"; sorular: { soru: string; mesaj?: string; secenekler: { yazi: string; simge?: string }[]; dogru: number; aciklama: string }[];
+  /** üç ve daha çok seçenekli sorularda seçenekleri karıştır (Düzey I oynatıcısı açar) */
+  karisik?: boolean;
+  /** yanlış cevapta kırmızı işaret yerine nazik açıklama (Düzey I oynatıcısı açar) */
+  nazik?: boolean;
+}
 /** Bulma: resimde söylenen parçaya dokunulur */
-export interface BulVerisi { tur: "bul"; resim: "robot"; sorular: { parca: string; soru: string; aciklama: string }[] }
+export interface BulVerisi {
+  tur: "bul";
+  /** "robot" ya da görsel kataloğundaki bir ad; tıklanabilir bölgeler `parca` adlarıdır */
+  resim: string;
+  sorular: { parca: string; soru: string; aciklama: string }[];
+  /** bölgeler istenen sırada bulunur; bulunan işaretli kalır, sayaç görünür; boş yere dokunmak hata */
+  sirasiz?: boolean;
+}
+/** Kendi robotunu kur: her kategoriden bir kart seçilir ve robota ad verilir; doğrusu yoktur */
+export interface KurVerisi { tur: "kur"; kategoriler: { kimlik: string; ad: string; secenekler: string[] }[]; adEnUzun: number }
+/** Doğruların hepsini seç: yanlış işaret ve eksik doğru hata sayılır */
+export interface CokluSecVerisi { tur: "coklu-sec"; secenekler: string[]; dogrular: number[]; siralaSonra?: boolean; cikti?: "poster" }
+export type DoldurKutusu = "girdi" | "islem" | "cikti";
+/** Girdi, işlem, çıktı: her satırda boş kutular seçeneklerden doldurulur */
+export interface DoldurVerisi {
+  tur: "doldur";
+  satirlar: { ad: string; girdi: string | null; islem: string | null; cikti: string | null;
+    secenekler: string[] | Partial<Record<DoldurKutusu, string[]>>; dogru: string | Partial<Record<DoldurKutusu, string>> }[];
+}
+export type AkisOku = [string, string] | [string, string, "evet" | "hayır"];
+/** Akış şeması: boş düğümleri doldur, yanlış okları düzelt ya da şemayı senaryolarla adım adım yürüt */
+export interface AkisVerisi {
+  tur: "akis";
+  kip: "yerlestir" | "duzelt" | "calistir";
+  dugumler: { kimlik: string; tur: "uc" | "is" | "karar"; yazi: string | null }[];
+  oklar: AkisOku[];
+  kartlar?: string[];
+  dogru?: Record<string, string>;
+  dogruOklar?: AkisOku[];
+  senaryolar?: { ad: string; cevaplar: ("evet" | "hayır")[]; yol: string[] }[];
+}
 /** Kısayol: anlatılan iş için doğru Ctrl kısayoluna basılır (ekrandaki Ctrl ve harf tuşlarıyla da olur) */
 export interface KisayolVerisi { tur: "kisayol"; gorevler: { durum: string; tus: string; ad: string; aciklama: string }[] }
 /** Yön: oklarla robotun programı yazılır, robot hedefe gider */
 export interface YonVerisi { tur: "yon"; bolumler: { genislik: number; yukseklik: number; robot: [number, number]; hedef: [number, number]; engeller: [number, number][]; enCokAdim: number }[] }
 
-export type EtkinlikVerisi = TiklaVerisi | CiftTiklaVerisi | AyirVerisi | YolVerisi | HarfVerisi | KelimeVerisi | DuzeltVerisi | CopVerisi | SecVerisi | BulVerisi | YonVerisi | KisayolVerisi;
+/** her türe ortak: doluysa sahne açılınca Robi bu cümleleri sırayla söyler, sonra etkinlik başlar */
+interface OrtakAlanlar { onGosteri?: string[] }
+export type EtkinlikVerisi = (TiklaVerisi | CiftTiklaVerisi | AyirVerisi | YolVerisi | HarfVerisi | KelimeVerisi | DuzeltVerisi | CopVerisi | SecVerisi | BulVerisi | YonVerisi | KisayolVerisi
+  | KurVerisi | CokluSecVerisi | DoldurVerisi | AkisVerisi) & OrtakAlanlar;
 export type EtkinlikTuru = EtkinlikVerisi["tur"];
 
 export interface EtkinlikDersi {
