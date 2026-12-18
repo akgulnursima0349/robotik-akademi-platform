@@ -205,3 +205,62 @@ html, body.d1-govde {
   .d1-robi, .d1-robi-ok { transition: none; }
   .d1b--yeni { animation: none; }
 }
+
+/* ---------- Ünite 3-4: gömülü laboratuvar (devre, mBot, sumo) ---------- */
+.d1-yukleniyor { margin: 0; padding: 40px 16px; text-align: center; color: var(--soluk); font-weight: 600; }
+.d1-lab { --yesil: var(--d1-ana); --sari: var(--d1-sari); --kagit: #fff; position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 12px; align-items: start; color: var(--murekkep); }
+.d1-lab-sol, .d1-lab-sag { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.d1-lab .lab-svg { box-shadow: 0 6px 18px rgba(23,20,74,.1); }
+.d1-lab .lab-kart, .d1-lab .kod-paneli { border: 1.5px solid var(--cizgi); box-shadow: none; }
+.d1-lab .lab-dugme { min-height: 44px; border-radius: 999px; padding: 0 18px; font-family: var(--oyun); }
+.d1-lab .lab-dugme--yukle { background: var(--d1-ana); box-shadow: 0 4px 0 var(--d1-ana-koyu); }
+.d1-lab .lab-dugme--ikinci { background: #fff; border: 2px solid var(--cizgi); }
+.d1-lab .lab-dugme--pencere { background: #fff; color: var(--murekkep); border: 2px solid var(--cizgi); }
+.d1-lab .lab-hiz { min-height: 44px; border-color: var(--cizgi); }
+.d1-lab .lab-kontrol { padding: 0; background: none; }
+.d1-lab .lab-konsol { max-height: 150px; }
+.d1-lab .lab-konsol .yesil { color: #146b3f; }
+.d1-lab .lab-seri { height: 96px; }
+.d1-lab .kod-sekme { min-height: 36px; }
+.d1-lab .kod-sekme[aria-pressed="true"] { background: var(--d1-ana); border-color: var(--d1-ana); }
+.d1-lab .blocklyText { font-family: var(--oyun) !important; }
+/* gömülü panel dar olduğu için bloklar ve C++ her ekranda sekmelerle */
+.d1-lab .kod-sekmeler { display: flex; }
+.d1-lab .kod-paneli-govde { grid-template-columns: 1fr; height: clamp(340px, 58vh, 560px); }
+.d1-lab .kod-paneli[data-gorunum="blok"] .kod-kap { display: none; }
+.d1-lab .kod-paneli[data-gorunum="kod"] .blok-kap { display: none; }
+.d1-lab-not { margin: 0; padding: 8px 12px; border-radius: 12px; background: #eef0fb; color: var(--d1-ana-koyu); font-weight: 600; font-size: .92rem; }
+.d1-lab-ortam { justify-content: flex-start; }
+.d1-oldu { position: absolute; z-index: 20; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: #fff; border: 2px solid var(--d1-nane); box-shadow: 0 8px 24px rgba(23,20,74,.14); font: 800 1.2rem var(--oyun); animation: d1-oldu .35s ease-out; }
+.d1-oldu p { margin: 0; }
+@keyframes d1-oldu { from { opacity: 0; transform: translate(-50%, -8px); } }
+@media (max-width: 980px) { .d1-lab { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .d1-lab .lab-masa { overflow-x: auto; } .d1-lab .lab-svg { min-width: 760px; } .d1-lab .lab-kaydir { display: block; } }
+
+/* ---------- Ünite 3-4: gerçek kit ve sınıf sahneleri ---------- */
+.d1-kit, .d1-sinif { display: grid; gap: 14px; max-width: 760px; }
+.d1-kit-asama { margin: 0; font: 700 .85rem var(--kod); color: var(--d1-ana); }
+.d1-kit-adim { display: grid; gap: 14px; }
+.d1-kontrol-kart, .d1-kit-guvenlik { background: #fff; border: 1.5px solid var(--cizgi); border-radius: 18px; padding: 14px 16px; display: grid; gap: 10px; }
+.d1-kontrol-ust { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.d1-liste-say { margin: 0; font: 700 .9rem var(--kod); color: var(--soluk); }
+.d1-kontrol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.d1-kontrol-madde { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 10px; border-radius: 12px; cursor: pointer; }
+.d1-kontrol-madde:hover { background: var(--d1-zemin); }
+.d1-kontrol-madde input { width: 24px; height: 24px; flex: none; accent-color: var(--d1-ana); }
+.d1-kontrol-madde:has(input:checked) span { color: var(--soluk); text-decoration: line-through; text-decoration-color: var(--d1-nane); }
+.d1-kit-guvenlik { border-color: var(--d1-seftali); background: #fff8f5; }
+.d1-kit-guvenlik ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 1.05rem; }
+.d1-kit-alt { padding-top: 4px; }
+.d1-kit-atla { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--soluk); text-decoration: underline; font: 600 .92rem var(--yazi); cursor: pointer; }
+.d1-basili-tut { position: relative; overflow: hidden; min-width: 220px; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.d1-basili-tut > span:last-child { position: relative; }
+.d1-basili-dolgu { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: rgba(255,255,255,.35); }
+.d1-basili-tut--basili .d1-basili-dolgu { transform: scaleX(1); transition: transform 2s linear; }
+.d1-not { margin: 0; color: var(--soluk); font-size: .92rem; }
+.d1-gizli { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.d1-kit-onizleme img, .d1-kit-foto { width: 160px; height: auto; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 6px 16px rgba(23,20,74,.12); justify-self: center; }
+.d1-kit-yedek summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--soluk); font-weight: 600; }
+.d1-kit-yedek[open] { display: grid; gap: 8px; justify-items: start; }
+.d1-rozet--kit { background: linear-gradient(160deg, #eef8f3, #a9dcc6); }
+@media (prefers-reduced-motion: reduce) { .d1-oldu { animation: none; } .d1-basili-tut--basili .d1-basili-dolgu { transition: none; } }

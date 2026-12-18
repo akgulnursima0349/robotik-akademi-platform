@@ -33,7 +33,8 @@ export class KodPaneli {
   private gozlemci: ResizeObserver;
   private blokAlani: HTMLElement;
 
-  constructor(dosyaAdi: string, acikBloklar: string[], baslangic: KodDurumu) {
+  /** secenek.kilitli: program salt okunur (bloklar sürüklenmez, kod yazılmaz); secenek.kodSaltOkunur: kod sekmesi yalnız okunur */
+  constructor(dosyaAdi: string, acikBloklar: string[], baslangic: KodDurumu, secenek: { kilitli?: boolean; kodSaltOkunur?: boolean } = {}) {
     bloklariTanimla();
     this.blokAlani = h("div", "blok-alani", { role: "region", "aria-label": "Bloklar" });
     const donD = h("button", "lab-dugme lab-dugme--ikinci", { type: "button" }, "Bloklara dön");
@@ -58,7 +59,7 @@ export class KodPaneli {
     sekmeKod.addEventListener("click", () => goster("kod"));
 
     this.ws = Blockly.inject(this.blokAlani, {
-      toolbox: aracKutusu(new Set(acikBloklar)), renderer: "zelos", theme: temaAl(), trashcan: true, sounds: false,
+      ...(secenek.kilitli ? { readOnly: true } : { toolbox: aracKutusu(new Set(acikBloklar)) }), renderer: "zelos", theme: temaAl(), trashcan: !secenek.kilitli, sounds: false,
       /* Blockly'nin simgeleri oyunla birlikte sunulur (internete gitmez) */
       media: new URL("./blockly/", document.baseURI).href,
       zoom: { controls: true, wheel: false, startScale: 0.68, maxScale: 1.4, minScale: 0.4 }, move: { scrollbars: true, drag: true, wheel: true }
@@ -70,6 +71,8 @@ export class KodPaneli {
     this.kodAlani.addEventListener("keydown", (e) => {
       if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); const a = this.kodAlani.selectionStart; this.kodAlani.setRangeText("  ", a, this.kodAlani.selectionEnd, "end"); this.kodAlani.dispatchEvent(new Event("input")); }
     });
+    if (secenek.kilitli || secenek.kodSaltOkunur) { this.kodAlani.readOnly = true; this.kok.dataset.kodSalt = "1"; }
+    if (secenek.kilitli) this.kok.dataset.kilitli = "1";
     this.kipAyarla(baslangic.kip);
     if (baslangic.kip === "metin") { this.kodAlani.value = baslangic.kod; this.satirlar(); } else this.uret();
     this.gozlemci = new ResizeObserver(() => Blockly.svgResize(this.ws));

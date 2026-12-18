@@ -58,7 +58,7 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
     a("bilgisayar", "Bilgisayarla Tanışma", "Bilgisayarın içi, klavye, dosyalar, araştırma ve güvenlik.", BILGISAYAR, "17 oyun · 5 konu")
   ],
   ortaokul: [
-    a("duzey1", "Robotik Düzey I", "5-6. sınıf: robotu tanı, algoritma kur, bloklarla kodla.", DUZEY1, "12 ders · 2 ünite"),
+    a("duzey1", "Robotik Düzey I", "5-6. sınıf: robotu tanı, algoritma kur, bloklarla kodla.", DUZEY1, "32 ders · 4 ünite"),
     a("python", "Python", "Gerçek Python ve yapay zekâ laboratuvarları.", PYTHON, "Tarayıcıda gerçek Python"),
     a("robotik", "Robotik", "Kenshin'i kodla, sumo liginde yarıştır.", LAB, "18 ders · 15 görev"),
     a("arduino", "Arduino", "LED, sensör, motor: devre kur, kodla.", ARDUINO, "17 görev"),

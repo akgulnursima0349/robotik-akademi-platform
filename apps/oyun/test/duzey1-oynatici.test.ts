@@ -7,7 +7,7 @@ import {
 } from "@sra/mufredat/duzey1";
 import { d1Calistir, d1KisaYaz } from "@sra/robot-motoru";
 import { D1Duzenleyici } from "../src/duzey1/duzenleyici";
-import { DUZEY1_KAYIT_ANAHTARI, DuzeyBirOynatici, duzeyBirKaydiDuzelt, kalinla, kayitOku, sahneAcik } from "../src/duzey1/oynatici";
+import { DUZEY1_KAYIT_ANAHTARI, DuzeyBirOynatici, TUM_DERSLER, duzeyBirKaydiDuzelt, kalinla, kayitOku, sahneAcik } from "../src/duzey1/oynatici";
 import { d1Ayar, d1Etkin, kodBoya } from "../src/duzey1/sahneler";
 import { ayirAyari } from "../src/etkinlik/turler";
 import { $, $$, coz, tikla } from "./duzey1-coz";
@@ -245,8 +245,9 @@ describe("ders akışı ve kayıt", () => {
   it("ders listesi ünitelere ayrılır, ilerleme gösterilir", () => {
     oncekileriBitir(ders("d1-2-1"), 3);
     oynatici().goster("");
-    expect($$(".d1-unite").length).toBe(2);
-    expect($$(".d1-ders-kart").length).toBe(DUZEY1_DERSLERI.length);
+    expect($$(".d1-unite").length).toBe(4);
+    expect($$(".d1-ders-kart").length).toBe(TUM_DERSLER.length);
+    expect(TUM_DERSLER.length).toBe(32);
     expect($('[data-ders="d1-2-1"]')!.textContent).toMatch(/2\/\d+ sahne/);
   });
   it("giriş ekranı: iki balon, kalın yazılı kavram kartı, öğretmen notu", () => {

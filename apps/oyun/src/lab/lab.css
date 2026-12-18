@@ -95,6 +95,12 @@
 .parca--led.isikli .led-kubbe { filter: brightness(calc(1 + var(--parlaklik, 0) * 0.9)) drop-shadow(0 0 calc(var(--parlaklik, 0) * 8px) #fff6c8); }
 .parca--led.yanik .led-kubbe { fill: #3a2d2a !important; filter: none; }
 .parca--led.yanik::after { content: ""; }
+.koruma-isaret { font: 800 13px var(--oyun, sans-serif); fill: #5a4310; }
+.parca--dc-motor .pervane { transform-box: fill-box; transform-origin: center; }
+.parca--dc-motor.doner .pervane { animation: pervane var(--pervane-sure, .5s) linear infinite; }
+.parca--dc-motor.geri .pervane { animation-direction: reverse; }
+@keyframes pervane { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .parca--dc-motor.doner .pervane { animation: none; } }
 .parilti { pointer-events: none; }
 .direnc-govde { fill: #d8c08f; stroke: #b39a68; }
 .direnc-parlak { fill: #fff; opacity: .25; }

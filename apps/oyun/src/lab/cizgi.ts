@@ -224,3 +224,18 @@ export const ORNEK_COZUM: Kural[] = [
   { sol: "siyah", sag: "beyaz", hareket: "sola", hiz: 50 },
   { sol: "beyaz", sag: "beyaz", hareket: "ileri", hiz: 50 }
 ];
+
+/** Düzey I Ünite 4'ün mBot pistleri (ders verisi pistleri bu adlarla anar) */
+export type PistAdi = "duz" | "kavis" | "masa" | "keskin" | "duraklar" | "labirent";
+export const DERS_PISTLERI: Record<PistAdi, Pist> = {
+  /** 80 cm düz çizgi */
+  duz: pistCiz([10, 40], 0, [{ duz: 80 }]),
+  /** iki yumuşak kavis */
+  kavis: pistCiz([10, 60], 0, [{ duz: 25 }, { donus: 60, yaricap: 30 }, { duz: 20 }, { donus: -60, yaricap: 30 }, { duz: 25 }]),
+  masa: MASA_PISTI,
+  /** üç keskin (90°) köşe */
+  keskin: pistCiz([10, 60], 0, [{ duz: 30 }, { donus: 90, yaricap: 1 }, { duz: 25 }, { donus: -90, yaricap: 1 }, { duz: 25 }, { donus: -90, yaricap: 1 }, { duz: 30 }]),
+  /** düz çizgide üç 3 cm'lik boşluk (durak) */
+  duraklar: pistCiz([10, 40], 0, [{ duz: 22 }, { kesik: 3 }, { duz: 22 }, { kesik: 3 }, { duz: 22 }, { kesik: 3 }, { duz: 30 }]),
+  labirent: LABIRENT_PISTI
+};

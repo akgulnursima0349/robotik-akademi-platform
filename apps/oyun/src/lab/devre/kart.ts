@@ -6,6 +6,12 @@ import { devreCoz, kisaDevreKablolari, type Devre, type DevreSonucu, type PinSur
 import { engelUzakligi, type Ortam } from "./parcalar";
 import { pinAdi, type PinAdi } from "./tahta";
 
+/** koruma kipinin uyarıları: gerçekte ne olacağını söyler, benzetimde hiçbir şey yanmaz */
+export const KORUMA_UYARILARI = {
+  led: "Dur! Bu LED gerçekte zarar görürdü: direnç olmadan çok akım geçiyor. Araya 220 Ω direnç koy.",
+  kisa: (p: string) => `Dur! Bu bağlantı gerçekte kartı ısıtırdı: ${p === "5V" ? "5V" : `${p}. pin`} doğrudan GND'ye gidiyor. Kabloyu çıkar.`
+};
+
 export interface SeriSatir { t: number; metin: string }
 export interface KartUyarisi { mesaj: string; satir: number; t: number }
 
@@ -27,6 +33,10 @@ export class SanalKart implements Kart {
   private havaUyarisi = new Set<number>();
   private kisaUyarisi = false;
   private rastgele = 7;
+  /** koruma kipi (Düzey I dersleri): dirençsiz LED yanmaz, sönük kalır ve uyarı yumuşak dille verilir; direnç eklenince aynı LED çalışır */
+  koruma = false;
+  /** koruma kipinde şu an çok akım geçtiği için sönük tutulan LED'ler */
+  readonly korunanLedler = new Set<string>();
   /** devre ya da ortam değişince çağrılır (masayı yeniden çizmek için) */
   degisti: () => void = () => {};
 
@@ -39,7 +49,13 @@ export class SanalKart implements Kart {
     if (this.kirli || !this.sonuc) {
       this.sonuc = devreCoz(this.devre, this.surus, this.ortam, this.yananLedler);
       this.kirli = false;
-      for (const [id, l] of this.sonuc.ledler) if (l.yandi && !this.yananLedler.has(id)) {
+      this.korunanLedler.clear();
+      if (this.koruma) for (const [id, l] of this.sonuc.ledler) if (l.yandi) {
+        this.korunanLedler.add(id);
+        this.sonuc.ledler.set(id, { ...l, parlaklik: 0 });
+        this.uyariBirKez("koruma-led", KORUMA_UYARILARI.led);
+      }
+      for (const [id, l] of this.sonuc.ledler) if (l.yandi && !this.yananLedler.has(id) && !this.koruma) {
         this.yananLedler.add(id);
         this.uyari("LED yandı! Dirençsiz bağlanan LED'den çok akım geçti. Yeni bir LED tak ve araya 220 Ω direnç koy.", 0);
         this.sonuc = devreCoz(this.devre, this.surus, this.ortam, this.yananLedler);
@@ -49,7 +65,8 @@ export class SanalKart implements Kart {
         const p = this.sonuc.kisaDevre[0];
         const kablolar = kisaDevreKablolari(this.devre, this.surus, this.ortam, this.yananLedler, p);
         const ne = kablolar.length > 1 ? "masada kırmızı yanıp sönen kablolardan birini çıkar" : kablolar.length ? "masada kırmızı yanıp sönen kabloyu çıkar" : "pinden GND'ye giden yolu bul ve o kabloyu çıkar";
-        this.uyari(`Kısa devre: ${p === "5V" ? "5V" : `${p}. pin`} doğrudan GND'ye bağlanmış gibi çok akım çekiyor. Kartı korumak için ${ne}.`, 0);
+        if (this.koruma) this.uyari(KORUMA_UYARILARI.kisa(p), 0);
+        else this.uyari(`Kısa devre: ${p === "5V" ? "5V" : `${p}. pin`} doğrudan GND'ye bağlanmış gibi çok akım çekiyor. Kartı korumak için ${ne}.`, 0);
       }
       if (this.sonuc.kisaDevre.length) this.sonuc.kisaKablolar = [...new Set(this.sonuc.kisaDevre.flatMap((p) => kisaDevreKablolari(this.devre, this.surus, this.ortam, this.yananLedler, p)))];
       if (!this.sonuc.kisaDevre.length) this.kisaUyarisi = false;
