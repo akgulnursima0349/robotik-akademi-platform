@@ -1,1 +1,1 @@
-{ "name": "@sra/robot-motoru", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts" } }
+{ "name": "@sra/robot-motoru", "version": "0.1.0", "private": true, "type": "module", "exports": { ".": "./src/index.ts", "./yol-bul": "./src/yol-bul.ts" } }
