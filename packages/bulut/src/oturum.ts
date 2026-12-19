@@ -13,7 +13,7 @@ interface BenCevabi {
 }
 interface SinifCevabi { id: string; ad: string; kod: string; kurs: string; ogrenci_sayisi: number; benim: boolean; sahip_ad: string }
 
-export type Uygulama = "lab" | "blok" | "dersler" | "arduino" | "cpp" | "etkinlik";
+export type Uygulama = "lab" | "blok" | "dersler" | "arduino" | "cpp" | "etkinlik" | "oyun-bahcesi";
 export interface RaporSatiri {
   id: string; takma_ad: string; son_giris: string | null;
   junior: Record<string, unknown>; ortaokul: Record<string, unknown>; lab: Record<string, unknown>; blok: Record<string, unknown>;
@@ -25,6 +25,8 @@ export interface RaporSatiri {
   cpp?: Record<string, unknown>;
   /** Bilgisayarla Tanışma ve İlk Robotum etkinlikleri; atolye-ilerleme.sql çalıştırılmamış kurulumda gelmez */
   etkinlik?: Record<string, unknown>;
+  /** Okul öncesi Robi ile Yol Bul bölüm kayıtları; oyun-bahcesi.sql çalıştırılmamış kurulumda gelmez */
+  oyun_bahcesi?: Record<string, unknown>;
 }
 export interface SinifRobotu { sahip: string; ad: string; kod: string; guncelleme: string }
 

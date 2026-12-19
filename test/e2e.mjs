@@ -163,7 +163,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["ilkokul,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
+  const beklenen = { "okul-oncesi": ["lab,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
@@ -191,9 +191,9 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.keyboard.press("Home");
     ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "okul-oncesi", "klavyeyle seviye seçiliyor");
     await p.keyboard.press("Tab");
-    ok(await p.evaluate(() => document.activeElement?.dataset.kurs) === "ilkokul", "Tab sonraki odağı ilk atölye kartına taşıyor");
-    await p.keyboard.press("Enter"); await p.waitForSelector("#at-ozet");
-    ok(await p.evaluate(() => location.hash) === "#atolye/kodla-oyna", "Enter ile kart Kodla Oyna atölyesini açıyor");
+    ok(await p.evaluate(() => document.activeElement?.getAttribute("href")) === "oyun-bahcesi/", "Tab sonraki odağı ilk atölye kartına taşıyor");
+    await p.keyboard.press("Enter"); await p.waitForURL(/\/oyun-bahcesi\/$/);
+    ok(new URL(p.url()).pathname.endsWith("/oyun-bahcesi/"), "Enter ile kart Robi ile Yol Bul oyununu açıyor");
   }
   ok(hatalar.length === 0, "ana sayfada konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 2).join(" | ") : ""));
   await ctx.close();

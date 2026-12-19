@@ -15,7 +15,8 @@ Bütün SQL dosyaları **eklemelidir ve tekrar çalıştırılabilir**: mevcut t
 5. `supabase/analitik.sql`: platform ilerlemesi ve öğretmen analitiği.
 6. `supabase/dersler.sql`: ders motorunun ilerleme kaydı (var olan kuruluma `dersler` uygulamasını ekler).
 7. `supabase/ders-onay.sql`: derslerde öğretmen onayı ve sınıf raporunda ders ilerlemesi.
-8. `supabase/atolye-ilerleme.sql`: Arduino ve C++ atölyelerinin ilerlemesi ve sınıf raporunda iki atölyenin ders yıldızları. Sınıf raporu fonksiyonunun son hâli buradadır: 5–7. dosyalardan biri yeniden çalıştırılırsa bu dosya da ardından yeniden çalıştırılır.
+8. `supabase/atolye-ilerleme.sql`: Arduino ve C++ atölyelerinin ilerlemesi ve sınıf raporunda iki atölyenin ders yıldızları. 5–7. dosyalardan biri yeniden çalıştırılırsa bu dosya da ardından yeniden çalıştırılır.
+9. `supabase/oyun-bahcesi.sql`: okul öncesi Robi ile Yol Bul ilerlemesi ve sınıf raporunda bölüm kayıtları. Sınıf raporu fonksiyonunun son hâli buradadır: 5–8. dosyalardan biri yeniden çalıştırılırsa bu dosya da ardından yeniden çalıştırılır.
 
 İlk iki dosya projede zaten kuruluysa yeniden çalıştırmak zararsızdır ve son sürüme günceller.
 

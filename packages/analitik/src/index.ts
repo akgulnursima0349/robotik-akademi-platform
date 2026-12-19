@@ -13,6 +13,8 @@ export interface RaporOgrenci {
   junior: { testler?: { on?: TestKaydi; son?: TestKaydi }; worlds?: Record<string, { stars?: number; done?: boolean }> };
   lab: { gorevler?: Record<string, { yildiz?: number; deneme?: number }> };
   blok: { yildiz?: Record<string, number>; deneme?: Record<string, number> };
+  /** Okul öncesi Robi ile Yol Bul: bölüm kimliği ("1.3") → bitti, deneme, yardım basamağı (0-3), süre (ms). Eski kurulumda yok. */
+  oyunBahcesi?: { bolumler?: Record<string, { bitti?: boolean; deneme?: number; yardim?: number; sure?: number }> };
 }
 
 /* ---------- kazanımlar ---------- */
