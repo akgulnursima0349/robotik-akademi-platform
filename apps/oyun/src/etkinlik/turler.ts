@@ -4,27 +4,12 @@ import type {
   AyirVerisi, BulVerisi, CiftTiklaVerisi, CopVerisi, DuzeltVerisi, EtkinlikVerisi, HarfVerisi, KelimeVerisi, KisayolVerisi, SecVerisi, TiklaVerisi, YolVerisi, YonVerisi
 } from "@sra/mufredat/etkinlik";
 import { el } from "../arayuz/el";
+import { karistir, sallaKisa, simgeCiz, surukle, type Kurucu, type Olay } from "./yardimci";
+import { akis, cokluSec, doldur, kur } from "./turler-duzey1";
+export type { Olay } from "./yardimci";
 
-export interface Olay {
-  /** yanlış hamle; mesaj öğrenciye gösterilir */
-  hata(mesaj: string): void;
-  /** doğru hamle; mesaj öğrenciye gösterilir (boşsa durum satırı temizlenir) */
-  dogru(mesaj?: string): void;
-  ilerleme(biten: number, toplam: number): void;
-  bitti(): void;
-}
-type Kurucu<V> = (alan: HTMLElement, veri: V, olay: Olay) => () => void;
-
-/** sabit tohumlu karıştırma: her açılışta aynı düzen (testler ve öğretmen anlatımı için) */
-function karistir<T>(dizi: readonly T[], tohum = 7): T[] {
-  const a = [...dizi];
-  let s = tohum;
-  for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor((s / 233280) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-  return a;
-}
 const trKucuk = (s: string) => s.toLocaleLowerCase("tr-TR");
 const trBuyuk = (s: string) => s.toLocaleUpperCase("tr-TR");
-const sallaKisa = (e: HTMLElement) => { e.classList.remove("etk-salla"); void e.offsetWidth; e.classList.add("etk-salla"); };
 
 /* ---------- tıklama ---------- */
 const tikla: Kurucu<TiklaVerisi> = (alan, v, olay) => {
@@ -81,101 +66,92 @@ const ciftTikla: Kurucu<CiftTiklaVerisi> = (alan, v, olay) => {
   return () => { zamanlar.forEach(clearTimeout); sahne.remove(); };
 };
 
-/* ---------- sürükleyip bırakma (ya da önce kartı, sonra kutuyu seçme) ---------- */
-interface Birakma { sec(kart: HTMLElement): void; birak(kart: HTMLElement, hedef: HTMLElement): void }
-/** kartı işaretçiyle sürükletir; kısa dokunuş seçmek sayılır */
-function surukle(kart: HTMLElement, hedefSecici: string, b: Birakma) {
-  let bas: { x: number; y: number; id: number } | null = null, suruyor = false;
-  kart.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || kart.hasAttribute("disabled")) return;
-    bas = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    suruyor = false;
-    /* hızlı bir hareketle işaretçi kartın dışına çıksa da hareketler bu karta gelsin */
-    try { kart.setPointerCapture(e.pointerId); } catch { /* desteklemeyen tarayıcı */ }
-  });
-  kart.addEventListener("pointermove", (e) => {
-    if (!bas || e.pointerId !== bas.id) return;
-    const dx = e.clientX - bas.x, dy = e.clientY - bas.y;
-    if (!suruyor && Math.hypot(dx, dy) > 8) { suruyor = true; kart.classList.add("etk-suruklenen"); }
-    if (suruyor) {
-      kart.style.transform = `translate(${dx}px, ${dy}px)`;
-      const h = hedefBul(e.clientX, e.clientY);
-      document.querySelectorAll(".etk-hedef--uzerinde").forEach((x) => x !== h && x.classList.remove("etk-hedef--uzerinde"));
-      h?.classList.add("etk-hedef--uzerinde");
-    }
-  });
-  const hedefBul = (x: number, y: number) => {
-    kart.style.pointerEvents = "none";
-    const h = document.elementFromPoint(x, y)?.closest<HTMLElement>(hedefSecici) ?? null;
-    kart.style.pointerEvents = "";
-    return h;
-  };
-  const bitir = (e: PointerEvent, iptal = false) => {
-    if (!bas || e.pointerId !== bas.id) return;
-    bas = null;
-    document.querySelectorAll(".etk-hedef--uzerinde").forEach((x) => x.classList.remove("etk-hedef--uzerinde"));
-    if (!suruyor) return; // tıklama olarak işlenir
-    const h = iptal ? null : hedefBul(e.clientX, e.clientY);
-    kart.style.transform = ""; kart.classList.remove("etk-suruklenen");
-    /* bu dokunuştan sonra gelen click seçme sayılmasın */
-    kart.dataset.surukledi = "1"; setTimeout(() => delete kart.dataset.surukledi, 0);
-    if (h) b.birak(kart, h);
-  };
-  kart.addEventListener("pointerup", (e) => bitir(e));
-  kart.addEventListener("pointercancel", (e) => bitir(e, true));
-  kart.addEventListener("click", () => { if (!kart.dataset.surukledi) b.sec(kart); });
-}
-
+/* ---------- ayırma: kartlar kutulara. Düzey I: kartlar hazır yerleşmiş açılabilir (hata avı) ya da kendiliğinden yerleşir (gösteri) ---------- */
 const ayir: Kurucu<AyirVerisi> = (alan, v, olay) => {
   const toplam = v.kartlar.length;
-  let biten = 0, secili: HTMLButtonElement | null = null;
+  const hataAvi = !!v.yerlesik?.length;
+  let secili: HTMLButtonElement | null = null;
+  const zamanlar: ReturnType<typeof setTimeout>[] = [];
   const kutuIci = new Map<string, HTMLElement>();
+  const kutuAdi = new Map(v.kutular.map((k) => [k.kimlik, k.ad]));
+  /** kartın şu an durduğu kutu (deste: null) */
+  const yer = new Map<number, string | null>();
   const kartlar = el("div", "etk-kartlar", { role: "group", "aria-label": "Kartlar" });
   const kutular = el("div", "etk-kutular", {});
+  const dogruSayisi = () => v.kartlar.filter((k, i) => yer.get(i) === k.kutu).length;
   const secimiBirak = () => { secili?.setAttribute("aria-pressed", "false"); secili?.classList.remove("etk-secili"); secili = null; kutular.classList.remove("etk-kutular--bekliyor"); };
+  const etiketle = (kart: HTMLButtonElement, i: number) => {
+    const k = v.kartlar[i], y = yer.get(i);
+    kart.setAttribute("aria-label", y ? `${k.ad}: ${kutuAdi.get(y)} kutusunda` : k.ad);
+  };
+  const tasi = (kart: HTMLButtonElement, i: number, kutu: string) => { yer.set(i, kutu); kutuIci.get(kutu)!.append(kart); etiketle(kart, i); };
+  const bittiMi = () => {
+    const n = dogruSayisi();
+    olay.ilerleme(n, toplam);
+    if (n === toplam) { kartlar.querySelectorAll<HTMLButtonElement>("button").forEach((x) => { x.disabled = true; }); kutular.querySelectorAll<HTMLButtonElement>(".etk-kart").forEach((x) => { x.disabled = true; }); olay.bitti(); return true; }
+    return false;
+  };
   const yerlestir = (kart: HTMLButtonElement, kutu: HTMLElement) => {
-    const k = v.kartlar[Number(kart.dataset.no)];
-    if (k.kutu !== kutu.dataset.kutu) {
+    const i = Number(kart.dataset.no), k = v.kartlar[i], hedef = kutu.dataset.kutu!;
+    if (yer.get(i) === hedef) { secimiBirak(); return; }
+    if (k.kutu !== hedef) {
       sallaKisa(kart);
-      olay.hata(k.neden ? `Bu kutuya değil. ${k.neden}` : `${k.ad} bu kutuya ait değil. Bir daha dene!`);
+      olay.hata(yer.get(i) === k.kutu ? `${k.ad} zaten doğru kutudaydı. ${k.neden ?? ""}`.trim() : k.neden ? `Bu kutuya değil. ${k.neden}` : `${k.ad} bu kutuya ait değil. Bir daha dene!`);
       return;
     }
     secimiBirak();
-    kart.disabled = true; kart.classList.add("etk-kart--yerinde"); kart.setAttribute("aria-label", `${k.ad}: ${kutu.dataset.ad} kutusunda`);
-    kutuIci.get(k.kutu)!.append(kart);
-    biten++; olay.ilerleme(biten, toplam); olay.dogru(k.neden ?? "Doğru!");
-    if (biten === toplam) olay.bitti();
-    else (kartlar.querySelector<HTMLButtonElement>("button:not([disabled])"))?.focus();
+    tasi(kart, i, hedef);
+    if (!hataAvi) { kart.disabled = true; kart.classList.add("etk-kart--yerinde"); }
+    olay.dogru(k.neden ?? "Doğru!");
+    if (!bittiMi()) (kartlar.querySelector<HTMLButtonElement>("button:not([disabled])"))?.focus();
   };
   for (const k of v.kutular) {
     const ic = el("div", "etk-kutu-ic", {});
     kutuIci.set(k.kimlik, ic);
     const kutu = el("button", "etk-hedef etk-kutu", { type: "button", "data-kutu": k.kimlik, "data-ad": k.ad, "aria-label": `${k.ad} kutusu` },
-      el("span", "etk-kutu-simge", { "aria-hidden": "true" }, k.simge), el("span", "etk-kutu-ad", {}, k.ad));
+      simgeCiz(k.simge, k.ad, "etk-kutu-simge"), el("span", "etk-kutu-ad", {}, k.ad));
     kutu.addEventListener("click", () => {
       if (secili) yerlestir(secili, kutu);
       else olay.dogru("Önce bir kart seç ya da kartı sürükleyip bu kutuya bırak.");
     });
     kutular.append(el("div", "etk-kutu-sar", { "data-kutu": k.kimlik }, kutu, ic));
   }
+  const ilkYer = new Map((v.yerlesik ?? []).map((y) => [y.kart, y.kutu]));
   karistir(v.kartlar.map((k, i) => ({ k, i })), 11).forEach(({ k, i }) => {
     const kart = el("button", "etk-kart", { type: "button", "data-no": String(i), "aria-pressed": "false" },
-      el("span", "etk-kart-simge", { "aria-hidden": "true" }, k.simge), el("span", "", {}, k.ad));
+      simgeCiz(k.simge, k.ad, "etk-kart-simge"), el("span", "", {}, k.ad));
     surukle(kart, ".etk-hedef", {
       sec: (x) => {
+        if (v.kendiliginden) return;
         if (secili === x) { secimiBirak(); return; }
         secimiBirak(); secili = x as HTMLButtonElement; x.setAttribute("aria-pressed", "true"); x.classList.add("etk-secili");
         kutular.classList.add("etk-kutular--bekliyor");
         olay.dogru(`${k.ad} seçildi. Şimdi bir kutu seç.`);
       },
-      birak: (x, h) => yerlestir(x as HTMLButtonElement, h)
+      birak: (x, h) => { if (!v.kendiliginden) yerlestir(x as HTMLButtonElement, h); }
     });
+    yer.set(i, null);
     kartlar.append(kart);
+    const ilk = ilkYer.get(k.ad);
+    if (ilk) tasi(kart, i, ilk); else etiketle(kart, i);
   });
   alan.append(kartlar, kutular);
-  olay.ilerleme(0, toplam);
-  return () => { kartlar.remove(); kutular.remove(); };
+  olay.ilerleme(dogruSayisi(), toplam);
+  if (v.kendiliginden) {
+    /* gösteri: kartlar sırayla kendi kutularına uçar, öğrenci izler */
+    kartlar.querySelectorAll<HTMLButtonElement>(".etk-kart").forEach((kart, n) => {
+      kart.disabled = true;
+      zamanlar.push(setTimeout(() => {
+        const i = Number(kart.dataset.no);
+        tasi(kart, i, v.kartlar[i].kutu); kart.classList.add("etk-kart--yerinde");
+        olay.dogru(v.kartlar[i].neden ?? "");
+        bittiMi();
+      }, ayirAyari.ucusSuresi * (n + 1)));
+    });
+  }
+  return () => { zamanlar.forEach(clearTimeout); kartlar.remove(); kutular.remove(); };
 };
+export const ayirAyari = { ucusSuresi: 1200 };
 
 /* ---------- fare yolu ---------- */
 const yol: Kurucu<YolVerisi> = (alan, v, olay) => {
@@ -476,10 +452,16 @@ const sec: Kurucu<SecVerisi> = (alan, v, olay) => {
     const s = v.sorular[i];
     const secenekler = el("div", "etk-secenekler", { role: "group", "aria-label": "Seçenekler" });
     const aciklama = el("div", "etk-aciklama", {});
-    s.secenekler.forEach((x, n) => {
+    const sira = s.secenekler.map((x, n) => ({ x, n }));
+    (v.karisik && sira.length >= 3 ? karistir(sira, 13 + i) : sira).forEach(({ x, n }) => {
       const b = el("button", "etk-secenek", { type: "button", "data-no": String(n) }, x.simge ? el("span", "etk-secenek-simge", { "aria-hidden": "true" }, x.simge) : null, el("span", "", {}, x.yazi));
       b.addEventListener("click", () => {
-        if (n !== s.dogru) { b.disabled = true; b.classList.add("etk-secenek--yanlis"); olay.hata("Bu olmadı. Bir daha düşün!"); return; }
+        if (n !== s.dogru) {
+          b.disabled = true;
+          if (v.nazik) { b.classList.add("etk-secenek--denendi"); olay.hata(`Bir daha düşünelim. ${s.aciklama}`); }
+          else { b.classList.add("etk-secenek--yanlis"); olay.hata("Bu olmadı. Bir daha düşün!"); }
+          return;
+        }
         secenekler.querySelectorAll("button").forEach((x) => { (x as HTMLButtonElement).disabled = true; });
         b.classList.add("etk-secenek--dogru");
         i++; olay.ilerleme(i, v.sorular.length);
@@ -524,28 +506,59 @@ function robotResmi(): SVGSVGElement {
   }
   return svg;
 }
+/** Düzey I bul resimleri: görsel gelene kadar bölgeler adlarıyla, düz renkli kutular olarak çizilir */
+const BOLGE_ADI: Record<string, string> = {
+  kamera: "Kamera", islemci: "İşlemci kartı", motor: "Tekerlek motoru", lehim: "Lehim makinesi", kablo: "Uzatma kablosu", pil: "Pil"
+};
+function yerTutucuResim(resim: string, parcalar: string[]): HTMLElement {
+  const r = el("div", "etk-resim-yer", { role: "group", "aria-label": "Resim", "data-gorsel": resim });
+  karistir(parcalar, 5).forEach((p) => {
+    const ad = BOLGE_ADI[p] ?? p;
+    r.append(el("button", "etk-parca etk-bolge", { type: "button", "data-parca": p, "aria-label": ad }, ad));
+  });
+  return r;
+}
 const bul: Kurucu<BulVerisi> = (alan, v, olay) => {
   let i = 0;
+  const bulunan = new Set<string>();
+  const toplam = v.sorular.length;
+  const robot = v.resim === "robot";
+  const adi = (p: string) => (robot ? `robotun ${ROBOT_PARCALARI[p] ?? p}` : BOLGE_ADI[p] ?? p);
   const soru = el("h2", "etk-soru-metin", { id: "etk-bul-soru", tabindex: "-1" });
-  const resim = robotResmi();
+  const sayac = el("p", "etk-bul-sayac", { "aria-live": "polite" });
+  const resim: Element = robot ? robotResmi() : yerTutucuResim(v.resim, v.sorular.map((q) => q.parca));
+  const sayacYaz = () => { sayac.textContent = `${toplam}’te ${bulunan.size}`; };
   const sec = (p: string, g: Element) => {
-    if (i >= v.sorular.length) return;
+    if (bulunan.size >= toplam) return;
+    if (v.sirasiz) {
+      const s = v.sorular.find((q) => q.parca === p);
+      if (!s) { olay.hata("Orada aradığım bir şey yok. Başka yere bak."); return; }
+      if (bulunan.has(p)) return;
+      bulunan.add(p); g.classList.add("etk-parca--bulundu"); g.setAttribute("aria-label", `${adi(p)}: bulundu`);
+      sayacYaz(); olay.ilerleme(bulunan.size, toplam); olay.dogru(s.aciklama);
+      if (bulunan.size === toplam) olay.bitti();
+      return;
+    }
     const s = v.sorular[i];
-    if (p !== s.parca) { g.classList.add("etk-parca--yanlis"); setTimeout(() => g.classList.remove("etk-parca--yanlis"), 600); olay.hata(`Bu robotun ${ROBOT_PARCALARI[p] ?? p}. ${s.soru}`); return; }
+    if (p !== s.parca) { g.classList.add("etk-parca--yanlis"); setTimeout(() => g.classList.remove("etk-parca--yanlis"), 600); olay.hata(robot ? `Bu ${adi(p)}. ${s.soru}` : `Bu değil. ${s.soru}`); return; }
     resim.querySelectorAll(`[data-parca="${p}"]`).forEach((x) => x.classList.add("etk-parca--dogru"));
     setTimeout(() => resim.querySelectorAll(".etk-parca--dogru").forEach((x) => x.classList.remove("etk-parca--dogru")), 900);
-    i++; olay.ilerleme(i, v.sorular.length); olay.dogru(s.aciklama);
-    if (i === v.sorular.length) { soru.textContent = "Robotun bütün parçalarını buldun!"; olay.bitti(); return; }
+    i++; bulunan.add(p); olay.ilerleme(i, toplam); olay.dogru(s.aciklama);
+    if (i === toplam) { soru.textContent = robot ? "Robotun bütün parçalarını buldun!" : "Hepsini buldun!"; olay.bitti(); return; }
     soru.textContent = v.sorular[i].soru;
   };
-  for (const g of resim.querySelectorAll("g[data-parca]")) {
+  for (const g of resim.querySelectorAll("[data-parca]")) {
     const p = g.getAttribute("data-parca")!;
-    g.addEventListener("click", () => sec(p, g));
-    g.addEventListener("keydown", (e) => { const k = (e as KeyboardEvent).key; if (k === "Enter" || k === " ") { e.preventDefault(); sec(p, g); } });
+    g.addEventListener("click", (e) => { e.stopPropagation(); sec(p, g); });
+    if (g.tagName.toLowerCase() === "g") g.addEventListener("keydown", (e) => { const k = (e as KeyboardEvent).key; if (k === "Enter" || k === " ") { e.preventDefault(); sec(p, g); } });
   }
-  soru.textContent = v.sorular[0].soru;
-  alan.append(soru, el("div", "etk-robot-kutu", {}, resim));
-  olay.ilerleme(0, v.sorular.length);
+  /* sırasızda boş yere dokunmak hata sayılır */
+  if (v.sirasiz) resim.addEventListener("click", () => olay.hata("Orada aradığım bir şey yok. Başka yere bak."));
+  if (v.sirasiz) { soru.textContent = `Resimde ${toplam} şey bulacaksın.`; sayacYaz(); } else soru.textContent = v.sorular[0].soru;
+  alan.append(soru);
+  if (v.sirasiz) alan.append(sayac);
+  alan.append(el("div", robot ? "etk-robot-kutu" : "etk-resim-kutu", {}, resim));
+  olay.ilerleme(0, toplam);
   return () => alan.replaceChildren();
 };
 
@@ -651,7 +664,8 @@ const yon: Kurucu<YonVerisi> = (alan, v, olay) => {
 };
 
 const KURUCULAR: { [K in EtkinlikVerisi["tur"]]: Kurucu<Extract<EtkinlikVerisi, { tur: K }>> } = {
-  "tikla": tikla, "cift-tikla": ciftTikla, "ayir": ayir, "yol": yol, "harf": harf, "kelime": kelime, "duzelt": duzelt, "cop": cop, "sec": sec, "bul": bul, "yon": yon, "kisayol": kisayol
+  "tikla": tikla, "cift-tikla": ciftTikla, "ayir": ayir, "yol": yol, "harf": harf, "kelime": kelime, "duzelt": duzelt, "cop": cop, "sec": sec, "bul": bul, "yon": yon, "kisayol": kisayol,
+  "kur": kur, "coklu-sec": cokluSec, "doldur": doldur, "akis": akis
 };
 export function etkinlikKur(alan: HTMLElement, veri: EtkinlikVerisi, olay: Olay): () => void {
   return (KURUCULAR[veri.tur] as Kurucu<EtkinlikVerisi>)(alan, veri, olay);

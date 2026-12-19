@@ -13,3 +13,4 @@ export * from "./sumo-strateji";
 export * from "./kart-programi";
 export * from "./mbot";
 export * from "./kontrol";
+export * from "./duzey1-blok";

@@ -4,6 +4,8 @@ import type { Devre, DevreSonucu } from "../devre/devre";
 import { baglantilar } from "../devre/devre";
 import { engelUzakligi, isikliMi, type ParcaTuru } from "../devre/parcalar";
 import type { PinAdi } from "../devre/tahta";
+import type { MotorDurumu } from "../devre/motor";
+import type { SanalKart } from "../devre/kart";
 
 /** bir parça bacağı ya da kart pini */
 export type Uc = { parca: ParcaTuru; bacak: number } | { pin: PinAdi | "dijital" };
@@ -86,6 +88,10 @@ export interface Anlik {
   buzzerFrekans?: number | null;
   /** kumandada son basılan tuş ve sıra numarası */
   sonTus?: { tus: string; n: number } | null;
+  /** DC motorun durumu (sürücü ve motor yoksa null) */
+  motor?: MotorDurumu | null;
+  /** kartın pin sürüşleri (L ışığı için) */
+  kart?: SanalKart;
 }
 /** kumandanın 1–7 tuşlarının notaları (Hz) */
 export const TUS_NOTALARI: Record<string, number> = { "1": 262, "2": 294, "3": 330, "4": 349, "5": 392, "6": 440, "7": 494 };

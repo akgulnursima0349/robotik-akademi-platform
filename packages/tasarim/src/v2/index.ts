@@ -70,8 +70,8 @@ export function dugme(a: DugmeAyari): HTMLButtonElement | HTMLAnchorElement {
 }
 
 /* ---------- atölye kartı ---------- */
-export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | "arduino" | "robotik";
-const ATOLYE_IKON: Record<AtolyeKimligi, Ikon2> = { bilgisayar: "bilgisayar", fare: "fare", blok: "yapboz", python: "terminal", cpp: "kod", arduino: "islemci", robotik: "robot" };
+export type AtolyeKimligi = "bilgisayar" | "fare" | "blok" | "python" | "cpp" | "arduino" | "robotik" | "duzey1";
+const ATOLYE_IKON: Record<AtolyeKimligi, Ikon2> = { bilgisayar: "bilgisayar", fare: "fare", blok: "yapboz", python: "terminal", cpp: "kod", arduino: "islemci", robotik: "robot", duzey1: "robot" };
 /** gorsel: kartın üstündeki resim (saydam arka planlı çizim; yoksa simge). meta: altta küçük bilgi ("25 bölüm"). */
 export interface AtolyeAyari { kimlik: AtolyeKimligi; ad: string; aciklama: string; href: string; secili?: boolean; kilitli?: boolean; gorsel?: string; meta?: string }
 export function atolyeKarti(a: AtolyeAyari): HTMLAnchorElement {

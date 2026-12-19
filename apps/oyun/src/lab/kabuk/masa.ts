@@ -4,6 +4,7 @@ import { s } from "./dom";
 import { bostaUclar, type Devre, type DevreSonucu, type Kablo } from "../devre/devre";
 import { PARCA_TANIMLARI, bacakDelikleri, engelUzakligi, ledMi, type ParcaOrnegi, type ParcaTuru } from "../devre/parcalar";
 import { SATIRLAR, SUTUN, delikAnahtari, type Delik, type PinAdi, type Satir, type Uc } from "../devre/tahta";
+import type { MotorDurumu } from "../devre/motor";
 
 /* ---------- yerleşim (SVG birimleri) ---------- */
 export const ARALIK = 22;
@@ -44,6 +45,11 @@ export class Masa {
   girdiDegisti: () => void = () => {};
   /** program çalışıyor mu (buton basma ve pot çevirme yalnız çalışırken anlamlı ama her zaman serbest) */
   calisiyor = false;
+  /** koruma kipi (Düzey I): dirençsiz LED yanık gösterilmez, üstünde sarı uyarı simgesi çıkar */
+  koruma = false;
+  /** devre kilitli (programlama sahnesi): parça ve kablo değişmez; buton, potansiyometre ve kaydırıcılar çalışır */
+  kilitli = false;
+  private motor: MotorDurumu | null = null;
   private katman: Record<"masa" | "isik" | "parca" | "kablo" | "gosterge", SVGGElement>;
   private tepsiYeri = new Map<ParcaTuru, Nokta>();
   private sayac = 0;
@@ -122,6 +128,8 @@ export class Masa {
   /** servoların kol açısı (derece); program durunca kol olduğu yerde kalır */
   private servolar = new Map<string, number>();
   private buzzer: { frekans: number } | null = null;
+  /** DC motorun yönü ve hızı (pervane çizimi için) */
+  motorGoster(m: MotorDurumu | null) { this.motor = m; this.isiklariCiz(); }
   yukleniyor(acik: boolean) { this.txrx.forEach((t) => t.classList.toggle("yanip", acik)); }
 
   /* ---------- çizim ---------- */
@@ -133,7 +141,7 @@ export class Masa {
       const kalan = this.kalan(t.tur);
       if (kalan <= 0) continue;
       const g = parcaCiz({ id: `tepsi-${t.tur}`, tur: t.tur, konum: { sutun: 0, satir: "a" }, yon: 1, ayar: 0.5 });
-      const yer = this.tepsiYeri.get(t.tur)!, olc = t.tur === "lcd" ? 0.45 : t.tur === "hcsr04" ? 0.8 : 1, gen = genislik(t.tur) * olc;
+      const yer = this.tepsiYeri.get(t.tur)!, olc = t.tur === "lcd" ? 0.45 : t.tur === "hcsr04" ? 0.8 : t.tur === "l298n" ? 0.55 : t.tur === "pil" ? 0.7 : 1, gen = genislik(t.tur) * olc;
       g.setAttribute("transform", `translate(${yer.x - gen / 2} ${yer.y}) scale(${olc})`);
       g.dataset.tepsi = t.tur;
       g.setAttribute("aria-label", `${PARCA_TANIMLARI[t.tur].ad} (tepside ${kalan}). Sürükleyip breadboard'a bırak.`);
@@ -154,8 +162,8 @@ export class Masa {
         s("path", { d, class: "kablo-golge" }), s("path", { d, class: "kablo-dis", stroke: k.renk ?? "#f28c28" }), s("path", { d, class: "kablo-parlak" }),
         s("circle", { cx: k.pa.x, cy: k.pa.y, r: 4.5, class: "kablo-uc" }), s("circle", { cx: k.pb.x, cy: k.pb.y, r: 4.5, class: "kablo-uc" }));
       const sok = () => { this.devre.kablolar = this.devre.kablolar.filter((x) => x !== k0); this.ciz(); this.degisti(); };
-      g.addEventListener("pointerdown", (e) => { if (this.sur?.tur === "kablo") return; e.stopPropagation(); sok(); });
-      g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === "Delete" || e.key === "Backspace") sok(); });
+      g.addEventListener("pointerdown", (e) => { if (this.sur?.tur === "kablo" || this.kilitli) return; e.stopPropagation(); sok(); });
+      g.addEventListener("keydown", (e) => { if (!this.kilitli && (e.key === "Enter" || e.key === "Delete" || e.key === "Backspace")) sok(); });
       kablo.append(g);
     }
     /* hiçbir yere değmeyen kablo uçları ve bacaklar: turuncu halka */
@@ -188,8 +196,16 @@ export class Masa {
       if (ledMi(p.tur)) {
         const l = d?.ledler.get(p.id);
         const parlak = l ? Math.min(1, l.parlaklik) : 0;
-        g.classList.toggle("yanik", !!l?.yandi);
+        const korunan = this.koruma && !!l?.yandi;
+        g.classList.toggle("yanik", !!l?.yandi && !this.koruma);
+        g.classList.toggle("korunan", korunan);
         g.style.setProperty("--parlaklik", String(parlak));
+        if (korunan) {
+          const yer = this.parcaKonumu(p);
+          isik.append(s("g", { class: "koruma-simge", transform: `translate(${yer.x + 11} ${yer.y - 66})` },
+            s("path", { d: "M0 -11 L11 8 H-11 Z", fill: "#f5d581", stroke: "#b8913a", "stroke-width": 1.5, "stroke-linejoin": "round" }),
+            s("text", { x: 0, y: 5.5, class: "koruma-isaret", "text-anchor": "middle" }, "!")));
+        }
         g.classList.toggle("isikli", parlak > 0.02);
         if (parlak > 0.02 && !l?.yandi) {
           const yer = this.parcaKonumu(p), renk = LED_RENK[p.tur]![2];
@@ -215,6 +231,16 @@ export class Masa {
         const l = this.lcd;
         g.classList.toggle("lcd-acik", !!l?.isik);
         g.querySelectorAll<SVGTextElement>(".lcd-satir").forEach((t, i) => { t.textContent = (l?.satirlar[i] ?? "").slice(0, 16).padEnd(16, " ").replace(/ /g, "\u00a0"); });
+      }
+      if (p.tur === "dc-motor") {
+        const m = this.motor, doner = !!m && m.yon !== "dur" && m.hiz > 0;
+        g.classList.toggle("doner", doner);
+        g.classList.toggle("geri", doner && m!.yon === "geri");
+        g.style.setProperty("--pervane-sure", `${doner ? (0.9 - 0.75 * Math.min(1, m!.hiz)).toFixed(2) : 1}s`);
+        const ok = g.querySelector(".motor-yon");
+        ok?.setAttribute("visibility", doner ? "visible" : "hidden");
+        ok?.setAttribute("transform", `translate(${genislik(p.tur) / 2} -92)${doner && m!.yon === "geri" ? " scale(-1 1)" : ""}`);
+        g.setAttribute("aria-label", `${PARCA_TANIMLARI[p.tur].ad}: ${doner ? `${m!.yon === "ileri" ? "ileri" : "geri"} dönüyor, hız %${Math.round(m!.hiz * 100)}` : "duruyor"}`);
       }
       if (p.tur === "buzzer" && this.buzzer) {
         const yer = this.parcaKonumu(p);
@@ -263,6 +289,7 @@ export class Masa {
       if (g) {
         e.preventDefault(); svg.setPointerCapture(e.pointerId);
         if (g.dataset.tepsi) {
+          if (this.kilitli) return;
           const tur = g.dataset.tepsi as ParcaTuru;
           const yeni: ParcaOrnegi = { id: `${tur}-${++this.sayac}`, tur, konum: { sutun: 0, satir: "a" }, yon: 1, ayar: AYARLI.has(tur) ? 0.5 : undefined };
           const t = g.transform.baseVal.consolidate()!.matrix;
@@ -275,11 +302,13 @@ export class Masa {
         if (parca.tur === "pot" && (e.target as Element).closest(".pot-dugme")) { this.sur = { tur: "pot", p: parca, basX: p.x, basY: p.y, basAyar: parca.ayar ?? 0.5, dikey: false }; return; }
         /* mesafe sensörünün önündeki engel: yukarı çekince uzaklaşır */
         if ((parca.tur === "hcsr04" || parca.tur === "su") && (e.target as Element).closest(".engel-tutamak")) { this.sur = { tur: "pot", p: parca, basX: p.x, basY: p.y, basAyar: parca.ayar ?? 0.5, dikey: true }; return; }
+        if (this.kilitli) { if (parca.tur === "buton") { this.sur = { tur: "parca", p: parca, yeni: false, ofs: { x: 0, y: 0 }, bas: p, g, onceki: parca.konum, basma: true }; this.bas(parca.id, true); } return; }
         const t = g.transform.baseVal.consolidate()!.matrix;
         this.sur = { tur: "parca", p: parca, yeni: false, ofs: { x: p.x - t.e, y: p.y - t.f }, bas: p, g, onceki: parca.konum, basma: parca.tur === "buton" };
         if (parca.tur === "buton") this.bas(parca.id, true);
         return;
       }
+      if (this.kilitli) return;
       const u = this.enYakinUc(p);
       if (u && this.ucBos(u)) {
         const cizgi = s("path", { class: "kablo-taslak" }); this.katman.gosterge.append(cizgi);
@@ -291,7 +320,7 @@ export class Masa {
       const p = this.svgNokta(e), sur = this.sur;
       if (sur?.tur === "pot") { this.ayarla(sur.p.id, sur.dikey ? sur.basAyar - (p.y - sur.basY) / 150 : sur.basAyar + (p.x - sur.basX) / 160); return; }
       if (sur?.tur === "parca") {
-        if (Math.hypot(p.x - sur.bas.x, p.y - sur.bas.y) > 6) {
+        if (Math.hypot(p.x - sur.bas.x, p.y - sur.bas.y) > 6 && !this.kilitli) {
           if (sur.basma) { sur.basma = false; this.bas(sur.p.id, false); }
           if (!sur.g.classList.contains("tutuluyor")) { sur.g.classList.add("tutuluyor"); this.katman.parca.append(sur.g); }
           sur.g.setAttribute("transform", `translate(${p.x - sur.ofs.x} ${p.y - sur.ofs.y})`);
@@ -308,6 +337,7 @@ export class Masa {
       if (sur?.tur === "pot") { this.sur = null; return; }
       if (sur?.tur === "parca") {
         this.sur = null;
+        if (this.kilitli) { if (sur.basma) this.bas(sur.p.id, false); return; }
         const tasindi = Math.hypot(p.x - sur.bas.x, p.y - sur.bas.y) > 6;
         if (!tasindi) {
           if (sur.basma) { this.bas(sur.p.id, false); return; }
@@ -332,8 +362,8 @@ export class Masa {
     svg.addEventListener("keydown", (e) => {
       const g = (e.target as Element).closest<SVGGElement>(".parca"); if (!g?.dataset.id) return;
       const p = this.devre.parcalar.find((x) => x.id === g.dataset.id); if (!p) return;
-      if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); this.parcaSil(p.id); }
-      else if ((e.key === "r" || e.key === "R") && ledMi(p.tur)) { p.yon = p.yon === 1 ? -1 : 1; this.ciz(); this.degisti(); }
+      if ((e.key === "Delete" || e.key === "Backspace") && !this.kilitli) { e.preventDefault(); this.parcaSil(p.id); }
+      else if ((e.key === "r" || e.key === "R") && ledMi(p.tur) && !this.kilitli) { p.yon = p.yon === 1 ? -1 : 1; this.ciz(); this.degisti(); }
       else if (e.key === " " && p.tur === "buton") { e.preventDefault(); this.bas(p.id, true); }
       else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && p.tur === "pot") { e.preventDefault(); this.ayarla(p.id, (p.ayar ?? 0.5) + (e.key === "ArrowRight" ? 0.05 : -0.05)); }
       else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && (p.tur === "hcsr04" || p.tur === "su")) { e.preventDefault(); this.ayarla(p.id, (p.ayar ?? 0.5) + (e.key === "ArrowUp" ? 0.025 : -0.025)); }
@@ -509,6 +539,53 @@ function parcaCiz(p: ParcaOrnegi): SVGGElement {
       s("circle", { cx: w / 2, cy: -46, r: 4, fill: "#0a0a0c" }),
       s("text", { x: -2, y: -24, class: "led-arti", "text-anchor": "middle" }, "+"),
       s("rect", { x: -10, y: -58, width: w + 20, height: 64, class: "tutamak" })
+    );
+  } else if (p.tur === "l298n") {
+    /* motor sürücü kartı: soğutucu, iki vidalı klemens, yedi bacak */
+    const ad = ["ENA", "IN1", "IN2", "VS", "GND", "OUT1", "OUT2"];
+    g.append(
+      ...ad.map((_, i) => s("path", { d: `M${i * ARALIK} 0 V-14`, class: "bacak" })),
+      s("rect", { x: -16, y: -110, width: w + 32, height: 98, rx: 6, fill: "#5563c1", stroke: "#3f4c9e", "stroke-width": 2 }),
+      s("rect", { x: w / 2 - 34, y: -104, width: 68, height: 36, rx: 3, fill: "url(#metal)", stroke: "#7b838c" }),
+      ...Array.from({ length: 7 }, (_, i) => s("rect", { x: w / 2 - 30 + i * 9.5, y: -102, width: 4, height: 32, rx: 1, fill: "#8e969f" })),
+      ...[-6, w - 30].map((x) => s("g", {}, s("rect", { x, y: -104, width: 36, height: 22, rx: 3, fill: "#7cc6a8", stroke: "#4f9a7d" }),
+        ...[0, 1].map((k) => s("circle", { cx: x + 10 + k * 16, cy: -93, r: 5, fill: "#e9edf0", stroke: "#8e959c" })))),
+      s("text", { x: w / 2, y: -52, class: "dht-yazi", "text-anchor": "middle", fill: "#fff" }, "L298N"),
+      ...ad.map((a, i) => s("text", { x: i * ARALIK, y: -18, class: "dht-bacak-yazi", "text-anchor": "middle", fill: "#fff" }, a)),
+      s("rect", { x: -20, y: -114, width: w + 40, height: 120, class: "tutamak" })
+    );
+  } else if (p.tur === "dc-motor") {
+    /* sarı dişli kutulu motor; pervane hızla orantılı döner, yanında yön oku */
+    g.append(
+      s("path", { d: `M0 0 V-24 Q0 -30 8 -30 M${w} 0 V-24 Q${w} -30 ${w - 8} -30`, class: "bacak" }),
+      s("text", { x: -9, y: -6, class: "led-arti", "text-anchor": "middle" }, "+"),
+      s("text", { x: w + 9, y: -6, class: "led-arti", "text-anchor": "middle" }, "−"),
+      s("rect", { x: -4, y: -74, width: w + 8, height: 46, rx: 8, fill: "#f5d581", stroke: "#c9a64a", "stroke-width": 2 }),
+      s("rect", { x: 6, y: -66, width: w - 12, height: 10, rx: 4, fill: "#fbe7a6" }),
+      s("rect", { x: w / 2 - 3, y: -90, width: 6, height: 18, rx: 2, fill: "#c9ced4" }),
+      s("g", { class: "pervane-yer", transform: `translate(${w / 2} -92)` },
+        s("g", { class: "pervane" },
+          s("path", { d: "M0 0 C10 -6 30 -6 42 0 C30 6 10 6 0 0 Z", fill: "#7cc6a8", stroke: "#4f9a7d", "stroke-width": 1.5 }),
+          s("path", { d: "M0 0 C-10 -6 -30 -6 -42 0 C-30 6 -10 6 0 0 Z", fill: "#7cc6a8", stroke: "#4f9a7d", "stroke-width": 1.5 }),
+          s("circle", { r: 5, fill: "#4f9a7d" }))),
+      s("g", { class: "motor-yon", transform: `translate(${w / 2} -92)`, visibility: "hidden" },
+        s("path", { d: "M-30 -18 A34 34 0 0 1 30 -18", fill: "none", stroke: "#5563c1", "stroke-width": 3, "stroke-linecap": "round" }),
+        s("path", { d: "M30 -18 l-10 -2 l6 -8 z", fill: "#5563c1", class: "motor-yon-ucu" })),
+      s("rect", { x: -14, y: -134, width: w + 28, height: 140, class: "tutamak" })
+    );
+  } else if (p.tur === "pil") {
+    /* 4 × AA pil yuvası; kırmızı (+) ve siyah (−) kablo bacakları */
+    g.append(
+      s("path", { d: "M0 0 V-22", class: "bacak", style: "stroke:#d62d20" }),
+      s("path", { d: `M${ARALIK} 0 V-22`, class: "bacak", style: "stroke:#1d1d22" }),
+      s("rect", { x: -44, y: -82, width: ARALIK + 88, height: 62, rx: 6, fill: "#3b3f4a", stroke: "#262a33", "stroke-width": 2 }),
+      ...[0, 1, 2, 3].map((i) => s("g", {},
+        s("rect", { x: -38, y: -76 + i * 13.5, width: ARALIK + 70, height: 11, rx: 5, fill: i % 2 ? "#f2a08f" : "#f5d581" }),
+        s("rect", { x: i % 2 ? -38 : ARALIK + 28, y: -74 + i * 13.5, width: 4, height: 7, rx: 1, fill: "#c9ced4" }))),
+      s("text", { x: -9, y: -6, class: "led-arti", "text-anchor": "middle" }, "+"),
+      s("text", { x: ARALIK + 10, y: -6, class: "led-arti", "text-anchor": "middle" }, "−"),
+      s("text", { x: ARALIK / 2, y: -88, class: "pot-yazi", "text-anchor": "middle" }, "6 V"),
+      s("rect", { x: -48, y: -104, width: ARALIK + 96, height: 110, class: "tutamak" })
     );
   }
   return g;

@@ -1,7 +1,7 @@
 /* Parça kitaplığı: her parçanın bacakları ve elektrik modeli. Çizimleri laboratuvar arayüzündedir. */
 import { satirKaydir, type Delik } from "./tahta";
 
-export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer" | "rgb" | "servo" | "hcsr04" | "lcd" | "ir" | "su";
+export type ParcaTuru = "led-kirmizi" | "led-sari" | "led-yesil" | "r220" | "r1k" | "r10k" | "buton" | "pot" | "ldr" | "dht11" | "buzzer" | "rgb" | "servo" | "hcsr04" | "lcd" | "ir" | "su" | "l298n" | "dc-motor" | "pil";
 
 /** parça örneği: tahtadaki yeri ve oyuncunun değiştirebildiği durumu */
 export interface ParcaOrnegi {
@@ -85,6 +85,15 @@ export const PARCA_TANIMLARI: Record<ParcaTuru, ParcaTanimi> = {
     ad: "Su seviyesi sensörü", bacakAdlari: ["S (sinyal)", "+", "−"], bacaklar: [[0, 0], [1, 0], [2, 0]],
     elektrik: (n, p) => { const a = Math.min(1, Math.max(0, p.ayar ?? 0.3)), seviye = 0.08 + a * 0.62; return [{ t: "R", a: n[1], b: n[0], r: 10000 * (1 - seviye) + 50, parca: p.id }, { t: "R", a: n[0], b: n[2], r: 10000 * seviye + 50, parca: p.id }]; }
   },
+  /* L298N motor sürücü modülü: mantık girişleri (ENA, IN1, IN2) yüksek empedanslı, 100 kΩ ile GND'ye. Motoru döndürmek motorDurumu'nun işi */
+  l298n: {
+    ad: "Motor sürücü (L298N)", bacakAdlari: ["ENA (hız)", "IN1", "IN2", "VS (motor gücü +)", "GND", "OUT1", "OUT2"],
+    bacaklar: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]],
+    elektrik: (n, p) => [0, 1, 2].map((i) => ({ t: "R" as const, a: n[i], b: n[4], r: 100000, parca: p.id }))
+  },
+  /* pervaneli DC motor ve 4 × AA pil yuvası devre çözümüne girmez; motor modeli (motor.ts) bağlantılarına bakar */
+  "dc-motor": { ad: "DC motor (pervaneli)", bacakAdlari: ["+", "−"], bacaklar: [[0, 0], [2, 0]], elektrik: () => [] },
+  pil: { ad: "Pil yuvası (4 × AA, 6 V)", bacakAdlari: ["+ (kırmızı)", "− (siyah)"], bacaklar: [[0, 0], [1, 0]], elektrik: () => [] },
   servo: { ad: "Servo motor (SG90)", bacakAdlari: ["sinyal (turuncu)", "+5V (kırmızı)", "GND (kahverengi)"], bacaklar: [[0, 0], [1, 0], [2, 0]], elektrik: (n, p) => [{ t: "R", a: n[1], b: n[2], r: 800, parca: p.id }] }
 };
 
