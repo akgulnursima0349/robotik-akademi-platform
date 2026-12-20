@@ -127,8 +127,10 @@ let hata = 0;
 for (const g of secilen) {
   const istem = [katalog.stil, g.istem, g.saydam ? katalog.saydamArkaPlan : "", katalog.yasak].filter(Boolean).join("\n\n");
   const parcalar = [{ text: istem }, ...[...(katalog.referanslar ?? []), ...(g.referanslar ?? [])].map(referans)];
-  for (let n = 1; n <= adaySayisi; n++) {
-    process.stdout.write(`• ${g.kimlik} (${n}/${adaySayisi}) … `);
+  /* çeşit isteyen görsel (ör. 3 çeşit ağaç) istemler.json'da kendi aday sayısını verir */
+  const kac = Math.max(adaySayisi, Math.min(4, g.aday ?? 1));
+  for (let n = 1; n <= kac; n++) {
+    process.stdout.write(`• ${g.kimlik} (${n}/${kac}) … `);
     const kayit = { kimlik: g.kimlik, model, aday: n, istemOzeti: createHash("sha1").update(istem).digest("hex").slice(0, 10), zaman: new Date().toISOString() };
     try {
       const r = await istek(`models/${model}:generateContent`, {
