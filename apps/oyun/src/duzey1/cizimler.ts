@@ -306,6 +306,68 @@ function ring() {
   return daire(160, 120, 110, BEYAZ, M, 2) + daire(160, 120, 98, "#26263a", M, 0);
 }
 
+
+/* ---------- ayırma kartı simgeleri ve şablonlar ---------- */
+function pinSimgesi(ad: string, baslik: string) {
+  let s = kutu(40, 50, 240, 60, "#20232b", 6);
+  for (let i = 0; i < 8; i++) s += `<rect x="${58 + i * 28}" y="66" width="16" height="28" fill="#c9a227"/>`;
+  return tuval(baslik, s + `<rect x="${58 + 3 * 28}" y="62" width="16" height="36" fill="${SEF}" stroke="${M}" stroke-width="2"/>`
+    + yazi(160, 190, ad, { boyut: 56, kalin: true }));
+}
+function delikSimgesi(ad: string) {
+  let s = kutu(40, 30, 240, 120, "#f4f4f6", 10);
+  for (let x = 0; x < 9; x++) for (let y = 0; y < 4; y++) s += `<rect x="${62 + x * 24}" y="${48 + y * 24}" width="9" height="9" fill="#9aa0ad"/>`;
+  s += daire(66 + 4 * 24, 52 + 24, 10, SEF, M, 2.5);
+  return tuval(`Breadboard deliği ${ad}`, s + yazi(160, 212, ad, { boyut: 52, kalin: true }));
+}
+const carpi = (x: number, y: number, r = 34) => cizgi(x - r, y - r, x + r, y + r, KIRMIZI, 10) + cizgi(x + r, y - r, x - r, y + r, KIRMIZI, 10);
+
+Object.assign(C, {
+  "pin-13": () => pinSimgesi("13", "Arduino'nun 13. pini"),
+  "pin-2": () => pinSimgesi("2", "Arduino'nun 2. pini"),
+  "pin-a0": () => pinSimgesi("A0", "Arduino'nun A0 pini"),
+  "pin-a3": () => pinSimgesi("A3", "Arduino'nun A3 pini"),
+  "pin-5v": () => pinSimgesi("5V", "Arduino'nun 5V pini"),
+  "pin-gnd": () => pinSimgesi("GND", "Arduino'nun GND pini"),
+  "delik-c8": () => delikSimgesi("c8"), "delik-e8": () => delikSimgesi("e8"), "delik-f8": () => delikSimgesi("f8"),
+  "delik-a9": () => delikSimgesi("a9"), "delik-j8": () => delikSimgesi("j8"),
+  "led-ters": () => tuval("LED ters takılmış: uzun bacak eksiye, kısa bacak artıya gitmiş", led(160, 50, "#f0786f", 70, 46) + yazi(126, 158, "−", { boyut: 44, kalin: true, renk: KIRMIZI }) + yazi(196, 136, "+", { boyut: 44, kalin: true, renk: KIRMIZI }) + yol("M120 200 C150 228 180 228 210 200", KIRMIZI, 4) + ok(196, 214, 212, 198, KIRMIZI, 4) + yazi(160, 236, "bacaklar yer değiştirmiş", { boyut: 13, renk: SOLUK })),
+  "direnc-yok": () => tuval("Direnç unutulmuş", direnc(160, 120, 96) + carpi(160, 120, 48)),
+  "kablo-yanlis": () => tuval("Kablo yanlış pine takılmış", kutu(60, 40, 200, 50, "#20232b", 6) + [0, 1, 2, 3, 4].map((i) => `<rect x="${80 + i * 36}" y="54" width="16" height="22" fill="#c9a227"/>`).join("")
+    + yol("M60 210 C100 210 120 150 160 80", "#f08a24", 8) + carpi(160, 120, 30) + yazi(232, 214, "yanlış pin", { boyut: 18, renk: KIRMIZI })),
+  "kablo-gevsek": () => tuval("Kablo deliğe tam oturmamış", kutu(40, 120, 240, 90, "#f4f4f6", 10) + `<rect x="150" y="150" width="20" height="20" fill="#9aa0ad"/>`
+    + yol("M160 20 L160 116", "#2f80ed", 10) + kutu(150, 96, 20, 30, "#c9a227", 3) + ok(200, 130, 176, 112, KIRMIZI, 4) + yazi(240, 100, "boşluk", { boyut: 18, renk: KIRMIZI })),
+  "bekle-yok": () => tuval("Bekleme bloğu eksik", yol("M120 40 L200 40 L160 120 L200 200 L120 200 L160 120 Z", M, 4, SARI) + carpi(160, 120, 56)),
+  "esik-ters": () => tuval("Büyüktür yerine küçüktür seçilmiş", yazi(110, 160, "<", { boyut: 110, kalin: true, renk: KIRMIZI }) + ok(150, 120, 190, 120, SOLUK, 4) + yazi(230, 160, ">", { boyut: 110, kalin: true, renk: YESIL })),
+  "hedef": () => tuval("Amaç: hedef tahtası", daire(160, 120, 90, BEYAZ) + daire(160, 120, 64, SEF_A) + daire(160, 120, 38, BEYAZ) + daire(160, 120, 14, KIRMIZI) + ok(290, 20, 170, 112, M, 5)),
+  "servo": () => tuval("Servo motor", kutu(90, 90, 140, 80, MAVI, 8) + kutu(66, 114, 188, 16, MAVI, 4) + daire(130, 90, 20, BEYAZ) + yol("M130 90 L130 40 L146 40 L146 90", M, 2.5, BEYAZ)),
+  "ldr": () => tuval("Işık sensörü LDR", daire(160, 110, 66, "#f1e3c4") + yol("M112 100 C124 76 136 124 148 100 C160 76 172 124 184 100 C196 76 208 124 208 110", "#b0562e", 5) + bacak(140, 176, 230) + bacak(180, 176, 230) + ok(290, 20, 226, 64, SARI, 5)),
+  "el": () => tuval("El: elle yapılan deneme", yol("M120 220 L120 120 C120 104 140 104 140 120 L140 60 C140 44 160 44 160 60 L160 50 C160 34 180 34 180 50 L180 66 C180 50 200 50 200 66 L200 92 C200 78 222 78 222 92 L222 160 C222 200 196 220 170 220 Z", M, 3.5, SEF_A)),
+  "kisiler": () => tuval("İki öğrenci: iş bölümü", daire(110, 80, 32, SEF_A) + yol("M54 210 C54 150 166 150 166 210 Z", M, 3, LAV_A) + daire(214, 80, 32, NANE_A) + yol("M158 210 C158 150 270 150 270 210 Z", M, 3, SARI)),
+  "hcsr04": () => tuval("HC-SR04 mesafe sensörü", kutu(30, 60, 260, 110, MAVI, 10) + daire(100, 115, 40, "#c7ccd6") + daire(100, 115, 24, "#30323d") + daire(220, 115, 40, "#c7ccd6") + daire(220, 115, 24, "#30323d")),
+  "buzzer": () => tuval("Buzzer", daire(130, 120, 70, "#30323d") + daire(130, 120, 14, "#5b5e6e") + yazi(100, 84, "+", { boyut: 36, renk: BEYAZ, kalin: true }) + dalga(210, 120, 1, 3, LAV, 0.7)),
+  "breadboard": () => { let s = kutu(30, 40, 260, 160, "#f4f4f6", 12); for (let x = 0; x < 11; x++) for (let y = 0; y < 5; y++) s += `<rect x="${52 + x * 22}" y="${64 + y * 24}" width="9" height="9" fill="#9aa0ad"/>`; return tuval("Breadboard", s + cizgi(40, 52, 280, 52, KIRMIZI, 3) + cizgi(40, 190, 280, 190, MAVI, 3)); },
+  "kablo": () => tuval("Kablo", yol("M40 180 C100 40 220 200 280 60", "#f08a24", 12) + kutu(26, 170, 28, 40, "#c9a227", 4) + kutu(266, 30, 28, 40, "#c9a227", 4)),
+  "blok": () => tuval("Kod blokları", kutu(60, 50, 200, 50, LAV_A, 12) + kutu(60, 106, 200, 50, NANE_A, 12) + kutu(60, 162, 200, 50, SARI, 12) + kutu(80, 94, 30, 14, LAV_A, 4, LAV_A, 0) + kutu(80, 150, 30, 14, NANE_A, 4, NANE_A, 0)),
+  "tablo": () => { let s = kutu(40, 40, 240, 160, BEYAZ, 8); for (let i = 1; i < 4; i++) s += cizgi(40, 40 + i * 40, 280, 40 + i * 40, LAV, 2); s += cizgi(140, 40, 140, 200, LAV, 2) + cizgi(210, 40, 210, 200, LAV, 2) + `<rect x="42" y="42" width="236" height="37" fill="${LAV_Z}"/>`; return tuval("Test tablosu", s + yol("M222 130 L236 144 L262 112", YESIL, 6)); },
+  "defter": () => tuval("Hata günlüğü defteri", kutu(80, 30, 170, 190, SARI, 10) + kutu(80, 30, 22, 190, "#e0b84f", 6) + [70, 100, 130, 160, 190].map((y) => cizgi(120, y, 230, y, "#c9a227", 3)).join("")),
+  "mikrofon": () => tuval("Mikrofon: projeyi anlat", kutu(130, 30, 60, 110, "#5b5e6e", 30) + yol("M110 110 C110 170 210 170 210 110", M, 5) + cizgi(160, 158, 160, 200, M, 5) + cizgi(126, 204, 194, 204, M, 6) + dalga(214, 80, 1, 3, LAV, 0.5)),
+  "hata-gunlugu": () => { let s = kutu(30, 30, 260, 180, BEYAZ, 10) + `<rect x="32" y="32" width="256" height="34" fill="${SARI}"/>`; s += cizgi(116, 30, 116, 210, SOLUK, 2) + cizgi(203, 30, 203, 210, SOLUK, 2); for (let y = 96; y < 210; y += 30) s += cizgi(30, y, 290, y, "#e1e3ee", 2);
+    return tuval("Hata günlüğü: sorun, denediğim, çözüm sütunları", s + yazi(73, 55, "Sorun", { boyut: 13, kalin: true }) + yazi(160, 55, "Denediğim", { boyut: 13, kalin: true }) + yazi(246, 55, "Çözüm", { boyut: 13, kalin: true })); },
+  "sunum-karti": () => tuval("Sunum kartı: sorun, çözüm, nasıl çalışıyor, test sonucu",
+    kutu(20, 20, 280, 200, BEYAZ, 12) + kutu(32, 32, 124, 84, SEF_A, 8) + kutu(164, 32, 124, 84, NANE_A, 8) + kutu(32, 124, 124, 84, LAV_A, 8) + kutu(164, 124, 124, 84, SARI, 8)
+    + yazi(94, 78, "Sorun", { boyut: 14, kalin: true }) + yazi(226, 78, "Çözüm", { boyut: 14, kalin: true }) + yazi(94, 162, "Nasıl", { boyut: 14, kalin: true }) + yazi(94, 180, "çalışıyor", { boyut: 14, kalin: true }) + yazi(226, 170, "Test sonucu", { boyut: 14, kalin: true })),
+  "proje-plani-sablonu": () => { const k = ["Amaç", "Malzeme", "Akış şeması", "Test planı", "İş bölümü"], r = [SEF_A, NANE_A, LAV_A, SARI, "#d9c9f2"];
+    return tuval("Proje planı şablonu: amaç, malzeme, akış şeması, test planı, iş bölümü", kutu(40, 14, 240, 212, BEYAZ, 12) + k.map((a, i) => kutu(54, 26 + i * 40, 212, 32, r[i], 8) + yazi(160, 47 + i * 40, a, { boyut: 14, kalin: true })).join("")); },
+  "rubrik-karti": () => { const o = ["Sorunu çözüyor", "Test tablosu", "Akış şeması", "Sunum"]; let s = kutu(16, 20, 288, 200, BEYAZ, 12);
+    o.forEach((a, i) => { const y = 66 + i * 38; s += cizgi(16, y - 22, 304, y - 22, "#e1e3ee", 2) + yazi(28, y, a, { boyut: 13, hiza: "start", kalin: true }); for (let j = 0; j < 3; j++) s += yazi(196 + j * 36, y + 2, "★", { boyut: 22, renk: j <= i % 3 ? "#d8a93a" : "#d5d2cb" }); });
+    return tuval("Rubrik kartı: dört ölçüt, üç düzey", s); },
+  "kontrol-listesi": () => { const o = ["Amaç cümlesi", "Malzeme listesi", "Akış şeması", "Test tablosu", "Hata günlüğü"]; let s = kutu(40, 14, 240, 212, BEYAZ, 12);
+    o.forEach((a, i) => { const y = 50 + i * 38; s += kutu(60, y - 16, 24, 24, BEYAZ, 5) + yol(`M64 ${y - 4} L71 ${y + 3} L82 ${y - 12}`, YESIL, 4) + yazi(98, y + 2, a, { boyut: 14, hiza: "start", kalin: true }); });
+    return tuval("Kontrol listesi: işaretlenmiş beş kutu", s); },
+  "sumo-ringi": () => tuval("Sumo ringi: siyah daire, kenarında beyaz şerit", ring() + yazi(160, 126, "ring", { boyut: 16, renk: BEYAZ, kalin: true }) + etiket(266, 214, "beyaz kenar", 228, 186))
+});
+
 export const CIZIM_ADLARI = Object.keys(C);
 const onbellek = new Map<string, string>();
 /** çizim varsa SVG metni, yoksa null */

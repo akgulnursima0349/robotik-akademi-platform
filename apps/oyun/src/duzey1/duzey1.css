@@ -269,3 +269,23 @@ html, body.d1-govde {
 .d1-gosteri-cizim:empty { display: none; }
 .d1-gosteri-cizim { width: min(100%, 440px); margin: 0 auto 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); overflow: hidden; }
 .d1-gosteri-cizim svg { width: 100%; height: auto; display: block; }
+
+/* Ünite 2 karoları: dersin zemini ve hikâye nesneleri (karolar.ts) */
+.d1-izgara[data-zemin="koy"] .d1-hucre { background: #eef4e2; }
+.d1-izgara[data-zemin="kar"] .d1-hucre { background: #f3f6fb; }
+.d1-izgara[data-zemin="tarla"] .d1-hucre { background: repeating-linear-gradient(0deg, #d9bf9a 0 7px, #ccaf86 7px 9px); }
+.d1-izgara[data-zemin="nehir"] .d1-hucre { background: #e6f1dc; }
+.d1-izgara[data-zemin="degirmen"] .d1-hucre { background: repeating-linear-gradient(90deg, #ead8bd 0 11px, #dec9a8 11px 12px); }
+.d1-izgara[data-zemin="meydan"] .d1-hucre { background: #e4e1ec; }
+.d1-izgara[data-zemin="cati"] .d1-hucre { background: repeating-linear-gradient(0deg, #f8cfc4 0 9px, #efb9a8 9px 11px); }
+.d1-izgara[data-zemin] .d1-hucre--su, .d1-izgara[data-zemin] .d1-hucre--kopru.d1-hucre--kapali { background: #9ccbe8; }
+.d1-izgara[data-zemin] .d1-hucre--kopru:not(.d1-hucre--kapali) { background: repeating-linear-gradient(90deg, #c69b6d 0 6px, #a87c50 6px 8px); }
+.d1-hucre--karo { border-radius: 6px; transform: none; }
+.d1-hucre--karo::after { display: none; }
+.d1-karo { position: absolute; inset: 3%; display: block; line-height: 0; }
+.d1-karo svg { width: 100%; height: 100%; display: block; }
+.d1-karo--sonra { display: none; }
+.d1-hucre--yapildi .d1-karo--sonra { display: block; }
+.d1-hucre--yapildi:has(.d1-karo--sonra) .d1-karo--once { display: none; }
+.d1-hucre--yapildi:has(.d1-karo--sonra)::before { display: none; }
+.d1-izgara[data-zemin="meydan"] .d1-hucre--yapildi .d1-karo--sonra { filter: drop-shadow(0 0 4px #f5d581); }

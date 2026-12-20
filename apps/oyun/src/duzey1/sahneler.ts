@@ -70,7 +70,7 @@ function programKur(alan: HTMLElement, d: DuzeyBirDersi, s: BlokSahnesi, olay: S
     baslangic: gosteri ? s.cozum : s.baslangic, kilitli: s.rol === "rehberli", salt: gosteri
   });
   d1Etkin.duzenleyici = ed;
-  const haritalar = s.haritalar.map((h) => new D1Harita(h, s.yon, s.degiskenler, s.kopruAcilma ?? 0));
+  const haritalar = s.haritalar.map((h) => new D1Harita(h, s.yon, s.degiskenler, s.kopruAcilma ?? 0, d.kimlik));
   const durum = durumSatiri();
   ed.bildir = (m) => durum.yaz(m);
 
