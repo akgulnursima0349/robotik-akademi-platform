@@ -10,13 +10,16 @@ export type Temizleyici = () => void;
 /** "buton-foto: Robi …" gibi görsel adıyla başlayan balon cümlesinden görsel adını atar */
 export const gorselOnekiniAt = (c: string) => c.replace(/^[a-z0-9]+(?:-[a-z0-9]+)+:\s*/, "");
 
+/** Robi'nin anlatım cümlelerinin başındaki görsel adları (cümle görselsizse null) */
+export const onGosteriGorselleri = (v: KartVeri) => (v.onGosteri ?? []).map((c) => /^([a-z0-9]+(?:-[a-z0-9]+)+):\s/.exec(c)?.[1] ?? null);
+
 /** Ünite 3-4 kart verisini etkinlik oynatıcısının verisine çevirir */
 export function kartVerisi(v: KartVeri): EtkinlikVerisi {
   const onGosteri = v.onGosteri?.map(gorselOnekiniAt);
   const ortak = onGosteri?.length ? { onGosteri } : {};
   switch (v.tur) {
     case "sec":
-      return { tur: "sec", ...ortak, sorular: v.sorular.map((q) => ({ soru: q.soru, secenekler: q.secenekler.map((yazi) => ({ yazi })), dogru: q.dogru, aciklama: q.aciklama })) };
+      return { tur: "sec", ...ortak, sorular: v.sorular.map((q) => ({ soru: q.soru, ...(q.resim ? { resim: q.resim } : {}), secenekler: q.secenekler.map((yazi) => ({ yazi })), dogru: q.dogru, aciklama: q.aciklama })) };
     case "ayir":
       return {
         tur: "ayir", ...ortak, kutular: v.kutular.map((k) => ({ kimlik: k, ad: k, simge: "" })),

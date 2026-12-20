@@ -69,8 +69,24 @@ export function surukle(kart: HTMLElement, hedefSecici: string, b: Birakma) {
 /** Düzey I kartlarında simge görsel kataloğundaki bir addır ("kart-kamera"); eski etkinliklerde emoji.
     Görseli henüz gelmemişse yerine adın baş harfiyle düz renkli bir yer tutucu çizilir. */
 export const gorselAdiMi = (simge: string) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(simge);
+/** Kodla çizilmiş görseller (ad → SVG). Düzey I sayfası teknik çizimlerini buraya kaydeder; dosyalı görselden önce gelir. */
+export const SVG_CIZIMLERI = new Map<string, string>();
+function svgKutusu(svg: string, sinif: string, gizli: boolean): HTMLElement {
+  const r = el("span", `${sinif} etk-svg`, gizli ? { "aria-hidden": "true" } : {});
+  r.innerHTML = svg;
+  return r;
+}
+/** Sorunun resmi: kodla çizilmişse o, dosyası varsa resim; ikisi de yoksa hiçbir şey çizilmez */
+export function resimCiz(ad: string): HTMLElement | null {
+  const svg = SVG_CIZIMLERI.get(ad);
+  if (svg) return svgKutusu(svg, "etk-soru-resim", false);
+  if (!gorselAdiMi(ad) || EKSIK_GORSELLER.includes(ad)) return null;
+  return el("span", "etk-soru-resim", {}, el("img", "", { src: `gorsel/duzey1/${ad}.webp`, alt: "", loading: "lazy", draggable: "false" }));
+}
 export function simgeCiz(simge: string, ad: string, sinif: string): HTMLElement {
   if (!gorselAdiMi(simge)) return el("span", sinif, { "aria-hidden": "true" }, simge);
+  const svg = SVG_CIZIMLERI.get(simge);
+  if (svg) return svgKutusu(svg, sinif, true);
   if (!EKSIK_GORSELLER.includes(simge)) {
     const r = el("span", `${sinif} etk-gorsel`, { "aria-hidden": "true" });
     r.append(el("img", "", { src: `gorsel/duzey1/${simge}.webp`, alt: "", loading: "lazy", draggable: "false" }));

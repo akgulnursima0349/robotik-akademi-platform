@@ -245,3 +245,11 @@ img.etk-kart-simge, img.etk-kutu-simge { width: 44px; height: 44px; object-fit: 
   .etk-akis-tuval { transform: scale(.8); transform-origin: top center; }
 }
 @media (prefers-reduced-motion: reduce) { .etk-akis-robi { transition: none; } }
+
+/* kodla çizilmiş görseller (SVG): kart ve kutu simgesi, soru resmi */
+.etk-svg { display: inline-block; flex: none; line-height: 0; }
+.etk-svg svg { width: 100%; height: auto; display: block; }
+.etk-kart-simge.etk-svg { width: 96px; }
+.etk-kutu-simge.etk-svg { width: 112px; }
+.etk-soru-resim { display: block; width: min(100%, 420px); margin: 0 auto 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); overflow: hidden; }
+.etk-soru-resim img, .etk-soru-resim svg { width: 100%; height: auto; display: block; }

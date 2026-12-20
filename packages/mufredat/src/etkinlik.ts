@@ -32,7 +32,7 @@ export interface DuzeltVerisi { tur: "duzelt"; cumleler: { baslangic: string; he
 export interface CopVerisi { tur: "cop"; dosyalar: { ad: string; simge: string }[]; silinecek: string; copteki: { ad: string; simge: string }; geriYuklenecek: string }
 /** Seçme: her soruda doğru seçenek seçilir; seçince kısa açıklama görünür */
 export interface SecVerisi {
-  tur: "sec"; sorular: { soru: string; mesaj?: string; secenekler: { yazi: string; simge?: string }[]; dogru: number; aciklama: string }[];
+  tur: "sec"; sorular: { soru: string; mesaj?: string; resim?: string; secenekler: { yazi: string; simge?: string }[]; dogru: number; aciklama: string }[];
   /** üç ve daha çok seçenekli sorularda seçenekleri karıştır (Düzey I oynatıcısı açar) */
   karisik?: boolean;
   /** yanlış cevapta kırmızı işaret yerine nazik açıklama (Düzey I oynatıcısı açar) */

@@ -264,3 +264,8 @@ html, body.d1-govde {
 .d1-kit-yedek[open] { display: grid; gap: 8px; justify-items: start; }
 .d1-rozet--kit { background: linear-gradient(160deg, #eef8f3, #a9dcc6); }
 @media (prefers-reduced-motion: reduce) { .d1-oldu { animation: none; } .d1-basili-tut--basili .d1-basili-dolgu { transition: none; } }
+
+/* Robi'nin anlatımına eşlik eden teknik çizim */
+.d1-gosteri-cizim:empty { display: none; }
+.d1-gosteri-cizim { width: min(100%, 440px); margin: 0 auto 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); overflow: hidden; }
+.d1-gosteri-cizim svg { width: 100%; height: auto; display: block; }

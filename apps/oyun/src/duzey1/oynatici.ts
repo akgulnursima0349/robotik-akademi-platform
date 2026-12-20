@@ -6,8 +6,13 @@ import {
 } from "@sra/mufredat/duzey1";
 import { el, seslendir } from "../arayuz/el";
 import { balon, blokSahnesiKur, kartSahnesiKur, kodSahnesiKur, type Temizleyici } from "./sahneler";
-import { kartVerisi, kitFotografi, kitSahnesiKur, sinifSahnesiKur } from "./sahneler34";
+import { SVG_CIZIMLERI } from "../etkinlik/yardimci";
+import { CIZIM_ADLARI, cizim } from "./cizimler";
+import { kartVerisi, kitFotografi, kitSahnesiKur, onGosteriGorselleri, sinifSahnesiKur } from "./sahneler34";
 import { UNITE34_DERSLERI, type DevreDersi } from "./unite34";
+
+/* kodla çizilmiş teknik görseller kart simgelerinde, soru resimlerinde ve Robi'nin anlatımında kullanılır */
+for (const ad of CIZIM_ADLARI) SVG_CIZIMLERI.set(ad, cizim(ad)!);
 
 /** oynatıcının açtığı ders: Ünite 1-2 (müfredat paketi) ya da Ünite 3-4 */
 export type OynaticiDersi = DuzeyBirDersi | DevreDersi;
@@ -243,7 +248,7 @@ export class DuzeyBirOynatici {
     const t = s as DevreDersi["sahneler"][number];
     switch (t.tur) {
       case "kart":
-        return kartSahnesiKur(alan, d as unknown as DuzeyBirDersi, { no: t.no, ad: t.ad, yonerge: t.yonerge, tur: "kart", rol: t.rol === "kit" ? "serbest" : t.rol, veri: kartVerisi(t.veri) }, olay);
+        return kartSahnesiKur(alan, d as unknown as DuzeyBirDersi, { no: t.no, ad: t.ad, yonerge: t.yonerge, tur: "kart", rol: t.rol === "kit" ? "serbest" : t.rol, veri: kartVerisi(t.veri) }, olay, onGosteriGorselleri(t.veri));
       case "kit":
         return kitSahnesiKur(alan, d.kimlik, t, { bitti: (rozet) => bitti(null, rozet ? 1 : 0) }, kameraVar());
       case "sinif":
