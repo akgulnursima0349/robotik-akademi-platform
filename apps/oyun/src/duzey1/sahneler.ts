@@ -8,7 +8,7 @@ import { etkinlikYildizi, type EtkinlikVerisi } from "@sra/mufredat/etkinlik";
 import { d1Calistir, d1Ileti, type D1Kare, type D1Sonuc } from "@sra/robot-motoru";
 import { el, seslendir } from "../arayuz/el";
 import { etkinlikKur } from "../etkinlik/turler";
-import { karistir } from "../etkinlik/yardimci";
+import { karistir, SVG_CIZIMLERI } from "../etkinlik/yardimci";
 import { D1Duzenleyici, TUS_AD } from "./duzenleyici";
 import { D1Harita } from "./harita";
 
@@ -70,7 +70,7 @@ function programKur(alan: HTMLElement, d: DuzeyBirDersi, s: BlokSahnesi, olay: S
     baslangic: gosteri ? s.cozum : s.baslangic, kilitli: s.rol === "rehberli", salt: gosteri
   });
   d1Etkin.duzenleyici = ed;
-  const haritalar = s.haritalar.map((h) => new D1Harita(h, s.yon, s.degiskenler, s.kopruAcilma ?? 0));
+  const haritalar = s.haritalar.map((h) => new D1Harita(h, s.yon, s.degiskenler, s.kopruAcilma ?? 0, d.kimlik));
   const durum = durumSatiri();
   ed.bildir = (m) => durum.yaz(m);
 
@@ -244,7 +244,8 @@ export function kodSahnesiKur(alan: HTMLElement, d: DuzeyBirDersi, s: KodSahnesi
 }
 
 /* ======================= kart sahnesi ======================= */
-export function kartSahnesiKur(alan: HTMLElement, _d: DuzeyBirDersi, s: KartSahnesi, olay: SahneOlayi): Temizleyici {
+/** gorseller: Robi'nin her anlatım cümlesine eşlik eden kodla çizilmiş görselin adı (yoksa null) */
+export function kartSahnesiKur(alan: HTMLElement, _d: DuzeyBirDersi, s: KartSahnesi, olay: SahneOlayi, gorseller: (string | null)[] = []): Temizleyici {
   const gosteri = s.rol === "gosteri";
   /* Düzey I'de üç seçenekli sorular karışık gelir, yanlış cevap nazikçe açıklanır */
   const veri: EtkinlikVerisi = s.veri.tur === "sec" ? { ...s.veri, karisik: true, nazik: true } : s.veri;
@@ -253,7 +254,8 @@ export function kartSahnesiKur(alan: HTMLElement, _d: DuzeyBirDersi, s: KartSahn
   const etk = el("div", `etk-alan etk-alan--${veri.tur}`, {});
   const cubuk = el("div", "etk-cubuk-ic", {});
   const ilerleme = el("div", "etk-cubuk", { role: "progressbar", "aria-label": "İlerleme", "aria-valuemin": "0", "aria-valuemax": "1", "aria-valuenow": "0" }, cubuk);
-  alan.replaceChildren(el("div", "d1-kart-sahnesi", {}, balonlar, ilerleme, etk, durum.p));
+  const cizimYeri = el("div", "d1-gosteri-cizim", {});
+  alan.replaceChildren(el("div", "d1-kart-sahnesi", {}, cizimYeri, balonlar, ilerleme, etk, durum.p));
 
   let hata = 0, bitti = false, kapat: Temizleyici = () => {};
   const zamanlar: ReturnType<typeof setTimeout>[] = [];
@@ -279,11 +281,13 @@ export function kartSahnesiKur(alan: HTMLElement, _d: DuzeyBirDersi, s: KartSahn
     /* Robi'nin balonları birer birer; "Atla" ile hemen etkinliğe geçilir */
     let n = 0, basladi = false;
     const gec = el("button", "atolye-dugme d1-balon-atla", { type: "button" }, "Atla") as HTMLButtonElement;
-    const basla = () => { if (basladi) return; basladi = true; zamanlar.forEach(clearTimeout); gec.remove(); balonlar.replaceChildren(...cumleler.map((c) => balon(c, "d1-balon--kucuk"))); baslat(); };
+    const basla = () => { if (basladi) return; basladi = true; zamanlar.forEach(clearTimeout); gec.remove(); cizimYeri.replaceChildren(); balonlar.replaceChildren(...cumleler.map((c) => balon(c, "d1-balon--kucuk"))); baslat(); };
     const sonraki = () => {
       if (basladi) return;
       if (n >= cumleler.length) { basla(); return; }
-      const c = cumleler[n++];
+      const g = gorseller[n], c = cumleler[n++];
+      const svg = g ? SVG_CIZIMLERI.get(g) : undefined;
+      if (svg) cizimYeri.innerHTML = svg;
       balonlar.insertBefore(balon(c), gec);
       seslendir(c);
       if (d1Ayar.balonSuresi > 0) zamanlar.push(setTimeout(sonraki, d1Ayar.balonSuresi)); else sonraki();

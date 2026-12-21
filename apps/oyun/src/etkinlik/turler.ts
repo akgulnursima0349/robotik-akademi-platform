@@ -4,7 +4,7 @@ import type {
   AyirVerisi, BulVerisi, CiftTiklaVerisi, CopVerisi, DuzeltVerisi, EtkinlikVerisi, HarfVerisi, KelimeVerisi, KisayolVerisi, SecVerisi, TiklaVerisi, YolVerisi, YonVerisi
 } from "@sra/mufredat/etkinlik";
 import { el } from "../arayuz/el";
-import { karistir, sallaKisa, simgeCiz, surukle, type Kurucu, type Olay } from "./yardimci";
+import { karistir, resimCiz, sallaKisa, simgeCiz, surukle, type Kurucu, type Olay } from "./yardimci";
 import { akis, cokluSec, doldur, kur } from "./turler-duzey1";
 export type { Olay } from "./yardimci";
 
@@ -476,6 +476,8 @@ const sec: Kurucu<SecVerisi> = (alan, v, olay) => {
     });
     kart.replaceChildren(el("p", "etk-soru-sayi", {}, `${i + 1}/${v.sorular.length}`));
     if (s.mesaj) kart.append(el("div", "etk-mesaj", { role: "note" }, el("span", "etk-mesaj-kimden", {}, "📩 Yeni mesaj"), el("p", "", {}, s.mesaj)));
+    const resim = s.resim ? resimCiz(s.resim) : null;
+    if (resim) kart.append(resim);
     kart.append(el("h2", "etk-soru-metin", { tabindex: "-1" }, s.soru), secenekler, aciklama);
     if (i > 0) kart.querySelector<HTMLElement>(".etk-soru-metin")?.focus();
   };

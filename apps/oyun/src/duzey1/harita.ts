@@ -1,7 +1,8 @@
-/* Düzey I haritası: ızgara, Robi ve hedefler. Görseller gelene kadar hücreler düz renkli ve yazılıdır (eksik-gorseller listesi).
+/* Düzey I haritası: ızgara, Robi ve hedefler. Ünite 2 dersleri kendi karolarıyla çizilir (karolar.ts); karosu olmayan hücre düz renklidir.
    Bir motor karesi (D1Kare) verilince Robi'nin yeri, yönü, toplanan hedefler, köprü ve defterdeki sayılar güncellenir. */
 import type { D1Kare, D1Yon } from "@sra/robot-motoru";
 import { el } from "../arayuz/el";
+import { karoTemasi } from "./karolar";
 
 const HUCRE: Record<string, { sinif: string; ad: string }> = {
   "#": { sinif: "engel", ad: "engel" },
@@ -24,9 +25,11 @@ export class D1Harita {
   private defter: HTMLElement | null = null;
   readonly gen: number; readonly yuk: number;
 
-  constructor(readonly harita: readonly string[], private yon: D1Yon, degiskenler: string[] = [], private kopruAcilma = 0) {
+  /** ders: dersin kimliği (ör. d1-2-3); varsa harita o dersin karolarıyla çizilir */
+  constructor(readonly harita: readonly string[], private yon: D1Yon, degiskenler: string[] = [], private kopruAcilma = 0, ders?: string) {
+    const tema = karoTemasi(ders);
     this.gen = Math.max(...harita.map((r) => r.length)); this.yuk = harita.length;
-    const izgara = el("div", "d1-izgara", { role: "img", style: `--sutun:${this.gen};--satir:${this.yuk}` });
+    const izgara = el("div", "d1-izgara", { role: "img", style: `--sutun:${this.gen};--satir:${this.yuk}`, ...(tema ? { "data-zemin": tema.zemin } : {}) });
     let rx = 0, ry = 0;
     for (let y = 0; y < this.yuk; y++) for (let x = 0; x < this.gen; x++) {
       const c = harita[y][x] ?? "#";
@@ -34,6 +37,11 @@ export class D1Harita {
       const h = HUCRE[c] ?? HUCRE["#"];
       const hucre = el("div", `d1-hucre d1-hucre--${h.sinif}`, { "data-x": String(x), "data-y": String(y) });
       if (c === "K") hucre.classList.toggle("d1-hucre--kapali", kopruAcilma > 0);
+      const karo = tema?.karolar[c === "P" ? "." : c];
+      if (karo) {
+        hucre.classList.add("d1-hucre--karo");
+        hucre.innerHTML = `<span class="d1-karo d1-karo--once">${karo.once}</span>` + (karo.sonra ? `<span class="d1-karo d1-karo--sonra">${karo.sonra}</span>` : "");
+      }
       this.hucreler.set(`${x},${y}`, hucre);
       izgara.append(hucre);
     }
