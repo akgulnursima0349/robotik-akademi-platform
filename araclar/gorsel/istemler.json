@@ -61,6 +61,15 @@
     { "kimlik": "d1-senlik-bayraklari", "grup": "duzey1-u4", "saydam": true, "boyut": [1280, 360], "oran": "16:9", "istem": "Colourful festival bunting flags strung across a village square." },
     { "kimlik": "d1-meydan-senligi", "grup": "duzey1-u4", "saydam": false, "boyut": [1024, 768], "oran": "4:3", "istem": "A village square festival: bunting, tables with small handmade machines, children and Robi.", "aday": 2 },
     { "kimlik": "d1-kursu", "grup": "duzey1-u4", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "Robi standing behind a small wooden presentation lectern." },
-    { "kimlik": "d1-duzey-1-rozeti", "grup": "duzey1-u4", "saydam": true, "boyut": [512, 512], "oran": "1:1", "istem": "A round achievement badge with Robi's face and a small gear, ribbon below." }
+    { "kimlik": "d1-duzey-1-rozeti", "grup": "duzey1-u4", "saydam": true, "boyut": [512, 512], "oran": "1:1", "istem": "A round achievement badge with Robi's face and a small gear, ribbon below." },
+    { "kimlik": "oo-sira-uyan", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A little child waking up in bed in the morning, sitting up and stretching both arms with a big yawn, morning sun shining through a window behind the bed." },
+    { "kimlik": "oo-sira-yika", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A little child washing their face at a bathroom sink, water running from the tap, soap bubbles around their face." },
+    { "kimlik": "oo-sira-kahvalti", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A cheerful breakfast table: a plate with a fried egg, a slice of bread, cheese and olives, and a small steaming tea glass." },
+    { "kimlik": "oo-sira-fide", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A child's hands planting a small tomato seedling into a hole in garden soil, a little trowel beside it." },
+    { "kimlik": "oo-sira-sula", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A green watering can pouring water onto a small growing tomato plant in a garden bed." },
+    { "kimlik": "oo-sira-topla", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "A tomato plant full of ripe red tomatoes next to a woven basket filled with picked tomatoes." },
+    { "kimlik": "oo-sira-karabas-gor", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "Karabas, a friendly brown dog with a cream belly and one dark ear, standing on grass and looking down with surprise at a white bone lying on the ground in front of him." },
+    { "kimlik": "oo-sira-karabas-al", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "Karabas, a friendly brown dog with a cream belly and one dark ear, standing proudly on grass holding a white bone in his mouth." },
+    { "kimlik": "oo-sira-karabas-gotur", "grup": "okul-oncesi-sirala", "saydam": true, "boyut": [640, 480], "oran": "4:3", "istem": "Karabas, a friendly brown dog with a cream belly and one dark ear, trotting happily with a white bone in his mouth toward his small wooden doghouse with a red roof." }
   ]
 }
