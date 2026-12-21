@@ -40,6 +40,7 @@ import hand from "lucide-static/icons/hand.svg?raw";
 import footprints from "lucide-static/icons/footprints.svg?raw";
 import bookOpen from "lucide-static/icons/book-open.svg?raw";
 import map from "lucide-static/icons/map.svg?raw";
+import { SIRALAMA_RESIMLERI } from "./kartlar";
 
 export const IKON = { dog, bird, squirrel, fish, cat, feather, bone, leaf, apple, mail, circleDot, wheat, flower, tree, mountain, fence, house, egg, basket, wind, pkg, sun, sprout, grid, gem, star, waves, party, scroll, baby, music, volume, play, rotate, lock, train: trainIkon, hand, footprints, bookOpen, map } as const;
 export type IkonAdi = keyof typeof IKON;
@@ -84,6 +85,13 @@ export function gorsel(bolge: number | "ortak", ad: string, sinif = ""): HTMLEle
   if (hazir.has(yol)) {
     const i = el("img", `ob-gorsel ${sinif}`, { src: `./gorsel/${yol}.webp`, alt: "", draggable: "false" });
     return i;
+  }
+  /* hazır dosyası yoksa kodla çizilmiş resmi (sıralama kartları) */
+  const cizili = SIRALAMA_RESIMLERI[yol];
+  if (cizili) {
+    const s = el("span", `ob-gorsel ob-cizili ${sinif}`, { "data-gorsel": yol, "aria-hidden": "true" });
+    s.innerHTML = cizili;
+    return s;
   }
   const d = typeof bolge === "number" ? DOST[bolge - 1] : DOST[5];
   const ikon = YER_TUTUCU.find(([r]) => r.test(ad))?.[1] ?? d.ikon;
