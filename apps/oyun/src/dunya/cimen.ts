@@ -86,7 +86,9 @@ export class Cimen {
           }`);
       sh.fragmentShader = sh.fragmentShader
         .replace("void main() {", "varying float vUc;\nvoid main() {")
-        .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.78, 1.18, vUc);");
+        .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.78, 1.18, vUc);")
+        /* iki yüzlü malzemede arka yüzün normali ters çevrilir: ot arkadan kapkara görünür. Normal hep yukarı (zemin gibi) */
+        .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n  normal = normalize(vNormal);\n  nonPerturbedNormal = normal;");
     };
     malzeme.customProgramCacheKey = () => "cimen";
     this.nesne = new THREE.InstancedMesh(obekGeometrisi(), malzeme, enCok);
