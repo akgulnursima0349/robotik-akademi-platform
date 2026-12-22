@@ -1,0 +1,29 @@
+# Geçici önizleme: onizleme-istek dalına push edilince siteyi derler, ekran görüntülerini onizleme-sonuc dalına yazar.
+name: Önizleme
+on:
+  push:
+    branches: [onizleme-istek]
+permissions:
+  contents: write
+concurrency: { group: onizleme, cancel-in-progress: true }
+jobs:
+  onizle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: true }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node scripts/derle.mjs --deneme
+      - run: npx playwright install --with-deps chromium
+      - run: node araclar/onizleme/ekran.mjs
+      - name: Sonucu onizleme-sonuc dalına yaz
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          d=$(mktemp -d); cp -r araclar/onizleme/cikti/. "$d"/ 2>/dev/null || true; cd "$d"
+          git init -q -b onizleme-sonuc; git config user.name "github-actions[bot]"; git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q --allow-empty -m "Önizleme ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" onizleme-sonuc

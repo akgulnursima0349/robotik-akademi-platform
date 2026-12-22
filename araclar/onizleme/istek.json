@@ -1,0 +1,127 @@
+{
+ "sayfalar": [
+  {
+   "ad": "oyun",
+   "adres": "oyun/",
+   "baslangic": "if (!sessionStorage.getItem(\"k\")) { localStorage.setItem(\"sra-oyun-ayarlar\", JSON.stringify({ kalite: \"yuksek\", kaliteOto: false })); sessionStorage.setItem(\"k\", \"1\"); }",
+   "eylemler": [
+    {
+     "bekle": ".acilis .menu-dugme",
+     "zaman": 180000,
+     "uyu": 3000,
+     "resim": "oyun-1-menu.png"
+    },
+    {
+     "tikla": ".menu-dugme:has-text('Yeni oyun')",
+     "uyu": 800
+    },
+    {
+     "tikla": ".kahraman >> nth=0"
+    },
+    {
+     "kosul": "window.__oyun?.test?.adim === 'karabas' && !document.querySelector('.yukleniyor')",
+     "zaman": 180000,
+     "uyu": 3000
+    },
+    {
+     "tikla": ".sahne-gec",
+     "uyu": 2000
+    },
+    {
+     "js": "(() => { const a = window.__oyun.test.yerler.kuzu; window.__oyun.test.git(a.x + 3, a.z - 2); return a; })()",
+     "uyu": 4000,
+     "resim": "oyun-2-kangal.png"
+    },
+    {
+     "tus": "Space",
+     "kez": 8
+    },
+    {
+     "js": "(() => { window.__oyun.test.atla('orman'); return 1; })()"
+    },
+    {
+     "kosul": "window.__oyun.test.bolge === 'kizilirmak' && !document.querySelector('.yukleniyor')",
+     "zaman": 180000,
+     "uyu": 4000
+    },
+    {
+     "tikla": "button:has-text('Tamam')",
+     "zaman": 5000,
+     "uyu": 1000
+    },
+    {
+     "js": "(() => { const k = window.__oyun.test.kopruBatisi(); window.__oyun.test.git(k.x - 7, k.z + 4); window.__oyun.test.kamera(-0.9); return k; })()",
+     "uyu": 4000,
+     "resim": "oyun-3-kopru.png"
+    },
+    {
+     "js": "(() => { const k = window.__oyun.test.kopruBatisi(); window.__oyun.test.git(k.x - 4, k.z - 6); window.__oyun.test.kamera(0.6); return k; })()",
+     "uyu": 4000,
+     "resim": "oyun-4-nehir.png"
+    }
+   ]
+  },
+  {
+   "ad": "lig",
+   "adres": "lab/#lig",
+   "eylemler": [
+    {
+     "bekle": ".l3-sahne[data-hazir] canvas",
+     "uyu": 2000
+    },
+    {
+     "tikla": "#l-turnuva"
+    },
+    {
+     "bekle": ".l-rauntlar button",
+     "zaman": 200000,
+     "uyu": 2500,
+     "oge": ".l3-sahne-kap",
+     "resim": "lig-1-mac.png"
+    },
+    {
+     "tikla": "[data-deger=yakin]",
+     "uyu": 1500,
+     "oge": ".l3-sahne-kap",
+     "resim": "lig-2-yakin.png"
+    }
+   ]
+  },
+  {
+   "ad": "cizgi",
+   "adres": "lab/#cizgi/oval",
+   "eylemler": [
+    {
+     "bekle": ".l3-sahne[data-hazir] canvas",
+     "uyu": 2000
+    },
+    {
+     "tikla": ".l3-secici button[data-deger=takip]"
+    },
+    {
+     "tikla": "#l-calistir",
+     "uyu": 2200,
+     "oge": ".l3-sahne",
+     "resim": "cizgi-1-takip.png"
+    }
+   ]
+  },
+  {
+   "ad": "labirent",
+   "adres": "lab/#labirent/lb-meb",
+   "baslangic": "localStorage.setItem(\"sra-lab-v1\", \"{\\\"gorevler\\\":{\\\"lb-ilk-koridor\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"saga_don()\\\\nileri()\\\\nsola_don()\\\\nileri()\\\\nileri()\\\\nsaga_don()\\\\nileri()\\\\n\\\"},\\\"lb-duvara-bak\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"while not bitti():\\\\n    if not duvar_on():\\\\n        ileri()\\\\n    elif not duvar_sag():\\\\n        saga_don()\\\\n    else:\\\\n        sola_don()\\\\n\\\"},\\\"lb-sag-el\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"while not bitti():\\\\n    if not duvar_sag():\\\\n        saga_don()\\\\n        ileri()\\\\n    elif not duvar_on():\\\\n        ileri()\\\\n    else:\\\\n        sola_don()\\\\n\\\"},\\\"lb-hangi-el\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"while not bitti():\\\\n    if not duvar_sol():\\\\n        sola_don()\\\\n        ileri()\\\\n    elif not duvar_on():\\\\n        ileri()\\\\n    else:\\\\n        saga_don()\\\\n\\\"},\\\"lb-ada\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"ziyaret = {}\\\\nwhile not bitti():\\\\n    k = konum()\\\\n    ziyaret[k] = ziyaret.get(k, 0) + 1\\\\n    secim = \\\\\\\"geri\\\\\\\"\\\\n    en_az = 1000\\\\n    for taraf in [\\\\\\\"sag\\\\\\\", \\\\\\\"on\\\\\\\", \\\\\\\"sol\\\\\\\"]:\\\\n        if not duvar(taraf):\\\\n            n = ziyaret.get(komsu(taraf), 0)\\\\n            if n < en_az:\\\\n                secim = taraf\\\\n                en_az = n\\\\n    if secim == \\\\\\\"sag\\\\\\\":\\\\n        saga_don()\\\\n    elif secim == \\\\\\\"sol\\\\\\\":\\\\n        sola_don()\\\\n    elif secim == \\\\\\\"geri\\\\\\\":\\\\n        geri_don()\\\\n    ileri()\\\\n\\\"},\\\"lb-meb\\\":{\\\"yildiz\\\":3,\\\"kod\\\":\\\"while not bitti():\\\\n    if not duvar_sag():\\\\n        saga_don()\\\\n        ileri()\\\\n    elif not duvar_on():\\\\n        ileri()\\\\n    else:\\\\n        sola_don()\\\\n\\\"}},\\\"lig\\\":null}\");",
+   "eylemler": [
+    {
+     "bekle": ".l-sahne--labirent canvas",
+     "uyu": 1500
+    },
+    {
+     "tikla": "#l-calistir",
+     "uyu": 9000,
+     "oge": ".l-sahne--labirent",
+     "resim": "labirent-1-meb.png"
+    }
+   ]
+  }
+ ]
+}
