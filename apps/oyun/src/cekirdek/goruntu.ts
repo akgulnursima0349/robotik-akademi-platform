@@ -25,7 +25,8 @@ export class Goruntu {
     this.cizici = new THREE.WebGLRenderer({ antialias: this.profil.kenarYumusatma, powerPreference: "high-performance" });
     this.cizici.outputColorSpace = THREE.SRGBColorSpace;
     this.cizici.toneMapping = THREE.ACESFilmicToneMapping;
-    this.cizici.shadowMap.type = THREE.PCFShadowMap;
+    /* yüksek kalitede yumuşak kenarlı gölge (gölge türü çizici kurulurken seçilir) */
+    this.cizici.shadowMap.type = this.profil.golge >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     /* bir karede birden çok geçiş çizilir; sayaç kare başında sıfırlanır */
     this.cizici.info.autoReset = false;
     this.cizici.domElement.tabIndex = 0;
