@@ -11,8 +11,8 @@ export interface CimenAyari { yaricap: number; aralik: number; boy: [number, num
 /** grafik kalitesine göre; düşük kalitede çimen yok */
 export function cimenAyari(yogunluk: number): CimenAyari | null {
   if (yogunluk < 0.6) return null;
-  if (yogunluk < 0.9) return { yaricap: 16, aralik: 0.55, boy: [0.22, 0.42] };
-  return { yaricap: 24, aralik: 0.42, boy: [0.22, 0.46] };
+  if (yogunluk < 0.9) return { yaricap: 16, aralik: 0.55, boy: [0.18, 0.36] };
+  return { yaricap: 24, aralik: 0.45, boy: [0.18, 0.4] };
 }
 
 const OTLU = new Set<number>([ORTU.cayir, ORTU.tarla, ORTU.cali, ORTU.sulak, ORTU.agac]);
@@ -29,7 +29,7 @@ function obekGeometrisi(): THREE.BufferGeometry {
   const YAPRAK = 7;
   for (let k = 0; k < YAPRAK; k++) {
     const aci = (k / YAPRAK) * Math.PI * 2 + karma(k, 3, 1) * 0.8, egik = 0.25 + karma(k, 5, 2) * 0.45, boy = 0.7 + karma(k, 7, 3) * 0.45;
-    const dx = Math.cos(aci), dz = Math.sin(aci), en = 0.022 + karma(k, 9, 4) * 0.012;
+    const dx = Math.cos(aci), dz = Math.sin(aci), en = 0.03 + karma(k, 9, 4) * 0.016;
     const kok = [dx * 0.03, dz * 0.03];
     const b = pos.length / 3;
     /* üç halka: kök (iki köşe), orta (iki köşe), uç (tek köşe) */
@@ -49,9 +49,10 @@ function obekGeometrisi(): THREE.BufferGeometry {
   g.setAttribute("uc", new THREE.Float32BufferAttribute(uc, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
-  /* ışık otu yukarıdan alsın: normaller yukarı eğik (ince yaprakta yan normal karanlık leke yapar) */
+  /* ot ışığı zemin gibi alsın: normaller yukarı. İnce yaprağın kendi normali yana bakar; arka yüzde ters dönüp otu
+     uzaktan kara noktalara çevirir */
   const n = g.getAttribute("normal") as THREE.BufferAttribute;
-  for (let i = 0; i < n.count; i++) { const v = new THREE.Vector3(n.getX(i) * 0.3, 1, n.getZ(i) * 0.3).normalize(); n.setXYZ(i, v.x, v.y, v.z); }
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0);
   return g;
 }
 
@@ -85,7 +86,9 @@ export class Cimen {
           }`);
       sh.fragmentShader = sh.fragmentShader
         .replace("void main() {", "varying float vUc;\nvoid main() {")
-        .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.55, 1.12, vUc);");
+        .replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.rgb *= mix(0.78, 1.18, vUc);")
+        /* iki yüzlü malzemede arka yüzün normali ters çevrilir: ot arkadan kapkara görünür. Normal hep yukarı (zemin gibi) */
+        .replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\n  normal = normalize(vNormal);\n  nonPerturbedNormal = normal;");
     };
     malzeme.customProgramCacheKey = () => "cimen";
     this.nesne = new THREE.InstancedMesh(obekGeometrisi(), malzeme, enCok);
@@ -134,7 +137,7 @@ export class Cimen {
       this.olcek.set(boy * (0.8 + karma(i, j, 6) * 0.5), boy, boy * (0.8 + karma(i, j, 7) * 0.5));
       this.nesne.setMatrixAt(n, this.m4.compose(this.konum, this.q, this.olcek));
       /* zeminin renginden biraz daha canlı ve açık */
-      this.renk.setRGB(rgb[0] * 1.05, rgb[1] * 1.12, rgb[2] * 0.9, THREE.SRGBColorSpace);
+      this.renk.setRGB(Math.min(1, rgb[0] * 1.12), Math.min(1, rgb[1] * 1.16), rgb[2] * 0.92, THREE.SRGBColorSpace);
       this.nesne.setColorAt(n, this.renk);
       n++;
     }

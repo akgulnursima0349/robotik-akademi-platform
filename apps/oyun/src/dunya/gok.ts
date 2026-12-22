@@ -15,8 +15,10 @@ export class Gok {
   private mat: THREE.ShaderMaterial;
   private sis: THREE.FogExp2;
 
-  constructor(sahne: THREE.Scene, private renkler = SONBAHAR_GOGU, private sisCarpani = 1) {
+  /** bulutKati: bulut gürültüsünün kat sayısı (düşük kalitede 3: göğün her pikselinde daha az iş) */
+  constructor(sahne: THREE.Scene, private renkler = SONBAHAR_GOGU, private sisCarpani = 1, bulutKati = 5) {
     this.mat = new THREE.ShaderMaterial({
+      defines: { BULUT_KAT: bulutKati },
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { ust: { value: new THREE.Color() }, ufuk: { value: new THREE.Color() }, gunes: { value: new THREE.Vector3(0, 0.1, -1) }, gunesRenk: { value: new THREE.Color(0xffc27a) }, yildiz: { value: 0 }, bulut: { value: new THREE.Color(0xffffff) }, bulutGolge: { value: new THREE.Color(0x9aa3b5) }, bulutluluk: { value: 0.5 }, zaman: { value: 0 } },
       vertexShader: `varying vec3 vY; void main(){ vY = normalize((modelMatrix * vec4(position,1.0)).xyz - cameraPosition); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position.z = gl_Position.w; }`,
@@ -26,7 +28,7 @@ export class Gok {
         float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float gurultu(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
-        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * gurultu(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return v; }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < BULUT_KAT; i++) { v += a * gurultu(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return v; }
         void main(){ vec3 d = normalize(vY); float t = smoothstep(-0.05, 0.55, d.y);
           vec3 c = mix(ufuk, ust, t);
           vec3 gy = normalize(gunes);
@@ -55,6 +57,9 @@ export class Gok {
     this.gunes.shadow.bias = -0.0004; this.gunes.shadow.normalBias = 0.04;
     sahne.add(this.gunes, this.gunes.target);
   }
+
+  /** göğün ufuk rengi (su yansıması için) */
+  get ufukRengi(): THREE.Color { return this.mat.uniforms.ufuk.value as THREE.Color; }
 
   /** gece: 0 gündüz, 0,5 akşam, 1 gece */
   guncelle(gece: number, oyuncu: THREE.Vector3) {
