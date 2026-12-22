@@ -33,7 +33,8 @@ describe("teknik çizimler", () => {
     expect(SVG_CIZIMLERI.size).toBe(CIZIM_ADLARI.length);
     expect(simgeCiz("durum-sol-siyah", "Yalnız sol siyah", "etk-kart-simge").querySelector("svg")).toBeTruthy();
     expect(resimCiz("servo-aci")?.querySelector("svg title")?.textContent).toMatch(/180/);
-    expect(resimCiz("dedektif-robi")).toBeNull(); // dosyası gelmemiş resim: soru resimsiz çalışır
+    expect(resimCiz("usb-kablo")).toBeNull(); // dosyası gelmemiş resim: soru resimsiz çalışır
+    expect(resimCiz("dedektif-robi")?.querySelector("img")?.getAttribute("src")).toBe("gorsel/duzey1/dedektif-robi.webp");
   });
   it("her çizim Ünite 3-4'te kullanılıyor; kullanılan her görsel katalogda", () => {
     const kullanilan = new Set<string>();
