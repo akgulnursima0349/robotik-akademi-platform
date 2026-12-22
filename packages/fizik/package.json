@@ -11,7 +11,8 @@
     "./sumo-raunt": "./src/sumo/raunt.ts",
     "./sumo-turnuva": "./src/sumo/turnuva.ts",
     "./motorlar": "./src/motorlar.ts",
-    "./cizgi": "./src/cizgi/tur.ts"
+    "./cizgi": "./src/cizgi/tur.ts",
+    "./labirent": "./src/labirent/labirent.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",

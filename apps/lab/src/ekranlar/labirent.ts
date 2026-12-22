@@ -25,7 +25,7 @@ export function labirentListe(root: HTMLElement) {
   root.replaceChildren(ustKisim(), el("main", "l-sayfa sra-sarmal", { id: "ana" },
     el("a", "l-geri", { href: "#" }, "← Laboratuvar"),
     el("div", "l-baslik sra-belir", {}, el("p", "l-ust", {}, "Labirent Ustası · RizBot"), el("h1", "", {}, "Labirentten çıkış yolunu bul"),
-      el("p", "", {}, "Pist MEB Labirent Ustası ölçülerinde: 20 cm'lik hücreler, beyaz duvarlar, siyah zemin. RizBot'u duvar sensörleriyle programla. Her görevde yıldızlar: bitirmek, hızlı bitirmek ve kısa kod."),
+      el("p", "", {}, "Pist MEB Labirent Ustası ölçülerinde: 20 cm'lik hücreler, beyaz duvarlar, siyah zemin. RizBot'u duvar sensörleriyle programla. Robot gerçek fizikle gider: kalkışta hızlanır, dönmeden önce frenler, duvara sürülürse çarpar. Her görevde yıldızlar: bitirmek, hızlı bitirmek ve kısa kod."),
       el("p", "l-not-kucuk", {}, "RizBot modeli ürün fotoğraflarından yapıldı; ölçüleri yaklaşıktır.")),
     liste));
 }
@@ -112,6 +112,8 @@ export async function labirentGorev(root: HTMLElement, kimlik: string) {
     if (oynuyor) return;
     oynuyor = true; calistirB.disabled = true; editor.temizle(); cikti.replaceChildren();
     ilerleme.denemeArttir(g.kimlik);
+    /* robotun yolu gerçek fizikte hesaplanır (bir iki saniye sürebilir): önce düğme durumu ekrana çıksın */
+    await new Promise((coz) => requestAnimationFrame(() => setTimeout(coz, 0)));
     const r: LabirentCalismasi = labirentCalistir(g, editor.kod);
     if (r.cikti.length) cikti.append(el("pre", "l-print", {}, r.cikti.join("\n")));
     const robotHatasi = r.hata?.tur === "Robot";
@@ -123,7 +125,7 @@ export async function labirentGorev(root: HTMLElement, kimlik: string) {
     for (let i = 0; i < r.simler.length; i++) {
       yukle(i); enUzak = 1;
       const s = r.simler[i];
-      const tamam = await sahne.oynat(s.iz, s.zamanla());
+      const tamam = await sahne.oynat(s.iz, s.zamanla(), s.kareler);
       if (!tamam) { oynuyor = false; return; }
       if (!s.bittiMi()) break;
     }

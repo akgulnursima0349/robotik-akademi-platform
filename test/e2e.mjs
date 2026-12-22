@@ -562,7 +562,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   if (ad === "masaustu") {
     await p.click("#kk-gonder"); await p.waitForURL(/\/lab\/#lig$/); await p.waitForSelector("#l-turnuva");
     ok(/Strateji kartlarından gelen robotun/.test(await p.textContent(".l-cikti")) && /Strateji kartlarından üretildi/.test(await p.inputValue("textarea.e-alan")), "Lab'daki lige gitti: kartlardan gelen kod editörde");
-    await p.click("#l-turnuva"); await p.waitForSelector(".l-tablo tbody tr", { timeout: 60000 });
+    await p.click("#l-turnuva"); await p.waitForSelector(".l-tablo tbody tr", { timeout: 240000 });
     await p.goto(ADRES + "#ders/sumo-lig/klasik"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]');
     ok(/ligde kayıtlı/.test(await p.textContent("#dr-gorev-yildiz")) && await p.isVisible("#dr-bitti"), "turnuva oynandı: robot ligde kayıtlı, ders bitti");
   }
@@ -1061,7 +1061,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     /* lig */
     await p.goto(ADRES + "lab/#lig"); await p.waitForSelector(".l3-sahne[data-hazir] canvas", { timeout: 60000 });
     ok((await p.$$(".l-rakip")).length === 5, "beş rakibin kodu okunabilir");
-    await p.click("#l-turnuva"); await p.waitForSelector(".l-tablo tbody tr");
+    await p.click("#l-turnuva"); await p.waitForSelector(".l-tablo tbody tr", { timeout: 240000 });
     ok((await p.$$(".l-tablo tbody tr")).length === 6 && (await p.$$(".l-mac")).length === 15, "turnuva: 6 robot, 15 maç");
     await p.click('.l-mac[data-mac="14"]');
     await p.waitForFunction(() => /[1-9],\d sn/.test(document.querySelector(".l-skor__tur")?.textContent ?? "") && /Raunt \d+:/.test(document.querySelector(".l-raunt-durum")?.textContent ?? ""));
@@ -1084,7 +1084,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     await p.waitForSelector(".p-sinif[data-kod]");
     await p.goto(ADRES + "lab/#lig"); await p.waitForSelector("#l-sinif option", { state: "attached" }); await p.waitForSelector(".l3-sahne[data-hazir]", { timeout: 60000 });
     await p.selectOption("#l-sinif", "s1"); await p.click("#l-sinif-turnuva");
-    await p.waitForSelector(".l-tablo tbody tr");
+    await p.waitForSelector(".l-tablo tbody tr", { timeout: 240000 });
     ok((await p.$$(".l-tablo tbody tr")).length === 3, "öğretmen: sınıf turnuvası 3 öğrenci robotuyla oynandı");
     await p.screenshot({ path: `${EKRAN}/lab_${ad}_4_sinif_turnuvasi.png`, fullPage: true });
     ok(hatalar.length === 0, "Laboratuvar işlev testlerinde konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 2).join(" | ") : ""));

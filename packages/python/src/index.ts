@@ -2,7 +2,7 @@
    - Her satırda sayaç artar; sınır aşılınca "bitmeyen döngü" hatasıyla durur.
    - Hatalar satır numarasıyla sade Türkçe cümlelere çevrilir.
    Skulpt, sayfada <script> ile (ya da testte) yüklenmiş olmalı: globalThis.Sk. */
-import { degerlendir, KarKureme, Labirent, LabirentDurdu, labirentDegerlendir, type LabirentGorevi, type LabirentSonucu, Pist, RobotDurdu, turKos, type CizgiGorevi, type CizgiOkuma, type CizgiSonucu, type Gorev, type GorevSonucu, type SumoBeyni, type SumoGirdi } from "@sra/robot-motoru";
+import { degerlendir, KarKureme, Labirent, LabirentDurdu, labirentOlustur, labirentDegerlendir, type LabirentGorevi, type LabirentSonucu, Pist, RobotDurdu, turKos, type CizgiGorevi, type CizgiOkuma, type CizgiSonucu, type Gorev, type GorevSonucu, type SumoBeyni, type SumoGirdi } from "@sra/robot-motoru";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type SkTuru = any;
@@ -169,7 +169,7 @@ export function labirentCalistir(g: LabirentGorevi, kod: string): LabirentCalism
   let hata: PyHata | null = null;
   const cikti: string[] = [];
   for (const harita of g.haritalar) {
-    const sim = new Labirent(harita, 0, g.sureSiniri);
+    const sim = labirentOlustur(harita, 0, g.sureSiniri);
     simler.push(sim);
     let c: Calisma | null = null;
     const satirli = <T>(f: () => T) => () => { sim.satir = c?.aktifSatir ?? 0; return f(); };

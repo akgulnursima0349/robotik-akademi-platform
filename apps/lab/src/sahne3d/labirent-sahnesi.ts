@@ -1,8 +1,9 @@
 /* RizBot labirent sahnesi: MEB "Labirent Ustası" pisti (hücre 20 cm, duvar 8 cm yüksek, 18 mm kalın;
    mat siyah zemin, parlak beyaz duvar, bitiş hücresinde beyaz alan) ve ürün fotoğraflarından RizBot modeli.
-   Oynatma, simülasyonun hız profilinden gelen zamanlarla yapılır: 1× gerçek süre. */
+   Oynatma 1× gerçek süre. Fizik motorunun kareleri varsa robot onlardan oynatılır (gerçek duruş: hızlanma, fren, sapma,
+   çarpma); yoksa hücre hücre motorun hız profilinden. */
 import * as THREE from "three";
-import { haritaOku, HUCRE_MM, DUVAR_MM, DUVAR_YUKSEKLIK_MM, type LabirentHaritasi, type LabirentKaresi } from "@sra/robot-motoru";
+import { haritaOku, HUCRE_MM, DUVAR_MM, DUVAR_YUKSEKLIK_MM, type LabirentHaritasi, type LabirentKaresi, type LabirentPozu } from "@sra/robot-motoru";
 import { Studyo } from "@sra/sahne/studyo";
 import { rizbot, type RizbotModeli } from "@sra/sahne/rizbot";
 
@@ -208,8 +209,9 @@ export class LabirentSahnesi3D {
     (m.material as THREE.MeshBasicMaterial).opacity = Math.min(0.34, 0.08 + 0.065 * m.userData.n);
   }
 
-  async oynat(iz: LabirentKaresi[], zaman: LabirentZamani[]): Promise<boolean> {
+  async oynat(iz: LabirentKaresi[], zaman: LabirentZamani[], kareler?: LabirentPozu[]): Promise<boolean> {
     if (!this.harita) return false;
+    if (kareler && kareler.length > 1) return this.fizikOynat(iz, kareler);
     this.durdur();
     const kimlik = this.nesil, r = this.rb.kok, ilk = iz[0];
     for (const m of this.izler.values()) this.dunya.remove(m);
@@ -262,6 +264,47 @@ export class LabirentSahnesi3D {
     }
     this.rb.fanHizi = 0;
     return true;
+  }
+
+  /** Fizik karelerinden oynatma: robot gerçek duruşuyla gider; izdeki olaylar (sensör, iz, çarpma, bitiş) zamanı gelince */
+  private async fizikOynat(iz: LabirentKaresi[], kareler: LabirentPozu[]): Promise<boolean> {
+    this.durdur();
+    const kimlik = this.nesil, r = this.rb.kok, ilk = iz[0];
+    for (const m of this.izler.values()) this.dunya.remove(m);
+    this.izler.clear(); this.parlama = 0;
+    this.rb.led("hazir"); this.rb.fanHizi = 70;
+    this.izBirak(ilk.x, ilk.y);
+    this.kareDinle?.(ilk, 0); this.saatDinle?.(0);
+    const q = new THREE.Quaternion(), q2 = new THREE.Quaternion();
+    const son = kareler[kareler.length - 1].t, olaySonu = iz[iz.length - 1].t, T = Math.max(son, olaySonu);
+    let j = 0, sira = 1, bitti = false;
+    const poz = (t: number) => {
+      while (j < kareler.length - 2 && kareler[j + 1].t <= t) j++;
+      const a = kareler[j], b = kareler[Math.min(j + 1, kareler.length - 1)], u = b.t > a.t ? Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t))) : 0;
+      r.position.set(a.x + (b.x - a.x) * u, Math.max(0, a.y + (b.y - a.y) * u), a.z + (b.z - a.z) * u);
+      q.set(a.q[0], a.q[1], a.q[2], a.q[3]); q2.set(b.q[0], b.q[1], b.q[2], b.q[3]);
+      r.quaternion.copy(q.slerp(q2, u));
+      this.rb.tekerleriDondur(a.sol + (b.sol - a.sol) * u, a.sag + (b.sag - a.sag) * u);
+    };
+    const olaylar = (t: number) => {
+      for (; sira < iz.length && iz[sira].t <= t + 1e-6; sira++) {
+        const k = iz[sira];
+        if (k.olay !== "bak") this.isinOmru = { on: 0, sol: 0, sag: 0 };
+        if (k.olay === "ileri") this.izBirak(k.x, k.y);
+        else if (k.olay === "bak" && k.sensor) this.isinGoster(k.sensor.taraf, k.sensor.duvar);
+        else if (k.olay === "carpma") { if (!this.azHareket) this.sarsinti = 0.3; this.rb.led("hata"); this.rb.fanHizi = 0; }
+        else if (k.olay === "bitis") { this.rb.led("bitti"); this.rb.fanHizi = 0; bitti = true; }
+        else if (k.olay === "sure" || k.olay === "cok_adim") { this.rb.led("hata"); this.rb.fanHizi = 0; }
+        this.kareDinle?.(k, sira);
+      }
+    };
+    let devam = await this.gecis(T, (u) => { const t = u * T; poz(t); olaylar(t); this.saatDinle?.(Math.min(t, olaySonu)); }, kimlik);
+    if (!devam) return false;
+    olaylar(Infinity);
+    if (bitti) devam = await this.gecis(0.8, (u) => { this.parlama = Math.min(1, u * 2); }, kimlik);
+    else devam = await this.gecis(0.4, () => {}, kimlik);
+    this.rb.fanHizi = 0;
+    return devam;
   }
 
   sonaGit(iz: LabirentKaresi[]) {

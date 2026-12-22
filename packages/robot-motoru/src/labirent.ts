@@ -132,9 +132,9 @@ export class Labirent {
   /** en uzak satır (MEB: başlangıç satırı 1) */
   enUzakSatir: number;
   satir = 0;
-  private kapali = 0;   // kapanmış koşu ve dönüşlerin toplam süresi
-  private kosu = 0;     // sürmekte olan düz koşunun hücre sayısı
-  private adim = 0;
+  protected kapali = 0;   // kapanmış koşu ve dönüşlerin toplam süresi
+  protected kosu = 0;     // sürmekte olan düz koşunun hücre sayısı
+  protected adim = 0;
 
   constructor(harita: readonly string[], yon: Yon = 0, readonly sureSiniri = 90) {
     this.h = haritaOku(harita);
@@ -146,17 +146,17 @@ export class Labirent {
   satirNo(y: number) { return this.h.yukseklik - y; }
   get sure() { return this.kapali + kosuSuresi(this.kosu); }
   duvarVar(x: number, y: number, yon: Yon): boolean { return (this.h.duvar[y * this.h.genislik + x] & (1 << yon)) !== 0; }
-  private kaydet(olay: LabirentOlayi, sensor?: LabirentKaresi["sensor"]) {
+  protected kaydet(olay: LabirentOlayi, sensor?: LabirentKaresi["sensor"]) {
     this.iz.push({ x: this.x, y: this.y, yon: this.yon, olay, t: this.sure, satir: this.satir || undefined, sensor });
   }
-  private dur(s: LabirentDurmasi): never { this.kosuKapat(); this.durdu = s; this.kaydet(s); throw new LabirentDurdu(s); }
-  private kosuKapat() { this.kapali += kosuSuresi(this.kosu); this.kosu = 0; }
-  private hazir() {
+  protected dur(s: LabirentDurmasi): never { this.kosuKapat(); this.durdu = s; this.kaydet(s); throw new LabirentDurdu(s); }
+  protected kosuKapat() { this.kapali += kosuSuresi(this.kosu); this.kosu = 0; }
+  protected hazir() {
     if (this.bitisZamani !== null) throw new LabirentDurdu("bitis");
     if (this.durdu) throw new LabirentDurdu(this.durdu);
     if (++this.adim > LABIRENT_ADIM_SINIRI) this.dur("cok_adim");
   }
-  private sureBak() { if (this.sure > this.sureSiniri) this.dur("sure"); }
+  protected sureBak() { if (this.sure > this.sureSiniri) this.dur("sure"); }
 
   ileri(): void {
     this.hazir();
@@ -172,7 +172,7 @@ export class Labirent {
     }
     this.sureBak();
   }
-  private don(olay: "sol" | "sag" | "geri") {
+  protected don(olay: "sol" | "sag" | "geri") {
     this.hazir(); this.kosuKapat();
     this.yon = olay === "sol" ? solaDon(this.yon) : olay === "sag" ? sagaDon(this.yon) : sagaDon(sagaDon(this.yon));
     this.kapali += olay === "geri" ? RIZBOT.donus180 : RIZBOT.donus90;
@@ -199,6 +199,8 @@ export class Labirent {
 
   /** Program bitti: süre sınırı kontrolü (bitişe ulaşmadan duran program için) */
   bitir(): void { this.kosuKapat(); }
+  /** Oynatma için robotun duruş kareleri (yalnız fizik motoru doldurur; düzlem motorunda yok) */
+  get kareler(): LabirentPozu[] | undefined { return undefined; }
 
   /** Oynatma için her karenin başlangıç ve bitiş anı: düz koşu içindeki hücreler hız profiline göre zamanlanır. */
   zamanla(): { bas: number; son: number }[] {
@@ -223,6 +225,20 @@ export class Labirent {
     }
     return r;
   }
+}
+
+/** Fizik motorunun oynatma karesi: robotun dünyadaki duruşu (m; x doğu, z güney, zemin y = 0) */
+export interface LabirentPozu { t: number; x: number; y: number; z: number; q: [number, number, number, number]; sol: number; sag: number }
+
+/* ---------- motor seçimi ---------- */
+/** Labirent motoru: varsayılan düzlem (hücre hücre) motoru; fizik paketi kendi motorunu buraya bağlar. */
+export type LabirentFabrikasi = (harita: readonly string[], yon: Yon, sureSiniri: number) => Labirent;
+let fabrika: LabirentFabrikasi | null = null;
+export function labirentMotoruKur(f: LabirentFabrikasi | null) { fabrika = f; }
+export const labirentFizikli = () => fabrika !== null;
+/** Seçili motorla labirent simülasyonu kurar */
+export function labirentOlustur(harita: readonly string[], yon: Yon = 0, sureSiniri = 90): Labirent {
+  return fabrika ? fabrika(harita, yon, sureSiniri) : new Labirent(harita, yon, sureSiniri);
 }
 
 /* ---------- görev ve değerlendirme ---------- */
