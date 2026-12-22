@@ -497,7 +497,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   await p.addInitScript(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: { "pist-yarisi": { anlat: { adim: 2, bitti: true }, dene: { degerler: 4, bitti: true } } } })));
   await p.goto(ADRES + "#ders/pist-yarisi/klasik"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]'); await p.waitForSelector('.cs[data-pist="siyah-zemin"]');
   await p.evaluate(() => { for (const [k, v] of [["taban", 100], ["kp", 0.03], ["kd", 0.2]]) { const g = document.querySelector(`[data-ayar="${k}"] input`); g.value = String(v); g.dispatchEvent(new Event("input")); } });
-  await p.click(".cs-kos");
+  /* fizik motoru sayfa açılınca yüklenir; yüklenmeden basılırsa düğme bekletir */
+  await p.click(".cs-kos"); await p.waitForFunction(() => document.querySelector(".cs").dataset.sonuc, null, { timeout: 30000 });
   ok((await p.getAttribute(".cs", "data-sonuc")) === "bitti" && (await p.getAttribute(".cs", "data-yildiz")) === "3", "hareketi azaltta sonuç hemen; siyah zeminli pistte 3 yıldız");
   ok(hatalar.length === 0, "konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 2).join(" | ") : ""));
   await ctx.close();

@@ -2,7 +2,7 @@
    Fizik Lab'daki ligin aynısıdır (robot-motoru: rauntOyna). Strateji kartları robot-motoru/sumo-strateji'de: aynı kartlar
    ders sayfasında beyne, Lab'da Python koduna çevrilir. Hareketi azaltta raunt oynatılmaz; son kare hemen çizilir. */
 import { dugme, el, kaydirici, kodCercevesi, secici, yildizlar } from "@sra/tasarim/v2";
-import { fizikHazir } from "./fizik";
+import { fizikleCalistir } from "./fizik";
 import {
   BASLANGIC_KARTLARI, baslangic, DIZILISLER, DURUMLAR, HAMLELER, HAZIR_RAKIPLER, KENSHIN, RING, kartBeyni, kartlardanPython, rauntOyna,
   stratejiDegerlendir, sumoSensorIsini, sumoSensorOkumasi,
@@ -121,8 +121,7 @@ export function ringSimulasyonu(a: RingAyari, denendi: (d: string) => void): HTM
     ...(a.rakipSecilir ? [el("div", "", {}, el("span", "rs-etiket", {}, "Rakip"), secici("Rakip", (Object.keys(HAZIR_RAKIPLER) as HazirRakip[]).map((r) => [r, HAZIR_RAKIPLER[r].ad] as [HazirRakip, string]), rakip, (r) => { rakip = r; rakipAciklama.textContent = HAZIR_RAKIPLER[r].aciklama; }))] : []),
     rakipAciklama);
   kap.append(el("div", "rs-duzen", {}, el("div", "", {}, kartTablosu(kartlar, a.acik, a.sabit ?? {}, () => {})), el("div", "rs-sahne", {}, tuval, el("div", "rs-kontrol", {}, oyna, sonuc))), secimler);
-  oyna.addEventListener("click", async () => {
-    await fizikHazir();
+  oyna.addEventListener("click", () => fizikleCalistir(oyna, () => {
     const r = rauntOyna([kartBeyni(kartlar), kartBeyni(HAZIR_RAKIPLER[rakip].kartlar)], dizilis, 3);
     oyna.disabled = true; sonuc.textContent = "Raunt sürüyor…";
     kap.dataset.raunt = String(Number(kap.dataset.raunt ?? 0) + 1);
@@ -132,7 +131,7 @@ export function ringSimulasyonu(a: RingAyari, denendi: (d: string) => void): HTM
       kap.dataset.sonuc = r.kazanan === 0 ? "kazandi" : r.kazanan === 1 ? "kaybetti" : "berabere";
       denendi(`${a.acik.map((d) => kartlar[d]).join(",")}|${rakip}|${dizilis}`);
     });
-  });
+  }));
   requestAnimationFrame(baslangicCiz);
   if (typeof ResizeObserver === "function") new ResizeObserver(() => baslangicCiz()).observe(tuval);
   return kap;
@@ -148,8 +147,7 @@ export function stratejiGorevi(acik: Durum[], sabit: Partial<StratejiKartlari>, 
   const kap = el("div", "rs", { "data-deney": "strateji-gorevi" });
   const o = oynatici(tuval, kap);
   kap.append(el("div", "rs-duzen", {}, el("div", "", {}, kartTablosu(kartlar, acik, sabit, () => {})), el("div", "rs-sahne", {}, tuval, el("div", "rs-kontrol", {}, oyna, sonuc), liste)));
-  oyna.addEventListener("click", async () => {
-    await fizikHazir();
+  oyna.addEventListener("click", () => fizikleCalistir(oyna, () => {
     const s = stratejiDegerlendir(kartlar, d);
     kap.dataset.yildiz = String(s.yildiz);
     sonuc.replaceChildren(yildizlar(3, s.yildiz), el("b", "", {}, s.yildiz ? ` ${s.yildiz} / 3 yıldız` : " Yıldız yok: kartlarını değiştirip yeniden dene."));
@@ -165,7 +163,7 @@ export function stratejiGorevi(acik: Durum[], sabit: Partial<StratejiKartlari>, 
     }));
     izle(0);
     yildiz(s.yildiz);
-  });
+  }));
   requestAnimationFrame(() => o.ciz(null, baslangic("karsi", 1)));
   return kap;
 }
@@ -248,8 +246,7 @@ export function itmeDeneyi(_ayar: Record<string, unknown>, denendi: (d: string) 
       el("div", "", {}, el("span", "rs-etiket", {}, "Bıçak"), secici("Bıçak", [["var", "Bıçak var"], ["yok", "Bıçak yok"]], "var", (v) => { oz.bicak = v === "var"; })),
       el("p", "it-not", {}, "Kırmızı robot standart Kenshin: 470 g, tutuş 1,0, bıçaklı. İki robot da tam güçle ileri sürer.")),
     el("div", "rs-sahne", {}, tuval, el("div", "rs-kontrol", {}, oyna, sonuc))));
-  oyna.addEventListener("click", async () => {
-    await fizikHazir();
+  oyna.addEventListener("click", () => fizikleCalistir(oyna, () => {
     const tam = () => [255, 255] as [number, number];
     const r = rauntOyna([tam, tam], "karsi", 1, 6, [{ kutle: oz.kutle / 1000, tutunma: oz.tutunma, bicak: oz.bicak }, {}], konum);
     oyna.disabled = true; sonuc.textContent = "İtişiyorlar…";
@@ -262,7 +259,7 @@ export function itmeDeneyi(_ayar: Record<string, unknown>, denendi: (d: string) 
       kap.dataset.sonuc = r.kazanan === 0 ? "kazandi" : r.kazanan === 1 ? "kaybetti" : "berabere";
       denendi(`${oz.kutle}|${oz.tutunma}|${oz.bicak}`);
     });
-  });
+  }));
   requestAnimationFrame(() => o.ciz(null, konum));
   return kap;
 }
