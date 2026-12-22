@@ -455,7 +455,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(/Tur bitti/.test(await p.textContent(".cs-sonuc")) && (await p.$$(".cs-defter li")).length === 1, "robot koşuyor (oynatılarak), sonuç ve ayar defteri yazılıyor");
   ok((await p.getAttribute(".s2-grafik__cizgi", "points")).split(" ").length > 10, "hata grafiği çiziliyor");
   await p.focus('[data-ayar="kp"] input'); await p.keyboard.press("ArrowRight");
-  ok(/0,045/.test(await p.textContent('[data-ayar="kp"] output')), "Kp klavyeyle değişiyor (ondalık virgülle)");
+  ok(/0,035/.test(await p.textContent('[data-ayar="kp"] output')), "Kp klavyeyle değişiyor (ondalık virgülle)");
   if (ad === "masaustu") { await kpYap(0.005); await kos(); ok(/pistten çıktı/.test(await p.textContent(".cs-sonuc")) && (await p.getAttribute(".cs", "data-sonuc")) === "cikti", "çok küçük Kp: robot virajda pistten çıkıyor"); }
   else { await kpYap(0.01); await kos(); }
   await kpYap(0.02); await kos();
@@ -463,8 +463,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   ok(await tasmasiz(), "deneyde taşma yok");
   await p.screenshot({ path: resolve(EKRAN, `cizgi-dene-${ad}.png`), fullPage: true });
   await p.click("#dr-goreve"); await p.waitForSelector('[aria-label="Görev"] .cs');
-  await kpYap(0.03); await kos();
-  ok((await p.getAttribute(".cs", "data-yildiz")) === "2" && /En iyi: 2 \/ 3/.test(await p.textContent("#dr-gorev-yildiz")), "ayar görevi: Kp 0,03 → 2 yıldız, en iyi kaydedildi");
+  await kpYap(0.01); await kos();
+  ok((await p.getAttribute(".cs", "data-yildiz")) === "1" && /En iyi: 1 \/ 3/.test(await p.textContent("#dr-gorev-yildiz")), "ayar görevi: Kp 0,01 → 1 yıldız (sallanıyor), en iyi kaydedildi");
   await kpYap(0.02); await kos();
   await p.waitForSelector("#dr-bitti");
   ok((await p.getAttribute(".cs", "data-yildiz")) === "3" && (await p.$$(".cs-defter li")).length === 2 && await p.isVisible(".cs"), "Kp 0,02 → 3 yıldız; ders bitti, koşu ekranı yerinde kaldı");
@@ -496,7 +496,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const { ctx, p, hatalar } = await sayfaAc(g, y, {}, true);
   await p.addInitScript(() => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: { "pist-yarisi": { anlat: { adim: 2, bitti: true }, dene: { degerler: 4, bitti: true } } } })));
   await p.goto(ADRES + "#ders/pist-yarisi/klasik"); await p.waitForSelector(".dr-govde"); await p.click('[data-bolum="gorev"]'); await p.waitForSelector('.cs[data-pist="siyah-zemin"]');
-  await p.evaluate(() => { for (const [k, v] of [["taban", 220], ["kp", 0.06], ["kd", 0.4]]) { const g = document.querySelector(`[data-ayar="${k}"] input`); g.value = String(v); g.dispatchEvent(new Event("input")); } });
+  await p.evaluate(() => { for (const [k, v] of [["taban", 100], ["kp", 0.03], ["kd", 0.2]]) { const g = document.querySelector(`[data-ayar="${k}"] input`); g.value = String(v); g.dispatchEvent(new Event("input")); } });
   await p.click(".cs-kos");
   ok((await p.getAttribute(".cs", "data-sonuc")) === "bitti" && (await p.getAttribute(".cs", "data-yildiz")) === "3", "hareketi azaltta sonuç hemen; siyah zeminli pistte 3 yıldız");
   ok(hatalar.length === 0, "konsol hatası yok" + (hatalar.length ? ": " + hatalar.slice(0, 2).join(" | ") : ""));
@@ -511,7 +511,8 @@ for (const [ad, g, y] of BOYUTLAR) {
   const dersler = ["sumo-kurallari", "rakibi-gormek", "ringde-kalmak", "itme-fizigi", "sumo-strateji", "sumo-lig"];
   await p.goto(ADRES + "#atolye/robotik"); await p.waitForSelector("#at-ozet");
   ok((await Promise.all(dersler.map((k) => p.$(`[data-ders="${k}"]`)))).every(Boolean), "atölye sayfasında Mini Sumo'nun altı dersi");
-  const kayit = (k) => p.evaluate((k) => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: k })), k);
+  /* önce açık ders sayfası kapanır (kapanırken kendi ilerlemesini yazabilir), sonra kayıt yazılır */
+  const kayit = async (k) => { await p.goto("about:blank"); await p.goto(ADRES + "#atolye/robotik"); await p.waitForSelector("#at-ozet"); await p.evaluate((k) => localStorage.setItem("sra-ders-v1", JSON.stringify({ dersler: k })), k); };
   /* deneylerin davranışı klasik görünümde sınanır; masa düzeni ayrı bölümde */
   const ac = async (ders, bolum) => { await p.goto(ADRES + "#ders/" + ders.replace(/\/klasik$/, "") + "/klasik"); await p.reload(); await p.waitForSelector(".dr-govde"); await p.click(`[data-bolum="${bolum}"]`); await p.waitForSelector(".dr-kart [data-deney]"); };
   const kart = (d, h) => p.selectOption(`.dr-kart .sk-sec[data-durum="${d}"]`, h);
@@ -546,12 +547,13 @@ for (const [ad, g, y] of BOYUTLAR) {
   await ac("itme-fizigi/klasik", "dene");
   const it = async () => { await p.click("#it-oyna"); await p.waitForFunction(() => !document.querySelector("#it-oyna").disabled && document.querySelector('[data-deney="itme-deneyi"]').dataset.sonuc, null, { timeout: 20000 }); return p.getAttribute('[data-deney="itme-deneyi"]', "data-sonuc"); };
   const s1 = await it();
-  await p.evaluate(() => { const g = document.querySelector(".it-ayarlar input"); g.value = "500"; g.dispatchEvent(new Event("input")); });
+  const tutus = (v) => p.evaluate((v) => { const g = document.querySelectorAll(".it-ayarlar input")[1]; g.value = String(v); g.dispatchEvent(new Event("input")); }, v);
+  await tutus(1.5);
   const s2 = await it();
+  await tutus(1.0);
   await p.click('.it-ayarlar [data-deger="yok"]');
-  await p.evaluate(() => { const g = document.querySelector(".it-ayarlar input"); g.value = "470"; g.dispatchEvent(new Event("input")); });
   const s3 = await it();
-  ok(s1 === "berabere" && s2 === "kazandi" && s3 === "kaybetti" && /3 \/ 3 denendi/.test(await p.textContent(".dr-denendi")), "itme: eşitler itemez, ağır olan iter, bıçaksız olan itilir");
+  ok(s1 === "berabere" && s2 === "kazandi" && s3 === "kaybetti" && /3 \/ 3 denendi/.test(await p.textContent(".dr-denendi")), "itme: eşitler itemez, iyi tutunan iter, bıçaksız olan itilir");
   ok(await tasmasiz(), "itme deneyinde taşma yok");
   /* 6. ders: kartlardan kod → Lab'daki lig → görev */
   await kayit({ "sumo-lig": { anlat: { adim: 2, bitti: true } } });

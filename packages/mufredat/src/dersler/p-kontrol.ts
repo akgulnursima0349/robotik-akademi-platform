@@ -61,6 +61,6 @@ export const P_KONTROL: DersTanimi = {
       "Arada bir Kp bul: robot pisti en az sallanarak bitirsin. Bulduğun değeri defterine yaz."
     ],
     guvenlik: "Programı yüklerken robotu kapalı tut ya da tekerlekleri havada olsun.",
-    ogretmenNotu: "Simülasyonda iyi sonuç Kp 0,015–0,02 civarındadır; gerçek robotta döngü hızı ve pist farklı olduğu için değer değişebilir. Amaç küçük ve büyük Kp'nin farkını gözlemlemektir."
+    ogretmenNotu: "Simülasyonda iyi sonuç Kp 0,02–0,035 arasındadır; gerçek robotta döngü hızı ve pist farklı olduğu için değer değişebilir. Amaç küçük ve büyük Kp'nin farkını gözlemlemektir."
   }
 };

@@ -26,7 +26,7 @@ export const AYAR_ARALIKLARI: Record<AyarAdi, { ad: string; en: number; ust: num
   kd: { ad: "Kd", en: 0, ust: 1.5, adim: 0.05 }
 };
 /** Kitin mBlock örneğindeki değerler (ek hız kullanılmaz) */
-export const AYAR_BASLANGIC: Record<AyarAdi, number> = { taban: 100, kp: 0.04, kd: 0.7 };
+export const AYAR_BASLANGIC: Record<AyarAdi, number> = { taban: 100, kp: 0.03, kd: 0.7 };
 
 export interface AyarKosusu {
   sonuc: CizgiSonucu;
