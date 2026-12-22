@@ -56,6 +56,9 @@ export class Gok {
     sahne.add(this.gunes, this.gunes.target);
   }
 
+  /** göğün ufuk rengi (su yansıması için) */
+  get ufukRengi(): THREE.Color { return this.mat.uniforms.ufuk.value as THREE.Color; }
+
   /** gece: 0 gündüz, 0,5 akşam, 1 gece */
   guncelle(gece: number, oyuncu: THREE.Vector3) {
     const g = gece, R = this.renkler;

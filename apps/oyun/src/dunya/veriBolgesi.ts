@@ -6,7 +6,7 @@ import { araziAgi, agAyari, ufukAgi } from "./araziAgi";
 import { zeminRengi } from "./boya";
 import { detayDokusu, zeminDokusu, zeminMalzemesi, type Zemin } from "./zeminDokusu";
 import { Cimen, cimenAyari } from "./cimen";
-import { suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
+import { suMalzemesi, suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
 import { bitkiDagit, type BitkiYeri, type BosAlan } from "./bitki";
 import { KODLA_AGACLAR, agacCogalt, type KodlaAgac } from "./agaclar";
 import { Gok } from "./gok";
@@ -54,6 +54,7 @@ export class VeriBolgesi implements Bolge {
   private yollar = new Map<string, { noktalar: XZ[]; uzun: number[]; yari: number }>();
   private zemin: Zemin | null = null;
   private cimen: Cimen | null = null;
+  private suM: ReturnType<typeof suMalzemesi> | null = null;
   private suDoku: THREE.Texture | null = null;
   private atesBocekleri: THREE.Points | null = null;
   private canlilar: Canli[] = [];
@@ -111,8 +112,8 @@ export class VeriBolgesi implements Bolge {
     /* 4. su yüzü */
     if (this.su) {
       this.suDoku = suNormali(); this.suDoku.repeat.set(1, 1);
-      const m = new THREE.MeshStandardMaterial({ color: Y.suRengi ?? 0x4a8a94, roughness: 0.12, metalness: 0.05, normalMap: this.suDoku, normalScale: new THREE.Vector2(0.3, 0.3), transparent: true, opacity: 0.88 });
-      this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, m));
+      this.suM = suMalzemesi(Y.suRengi ?? 0x4a8a94, this.suDoku);
+      this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, this.suM.malzeme, (x, z) => Math.max(0, -a.suUzakligi(x, z))));
     }
     if (Y.raylar) this.sahne.add(demiryoluKur(Y.raylar, (x, z) => a.yukseklik(x, z), () => true));
     if (Y.demiryolu) this.sahne.add(demiryoluKur((kaynak.dosya.cizgiler.demiryolu ?? []).map((c) => c.noktalar), (x, z) => a.yukseklik(x, z), (x, z) => a.icinde(x, z, 2) && a.suUzakligi(x, z) > 1));
@@ -332,6 +333,7 @@ export class VeriBolgesi implements Bolge {
     this.gok.guncelle(g, oyuncu);
     for (const c of this.canlilar) c.guncelle(_dt, t, (x, z) => this.yukseklik(x, z));
     if (this.suDoku) this.suDoku.offset.set(t * 0.012, t * 0.004);
+    if (this.suM) { this.suM.zaman.value = t; this.suM.gokRengi.copy(this.gok.ufukRengi); }
     this.cimen?.guncelle(oyuncu, t);
     for (const l of this.isiklar) l.isik.intensity = l.tur === "gece" ? (g > 0.7 ? l.guc : 0) : l.guc * 0.75 + Math.sin(t * 11) * 0.4 + Math.sin(t * 17) * 0.3 + g * l.guc * 0.6;
     if (this.atesBocekleri) { const m = this.atesBocekleri.material as THREE.PointsMaterial; m.opacity = Math.max(0, (g - 0.6) * 2.5) * (0.75 + 0.25 * Math.sin(t * 3)); }
