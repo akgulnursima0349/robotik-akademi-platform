@@ -28,22 +28,50 @@ export function yumusakGurultu(x: number, z: number): number {
 
 export interface ZeminYolu { noktalar: [number, number][]; yari: number }
 
+/** Zemin dokusu ve pikselleri: çimen rengini altındaki zeminden alır, yolda çimen bitmez */
+export interface Zemin {
+  doku: THREE.Texture;
+  /** kenardaki piksel sayısı ve bölge boyu */
+  n: number; boyut: number;
+  /** RGBA, yollar dahil (null: tarayıcı dışı) */
+  renk: Uint8ClampedArray | null;
+  /** yol katmanının örtücülüğü (RGBA'nın A'sı) */
+  yol: Uint8ClampedArray | null;
+}
+
 /** Bölgenin zemin dokusu. cozunurluk: kenardaki piksel sayısı (480 m'lik bölgede 1024 ≈ 47 cm/piksel) */
-export function zeminDokusu(a: AraziVerisi, mevsim: Mevsim, yollar: ZeminYolu[], cozunurluk: number): THREE.Texture {
+export function zeminDokusu(a: AraziVerisi, mevsim: Mevsim, yollar: ZeminYolu[], cozunurluk: number): Zemin {
   /* tarayıcı dışında (birim testleri) tuval yok: düz doku */
-  if (typeof document === "undefined") return new THREE.DataTexture(new Uint8Array([180, 160, 110, 255]), 1, 1);
+  if (typeof document === "undefined") return { doku: new THREE.DataTexture(new Uint8Array([180, 160, 110, 255]), 1, 1), n: 1, boyut: a.boyut, renk: null, yol: null };
   const n = cozunurluk, s = a.boyut / 2, olcek = n / a.boyut;
   const cv = document.createElement("canvas"); cv.width = cv.height = n;
   const c = cv.getContext("2d")!;
-  const im = c.createImageData(n, n), rgb: [number, number, number] = [0, 0, 0];
+  const im = c.createImageData(n, n), rgb: [number, number, number] = [0, 0, 0], top: [number, number, number] = [0, 0, 0];
+  /* örtü haritası uydudan (10 m'lik kareler): sınırları kıvrılsın ve yumuşasın diye örnek noktası gürültüyle kaydırılır,
+     sınıfı farklı komşu noktaların renkleri karışır */
+  const YAKIN: [number, number][] = [[0, 0], [2.2, 0.6], [-0.6, 2.2], [-2.2, -0.6], [0.6, -2.2]];
+  const sinifler = new Uint8Array(YAKIN.length);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = -s + ((i + 0.5) / n) * a.boyut, z = -s + ((j + 0.5) / n) * a.boyut;
-    zeminRengi({ sinif: a.ortuSinifi(x, z), egim: a.egim(x, z), su: a.suUzakligi(x, z), yol: 99, x, z }, mevsim, rgb, yumusakGurultu);
+    const wx = x + (degerGurultusu(x / 9, z / 9) - 0.5) * 7, wz = z + (degerGurultusu(x / 9 + 17.3, z / 9 - 5.1) - 0.5) * 7;
+    let ayni = true;
+    for (let q = 0; q < YAKIN.length; q++) { sinifler[q] = a.ortuSinifi(wx + YAKIN[q][0], wz + YAKIN[q][1]); if (sinifler[q] !== sinifler[0]) ayni = false; }
+    const egim = a.egim(x, z), su = a.suUzakligi(x, z);
+    if (ayni) zeminRengi({ sinif: sinifler[0], egim, su, yol: 99, x, z }, mevsim, rgb, yumusakGurultu);
+    else {
+      top[0] = top[1] = top[2] = 0;
+      for (let q = 0; q < YAKIN.length; q++) {
+        zeminRengi({ sinif: sinifler[q], egim, su, yol: 99, x, z }, mevsim, rgb, yumusakGurultu);
+        top[0] += rgb[0]; top[1] += rgb[1]; top[2] += rgb[2];
+      }
+      rgb[0] = top[0] / YAKIN.length; rgb[1] = top[1] / YAKIN.length; rgb[2] = top[2] / YAKIN.length;
+    }
     const k = (j * n + i) * 4;
     im.data[k] = rgb[0] * 255; im.data[k + 1] = rgb[1] * 255; im.data[k + 2] = rgb[2] * 255; im.data[k + 3] = 255;
   }
   c.putImageData(im, 0, 0);
   /* yollar: kenar (omuz) ve orta; çizgiler yumuşak kenarlı */
+  let yolPiksel: Uint8ClampedArray | null = null;
   if (yollar.length && mevsim !== "kis") {
     const yolKatmani = document.createElement("canvas"); yolKatmani.width = yolKatmani.height = n;
     const y = yolKatmani.getContext("2d")!;
@@ -63,12 +91,14 @@ export function zeminDokusu(a: AraziVerisi, mevsim: Mevsim, yollar: ZeminYolu[],
     /* tekerlek izleri: ortanın iki yanında biraz koyu */
     ciz(hslStr(0.08, 0.28, 0.42), (yari) => Math.min(0.5, yari * 0.25));
     c.save(); c.filter = `blur(${Math.max(0.5, olcek * 0.35).toFixed(2)}px)`; c.globalAlpha = 0.92; c.drawImage(yolKatmani, 0, 0); c.restore();
+    yolPiksel = y.getImageData(0, 0, n, n).data;
   }
+  const renk = c.getImageData(0, 0, n, n).data;
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
-  return t;
+  return { doku: t, n, boyut: a.boyut, renk, yol: yolPiksel };
 }
 
 /** Tekrarlanan ayrıntı dokusu (gri, ortalama 0,5): ince çimen ve toprak tanesi */

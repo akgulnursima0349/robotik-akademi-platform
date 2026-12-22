@@ -4,7 +4,8 @@ import type { Bolge, BolgeHaritasi, Engel, Etkilesim, Giris, HaritaYeri } from "
 import { AraziVerisi, yolUzunluklari, yolaUzaklik, yolNoktasi, rastgele, type BolgeDosyasi } from "./arazi";
 import { araziAgi, agAyari, ufukAgi } from "./araziAgi";
 import { zeminRengi } from "./boya";
-import { detayDokusu, zeminDokusu, zeminMalzemesi } from "./zeminDokusu";
+import { detayDokusu, zeminDokusu, zeminMalzemesi, type Zemin } from "./zeminDokusu";
+import { Cimen, cimenAyari } from "./cimen";
 import { suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
 import { bitkiDagit, type BitkiYeri, type BosAlan } from "./bitki";
 import { KODLA_AGACLAR, agacCogalt, type KodlaAgac } from "./agaclar";
@@ -51,6 +52,8 @@ export class VeriBolgesi implements Bolge {
   readonly nesneler = new Map<string, THREE.Object3D>();
   private isiklar: { tur: "gece" | "ates"; guc: number; isik: THREE.PointLight }[] = [];
   private yollar = new Map<string, { noktalar: XZ[]; uzun: number[]; yari: number }>();
+  private zemin: Zemin | null = null;
+  private cimen: Cimen | null = null;
   private suDoku: THREE.Texture | null = null;
   private atesBocekleri: THREE.Points | null = null;
   private canlilar: Canli[] = [];
@@ -100,7 +103,8 @@ export class VeriBolgesi implements Bolge {
 
     /* 3. arazi ağı ve ufuk: zemin bölgenin tamamına boyanmış dokudan (yollar düzgün kenarlı), yakında ayrıntı dokusu */
     const zemin = zeminDokusu(a, Y.mevsim, [...this.yollar.values()].map((y) => ({ noktalar: y.noktalar, yari: y.yari })), yogunluk < 0.6 ? 512 : 1024);
-    const malzeme = zeminMalzemesi(zemin, detayDokusu(), a.boyut);
+    this.zemin = zemin;
+    const malzeme = zeminMalzemesi(zemin.doku, detayDokusu(), a.boyut);
     this.sahne.add(araziAgi(a, null, agAyari(yogunluk), malzeme));
     if (kaynak.ufuk) this.sahne.add(ufukAgi(kaynak.ufuk, a.boyut, (y, egim, cik) => zeminRengi({ sinif: 30, egim, su: 99, yol: 99, x: y * 7.1, z: egim * 13 }, Y.mevsim, cik), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 })));
 
@@ -157,6 +161,13 @@ export class VeriBolgesi implements Bolge {
     for (const s of Y.surular ?? []) bos.push({ x: s.merkez[0], z: s.merkez[1], r: s.yaricap * 0.8 });
     for (const n of Y.nesneler) bos.push({ x: n.konum[0], z: n.konum[1], r: (n.engel ?? 0) + 2 });
     if (this.kopru) for (const u of [-this.kopru.uzunluk / 2, this.kopru.uzunluk / 2]) { const p = this.kopruUcu(u); bos.push({ x: p[0], z: p[1], r: 5 }); }
+    /* oyuncunun çevresinde çimen: boş alanlarda ve engellerin (yapı, ağaç) dibinde bitmez */
+    const ca = cimenAyari(this.yogunluk);
+    if (ca && this.zemin && Y.mevsim !== "kis") {
+      const engeller = this.engeller;
+      this.cimen = new Cimen(a, this.zemin, ca, (x, z) => bos.some((b) => (x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) || engeller.some((e) => (x - e.x) ** 2 + (z - e.z) ** 2 < (e.r + 0.3) ** 2));
+      this.sahne.add(this.cimen.nesne);
+    }
     const s = a.boyut / 2, alan = { x0: -s, x1: s, z0: -s, z1: s };
     const S = Y.sinir;
     for (const k of Y.bitkiler) {
@@ -321,6 +332,7 @@ export class VeriBolgesi implements Bolge {
     this.gok.guncelle(g, oyuncu);
     for (const c of this.canlilar) c.guncelle(_dt, t, (x, z) => this.yukseklik(x, z));
     if (this.suDoku) this.suDoku.offset.set(t * 0.012, t * 0.004);
+    this.cimen?.guncelle(oyuncu, t);
     for (const l of this.isiklar) l.isik.intensity = l.tur === "gece" ? (g > 0.7 ? l.guc : 0) : l.guc * 0.75 + Math.sin(t * 11) * 0.4 + Math.sin(t * 17) * 0.3 + g * l.guc * 0.6;
     if (this.atesBocekleri) { const m = this.atesBocekleri.material as THREE.PointsMaterial; m.opacity = Math.max(0, (g - 0.6) * 2.5) * (0.75 + 0.25 * Math.sin(t * 3)); }
   }
