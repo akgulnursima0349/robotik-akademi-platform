@@ -6,7 +6,7 @@ import { araziAgi, agAyari, ufukAgi } from "./araziAgi";
 import { zeminRengi } from "./boya";
 import { detayDokusu, zeminDokusu, zeminMalzemesi, type Zemin } from "./zeminDokusu";
 import { Cimen, cimenAyari } from "./cimen";
-import { suMalzemesi, suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
+import { kiyiDokusu, suMalzemesi, suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
 import { bitkiDagit, type BitkiYeri, type BosAlan } from "./bitki";
 import { KODLA_AGACLAR, agacCogalt, type KodlaAgac } from "./agaclar";
 import { Gok } from "./gok";
@@ -112,8 +112,8 @@ export class VeriBolgesi implements Bolge {
     /* 4. su yüzü */
     if (this.su) {
       this.suDoku = suNormali(); this.suDoku.repeat.set(1, 1);
-      this.suM = suMalzemesi(Y.suRengi ?? 0x4a8a94, this.suDoku);
-      this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, this.suM.malzeme, (x, z) => { const d = -a.suUzakligi(x, z); return Number.isFinite(d) ? Math.max(0, d) : 10; }));
+      this.suM = suMalzemesi(Y.suRengi ?? 0x4a8a94, this.suDoku, kiyiDokusu(a.boyut, (x, z) => a.suUzakligi(x, z), yogunluk < 0.6 ? 256 : 512));
+      this.sahne.add(suYuzu(kaynak.dosya.suAlanlari, (x, z) => this.su!.seviye(x, z), a.boyut / 2 + 30, this.suM.malzeme));
     }
     if (Y.raylar) this.sahne.add(demiryoluKur(Y.raylar, (x, z) => a.yukseklik(x, z), () => true));
     if (Y.demiryolu) this.sahne.add(demiryoluKur((kaynak.dosya.cizgiler.demiryolu ?? []).map((c) => c.noktalar), (x, z) => a.yukseklik(x, z), (x, z) => a.icinde(x, z, 2) && a.suUzakligi(x, z) > 1));

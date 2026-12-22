@@ -42,7 +42,7 @@ export function suSeviyesi(a: AraziVerisi, ortaCizgiler: [number, number][][], p
 }
 
 /** su yüzü: kıyı halkası üçgenlenir; uzun üçgenler parçalanır, her köşe kendi seviyesinde durur */
-export function suYuzu(alanlar: [number, number][][], seviye: (x: number, z: number) => number, sinir: number, malzeme: THREE.Material, kiyi?: (x: number, z: number) => number): THREE.Mesh {
+export function suYuzu(alanlar: [number, number][][], seviye: (x: number, z: number) => number, sinir: number, malzeme: THREE.Material): THREE.Mesh {
   const pos: number[] = [], uv: number[] = [];
   for (const halka of alanlar) {
     /* bölgenin biraz dışına kadar kırp: dev halkanın uzak parçaları üçgenlenmez */
@@ -55,8 +55,6 @@ export function suYuzu(alanlar: [number, number][][], seviye: (x: number, z: num
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  /* kıyıya uzaklık (m): kıyıda köpük */
-  if (kiyi) { const k: number[] = []; for (let i = 0; i < pos.length; i += 3) k.push(kiyi(pos[i], pos[i + 2])); g.setAttribute("kiyi", new THREE.Float32BufferAttribute(k, 1)); }
   g.computeVertexNormals();
   const m = new THREE.Mesh(g, malzeme); m.name = "su"; m.receiveShadow = true;
   return m;
@@ -102,19 +100,33 @@ function kes(a: [number, number], b: [number, number], eksen: 0 | 1, d: number):
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 }
 
-/** Su malzemesi: dik bakınca derin ve yarı saydam, yatık bakınca göğün rengini yansıtır (Fresnel); kıyıda köpük.
+/** Su malzemesi: dik bakınca derin ve yarı saydam, yatık bakınca göğün rengini yansıtır (Fresnel); kıyıda ince köpük.
+    Kıyıya uzaklık bölgeyi kaplayan küçük bir dokudan okunur (dar derede su yüzünün köşelerinin hepsi kıyıdadır).
     gokRengi her karede göğün ufuk rengiyle güncellenir. */
-export function suMalzemesi(renk: THREE.ColorRepresentation, normal: THREE.Texture): { malzeme: THREE.MeshStandardMaterial; gokRengi: THREE.Color; zaman: { value: number } } {
+export function kiyiDokusu(boyut: number, suUzakligi: (x: number, z: number) => number, n = 512, enCok = 4): { doku: THREE.DataTexture; boyut: number; enCok: number } {
+  const d = new Uint8Array(n * n), s = boyut / 2;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = -suUzakligi(-s + ((i + 0.5) / n) * boyut, -s + ((j + 0.5) / n) * boyut);
+    d[j * n + i] = Number.isFinite(u) ? Math.round(Math.max(0, Math.min(1, u / enCok)) * 255) : 255;
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return { doku: t, boyut, enCok };
+}
+export function suMalzemesi(renk: THREE.ColorRepresentation, normal: THREE.Texture, kiyi: { doku: THREE.Texture; boyut: number; enCok: number }): { malzeme: THREE.MeshStandardMaterial; gokRengi: THREE.Color; zaman: { value: number } } {
   const gokRengi = new THREE.Color(0xd6dcd6), zaman = { value: 0 };
   const m = new THREE.MeshStandardMaterial({ color: renk, roughness: 0.1, metalness: 0.05, normalMap: normal, normalScale: new THREE.Vector2(0.35, 0.35), transparent: true, opacity: 0.9 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.gokRengi = { value: gokRengi };
     sh.uniforms.zaman = zaman;
+    sh.uniforms.kiyiDoku = { value: kiyi.doku };
+    sh.uniforms.kiyiOlcek = { value: new THREE.Vector2(kiyi.boyut, kiyi.enCok) };
     sh.vertexShader = sh.vertexShader
-      .replace("void main() {", "attribute float kiyi;\nvarying float vKiyi;\nvarying vec2 vSuXZ;\nvoid main() {\n  vKiyi = kiyi;")
+      .replace("void main() {", "varying vec2 vSuXZ;\nvoid main() {")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n  vSuXZ = (modelMatrix * vec4(transformed, 1.0)).xz;");
     sh.fragmentShader = sh.fragmentShader
-      .replace("void main() {", `uniform vec3 gokRengi; uniform float zaman; varying float vKiyi; varying vec2 vSuXZ;
+      .replace("void main() {", `uniform vec3 gokRengi; uniform float zaman; uniform sampler2D kiyiDoku; uniform vec2 kiyiOlcek; varying vec2 vSuXZ;
         float suKarma(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float suGurultu(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(suKarma(i), suKarma(i + vec2(1.0, 0.0)), f.x), mix(suKarma(i + vec2(0.0, 1.0)), suKarma(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -122,10 +134,11 @@ export function suMalzemesi(renk: THREE.ColorRepresentation, normal: THREE.Textu
       .replace("#include <opaque_fragment>", `{
           float bakis = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
           float fr = pow(1.0 - bakis, 4.0);
-          outgoingLight = mix(outgoingLight, gokRengi * 0.95, fr * 0.75);
+          outgoingLight = mix(outgoingLight, gokRengi * 0.95, fr * 0.55);
           diffuseColor.a = mix(diffuseColor.a * 0.82, 1.0, fr);
           float n = suGurultu(vSuXZ * 0.9 + vec2(zaman * 0.35, zaman * 0.2)) * 0.6 + suGurultu(vSuXZ * 2.7 - vec2(zaman * 0.5, 0.0)) * 0.4;
-          float kopuk = smoothstep(1.6, 0.0, vKiyi + (n - 0.5) * 1.2) * 0.75;
+          float kiyiUz = texture2D(kiyiDoku, vSuXZ / kiyiOlcek.x + 0.5).r * kiyiOlcek.y;
+          float kopuk = smoothstep(0.7, 0.0, kiyiUz + (n - 0.5) * 0.5) * 0.55;
           outgoingLight = mix(outgoingLight, vec3(0.9, 0.92, 0.9), kopuk);
           diffuseColor.a = max(diffuseColor.a, kopuk);
         }
