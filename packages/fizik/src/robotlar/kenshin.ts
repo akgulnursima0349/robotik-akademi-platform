@@ -120,3 +120,15 @@ export class KenshinFizik {
   /** gövdenin yataydan eğimi (derece): kaldırılınca artar */
   get egim(): number { const yukari = dondur(this.govde.rotation(), { x: 0, y: 1, z: 0 }); return (Math.acos(Math.max(-1, Math.min(1, yukari.y))) * 180) / Math.PI; }
 }
+
+/** Robotun değiştirilebilen özellikleri (itme deneyi, strateji görevleri): ağırlık (kg), lastik tutuşu (1: Kenshin'in lastiği)
+    ve bıçak. Verilmeyen Kenshin'inki kalır. */
+export interface KenshinOzellik { kutle?: number; tutus?: number; bicak?: boolean }
+export function kenshinOzellikUygula(d: Dunya, k: KenshinFizik, o: KenshinOzellik): void {
+  if (o.kutle !== undefined) d.kutleAyarla(k.govde, o.kutle - 2 * P.tekerKutlesi, P.kutleMerkezi, { x: P.boy, y: 0.04, z: P.en });
+  if (o.tutus !== undefined) {
+    /* tutuş: lastik ve ring sürtünmesinin çarpımı (ringin "en düşük olanı al" kuralı tutuşu 0,9'da keserdi) */
+    k.tekerSekli.forEach((c) => { c.setFriction(P.malzeme.lastik.surtunme * o.tutus!); c.setFrictionCombineRule(d.R.CoefficientCombineRule.Multiply); });
+  }
+  if (o.bicak === false) { d.world.removeCollider(k.bicak, true); d.world.removeCollider(k.kizak, true); }
+}

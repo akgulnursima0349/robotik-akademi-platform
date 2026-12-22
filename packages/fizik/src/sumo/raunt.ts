@@ -5,9 +5,9 @@
    - Karelere gövdenin tam duruşu (yükseklik ve dönme) eklenir; düşüş, kaldırılma ve devrilme oynatmada olduğu gibi görünür.
    - Raunt bittikten sonra 0,6 sn daha kayıt sürer (düşüş gerçek fizikle görünsün); sonuçtaki süre düşme anıdır.
    Koordinatlar: ligdeki gibi mm, x sağa, y "sola" (fizikte -z), yön radyan. */
-import { baslangic, KARAR, RAUNT_SURESI, type Dizilis, type RauntSonucu, type SumoBeyni, type SumoGirdi, type SumoKaresi, type SumoRobotKaresi } from "@sra/robot-motoru";
+import { baslangic, KARAR, KENSHIN, RAUNT_SURESI, type Dizilis, type RauntSonucu, type SumoBeyni, type SumoGirdi, type SumoKaresi, type SumoOzellik, type SumoRobotKaresi } from "@sra/robot-motoru";
 import { Dunya } from "../fizik";
-import { KenshinFizik } from "../robotlar/kenshin";
+import { KenshinFizik, kenshinOzellikUygula } from "../robotlar/kenshin";
 import { KENSHIN_FIZIK } from "../robotlar/kenshin-parametreleri";
 import { SumoRingi } from "./ring";
 
@@ -16,20 +16,45 @@ const ADIM = KARAR / 5;
 /** raunt bittikten sonra düşüşün kaydedildiği süre (sn) */
 const DUSUS_KAYDI = 0.6;
 
-export async function fizikliRauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI): Promise<RauntSonucu> {
+type Ozellikler = [Partial<SumoOzellik>, Partial<SumoOzellik>];
+
+/** Bir raundu tek seferde hesaplar. ozellikler: ligdeki itme deneyi biçiminde (ağırlık kg, tutunma, bıçak) */
+export async function fizikliRauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: Ozellikler = [{}, {}]): Promise<RauntSonucu> {
   const dunya = await Dunya.kur({ adim: ADIM });
-  try { return raunt(dunya, beyinler, d, tohum, sure); }
-  finally { dunya.yokEt(); }
+  try {
+    const g = raunt(dunya, beyinler, d, tohum, sure, ozellikler);
+    for (;;) { const n = g.next(); if (n.done) return n.value; }
+  } finally { dunya.yokEt(); }
 }
 
-function raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure: number): RauntSonucu {
+/** Aynı raundu dilim dilim hesaplar: her `dilimMs` milisaniyelik hesaptan sonra tarayıcıya söz verir.
+    Böylece maçlar hesaplanırken sahne akıcı oynamaya devam eder. Sonuç fizikliRauntOyna ile bit bit aynıdır. */
+export async function fizikliRauntDilimli(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: Ozellikler = [{}, {}], dilimMs = 10): Promise<RauntSonucu> {
+  const dunya = await Dunya.kur({ adim: ADIM });
+  try {
+    const g = raunt(dunya, beyinler, d, tohum, sure, ozellikler);
+    let t0 = performance.now();
+    for (;;) {
+      const n = g.next(); if (n.done) return n.value;
+      if (performance.now() - t0 > dilimMs) { await nefes(); t0 = performance.now(); }
+    }
+  } finally { dunya.yokEt(); }
+}
+export const nefes = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** ligdeki özelliği fizik modelinin özelliğine çevirir (tutunma Kenshin'in lastiğine göre oranlanır) */
+const fizikOzelligi = (o: Partial<SumoOzellik>) => ({ kutle: o.kutle, tutus: o.tutunma === undefined ? undefined : o.tutunma / KENSHIN.tutunma, bicak: o.bicak });
+
+/** raunt: her 20 ms'lik karardan sonra bir kez durur (dilimleme için) */
+function* raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure: number, ozellikler: Ozellikler): Generator<void, RauntSonucu, void> {
   const ring = new SumoRingi(dunya);
   const g = baslangic(d, tohum).map(([x, y, yon]) => ring.ekle({ x: x / 1000, z: -y / 1000 }, yon)) as [KenshinFizik, KenshinFizik];
+  g.forEach((k, i) => kenshinOzellikUygula(dunya, k, fizikOzelligi(ozellikler[i] ?? {})));
   const hatalar: [string | null, string | null] = [null, null];
   const pwm: [number, number][] = [[0, 0], [0, 0]];
   const kareler: SumoKaresi[] = [];
   const adimSayisi = Math.round(KARAR / ADIM);
-  const agirlik = KENSHIN_FIZIK.kutle * 9.81;
+  const agirlik = [0, 1].map((i) => (ozellikler[i]?.kutle ?? KENSHIN_FIZIK.kutle) * 9.81);
   let girdiler: [SumoGirdi, SumoGirdi] = [ring.okuma(g[0]), ring.okuma(g[1])];
 
   const kaydet = (t: number) => kareler.push({
@@ -40,7 +65,7 @@ function raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum
         x: p.x * 1000, y: -p.z * 1000, yon: yonAcisi(q), sol: pwm[i][0], sag: pwm[i][1],
         solYol: a * KENSHIN_FIZIK.tekerYaricap * 1000, sagYol: b * KENSHIN_FIZIK.tekerYaricap * 1000,
         rakip: girdiler[i].rakip, kenar: girdiler[i].kenar,
-        kaldirildi: k.tekerYuku()[0] + k.tekerYuku()[1] < 0.5 * agirlik,
+        kaldirildi: k.tekerYuku()[0] + k.tekerYuku()[1] < 0.5 * agirlik[i],
         dustu: ring.dustu(k),
         poz: { y: p.y, q: [q.x, q.y, q.z, q.w] }
       } satisfies SumoRobotKaresi;
@@ -73,6 +98,7 @@ function raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum
       g[i].surus(sinirla(pwm[i][0]), sinirla(pwm[i][1]));
     }
     for (let k = 0; k < adimSayisi; k++) dunya.ilerle();
+    yield;
   }
 }
 

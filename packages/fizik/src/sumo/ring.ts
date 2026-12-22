@@ -21,6 +21,8 @@ export const RING_FIZIK = {
 /** Kenshin'in sensörleri (ligdekiyle aynı yer ve açılar; mm ve derece, açı ve "y" sola pozitif) */
 export const SUMO_SENSORLERI = {
   menzil: 0.6,
+  /** ışın konisi: ortadaki ışın ve iki yanındakiler (derece) */
+  koni: [0, -3, 3],
   /** rakip sensörlerinin zeminden yüksekliği (m): ön karttaki dijital mesafe sensörleri */
   yukseklik: 0.02,
   rakip: [
@@ -110,15 +112,22 @@ export class SumoRingi {
     const kendisiDegil = (c: Carpisan) => { const g = c.parent(); return !g || this.govdeSahibi.get(g.handle) !== k; };
     const isinlar: Isin[] = [];
     const rakip = S.rakip.map((s) => {
-      const a = (s.aci * Math.PI) / 180;
       const bas = dunya({ x: s.x / 1000, y: S.yukseklik, z: -s.y / 1000 });
-      const yon = dondur(q, { x: Math.cos(a), y: 0, z: -Math.sin(a) });
-      const vur = w.castRay(new R.Ray(bas, yon), S.menzil, true, undefined, undefined, undefined, undefined, kendisiDegil);
-      const g = vur?.collider.parent();
-      const gordu = !!g && this.govdeSahibi.has(g.handle);
-      const t = vur ? vur.timeOfImpact : S.menzil;
-      isinlar.push({ bas, son: { x: bas.x + yon.x * t, y: bas.y + yon.y * t, z: bas.z + yon.z * t }, gordu });
-      return gordu ? 1 : 0;
+      /* kızılötesi mesafe sensörünün ışını dar bir koni: ortası ve ±3° (ligdeki düzlem motoruyla aynı) */
+      let ilk: Isin | null = null;
+      for (const sap of S.koni) {
+        const a = ((s.aci + sap) * Math.PI) / 180;
+        const yon = dondur(q, { x: Math.cos(a), y: 0, z: -Math.sin(a) });
+        const vur = w.castRay(new R.Ray(bas, yon), S.menzil, true, undefined, undefined, undefined, undefined, kendisiDegil);
+        const g = vur?.collider.parent();
+        const gordu = !!g && this.govdeSahibi.has(g.handle);
+        const t = vur ? vur.timeOfImpact : S.menzil;
+        const isin = { bas, son: { x: bas.x + yon.x * t, y: bas.y + yon.y * t, z: bas.z + yon.z * t }, gordu };
+        if (gordu) { ilk = isin; break; }
+        if (sap === 0) ilk = isin;
+      }
+      isinlar.push(ilk!);
+      return ilk!.gordu ? 1 : 0;
     });
     const asagi = dondur(q, { x: 0, y: -1, z: 0 });
     const kenar = S.zemin.map((s) => {

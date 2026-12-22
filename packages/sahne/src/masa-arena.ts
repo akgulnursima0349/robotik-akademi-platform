@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { Dunya } from "@sra/fizik";
 import { SumoRingi } from "@sra/fizik/sumo";
 import { KENSHIN_FIZIK as P } from "@sra/fizik/kenshin-parametreleri";
-import type { KenshinFizik } from "@sra/fizik/kenshin";
+import { kenshinOzellikUygula, type KenshinFizik } from "@sra/fizik/kenshin";
 import type { RauntSonucu } from "@sra/robot-motoru";
 import { kenshin, type KenshinModeli } from "./kenshin-ayrintili";
 import { murekkeple, Ok, Toz, type Sahne } from "./masa";
@@ -44,8 +44,12 @@ export class Arena {
   private oncekiTemas = false;
   private kurNo = 0;
 
-  constructor(readonly sahne: Sahne) {
-    this.modeller = RENKLER.map((r) => { const m = kenshin(r); m.bayraklar(1); m.bayrakGorunur(false); murekkeple(m.kok, 35, 0.42); sahne.sahne.add(m.kok); return m; });
+  /** bayraklar görünür ve maç başında (ilk 0,3 sn) açılır; ders sahnesinde kapalı ve gizli */
+  readonly bayrakAcilisi: boolean;
+
+  constructor(readonly sahne: Sahne, secenek: { renkler?: readonly number[]; bayrak?: boolean } = {}) {
+    this.bayrakAcilisi = !!secenek.bayrak;
+    this.modeller = (secenek.renkler ?? RENKLER).map((r) => { const m = kenshin(r); m.bayraklar(1); m.bayrakGorunur(this.bayrakAcilisi); murekkeple(m.kok, 35, 0.42); sahne.sahne.add(m.kok); return m; });
     for (let i = 0; i < 2; i++) {
       const oklar = [new Ok(0x18a058, 0.0018), new Ok(0x18a058, 0.0018)];
       oklar.forEach((o) => sahne.sahne.add(o.kok)); this.yukOklari.push(oklar);
@@ -95,7 +99,7 @@ export class Arena {
     if (!kareler.length) return;
     this.tekrarKareleri = kareler; this.tekrarHiz = hiz;
     this.tekrarT = Math.max(kareler[0].t, bas); this.tekrarBitis = Math.min(kareler[kareler.length - 1].t, bit);
-    this.tekrarBitti = bitince; this.mod = "tekrar";
+    this.tekrarBitti = bitince; this.mod = "tekrar"; this.oncekiTemas = false;
     this.modeller.forEach((m, i) => { m.kok.visible = i < kareler[0].robotlar.length; });
   }
   tekrarHizi(h: number) { this.tekrarHiz = h; }
@@ -120,6 +124,14 @@ export class Arena {
       this.tekrarT += dt * this.tekrarHiz;
       const k = karedeki(this.tekrarKareleri, Math.min(this.tekrarT, this.tekrarBitis));
       this.goster(k);
+      /* tekrarda çarpışma: temasın başladığı karede toz ve sarsıntı (hız, son iki kareden) */
+      if (k.temas && !this.oncekiTemas && k.robotlar.length > 1) {
+        const once = karedeki(this.tekrarKareleri, Math.max(this.tekrarKareleri[0].t, k.t - 0.04));
+        const dt = Math.max(1e-3, k.t - once.t), [a, b] = k.robotlar, [a0, b0] = once.robotlar;
+        const hiz = Math.hypot((a.p[0] - a0.p[0] - b.p[0] + b0.p[0]) / dt, (a.p[2] - a0.p[2] - b.p[2] + b0.p[2]) / dt);
+        if (hiz > 0.25) { this.toz.patlat(new THREE.Vector3((a.p[0] + b.p[0]) / 2, 0.03, (a.p[2] + b.p[2]) / 2), Math.round(8 + hiz * 10)); this.sahne.sars(Math.min(1, hiz / 2.5)); }
+      }
+      this.oncekiTemas = k.temas;
       if (this.tekrarT >= this.tekrarBitis) { this.mod = "dur"; const b = this.tekrarBitti; this.tekrarBitti = null; b?.(); }
     }
   }
@@ -162,6 +174,7 @@ export class Arena {
       const m = this.modeller[i]; if (!m) return;
       m.kok.position.set(...r.p); m.kok.quaternion.copy(q.set(...r.q));
       m.tekerleriDondur(r.ta[0], r.ta[1]);
+      if (this.bayrakAcilisi) m.bayraklar(k.t / 0.3);
       /* teker yükü okları: tekerin yere değdiği noktadan aşağı, boy kuvvetle orantılı (1 N ≈ 1,6 cm) */
       const oklar = this.yukOklari[i];
       oklar.forEach((o, j) => {
@@ -176,20 +189,26 @@ export class Arena {
   }
 }
 
-/** t anındaki kare (doğrusal ara değer yok: kareler 4 ms aralıklı) */
+/** t anındaki kare: iki kayıt arasında konum ve teker doğrusal, dönme küresel ara değerle (lig kareleri 20 ms aralıklı) */
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 export function karedeki(k: Kare[], t: number): Kare {
   let lo = 0, hi = k.length - 1;
   while (lo < hi) { const m = (lo + hi + 1) >> 1; if (k[m].t <= t) lo = m; else hi = m - 1; }
-  return k[lo];
+  const a = k[lo], b = k[lo + 1];
+  if (!b || t <= a.t || b.t <= a.t) return a;
+  const f = Math.min(1, (t - a.t) / (b.t - a.t)), ara = (x: number, y: number) => x + (y - x) * f;
+  return {
+    t, temas: a.temas,
+    robotlar: a.robotlar.map((r, i) => {
+      const s = b.robotlar[i]; if (!s) return r;
+      qa.set(...r.q).slerp(qb.set(...s.q), f);
+      return { ...r, p: [ara(r.p[0], s.p[0]), ara(r.p[1], s.p[1]), ara(r.p[2], s.p[2])], q: [qa.x, qa.y, qa.z, qa.w], ta: [ara(r.ta[0], s.ta[0]), ara(r.ta[1], s.ta[1])] };
+    })
+  };
 }
 
 /** robota ağırlık, lastik tutuşu ve bıçak uygula */
-export function ozellikUygula(d: Dunya, k: KenshinFizik, o: Ozellik) {
-  d.kutleAyarla(k.govde, o.kutle - 2 * P.tekerKutlesi, P.kutleMerkezi, { x: P.boy, y: 0.04, z: P.en });
-  /* tutuş: lastik ve ring sürtünmesinin çarpımı (ringin "en düşük olanı al" kuralı tutuşu 0,9'da keserdi) */
-  k.tekerSekli.forEach((c) => { c.setFriction(P.malzeme.lastik.surtunme * o.tutus); c.setFrictionCombineRule(d.R.CoefficientCombineRule.Multiply); });
-  if (!o.bicak) { d.world.removeCollider(k.bicak, true); d.world.removeCollider(k.kizak, true); }
-}
+export function ozellikUygula(d: Dunya, k: KenshinFizik, o: Ozellik) { kenshinOzellikUygula(d, k, { kutle: o.kutle, tutus: o.tutus, bicak: o.bicak }); }
 
 /** Ligdeki/fizikli raunt sonucunu (mm, lig ekseni) arenanın kare biçimine çevirir */
 export function rauntKareleri(s: RauntSonucu): Kare[] {

@@ -2,15 +2,15 @@
    Öğretmen (hesaplı modda) sınıfının robotlarını yükleyip tahtada sınıf turnuvası yapar. */
 import { alan, dugme, el, ikon, uyari } from "@sra/tasarim";
 import { hataMetni, Ogrenci, Ogretmen, type Sinif } from "@sra/bulut";
-import { RAUNT_SURESI, sumoTurnuvasi, type SumoKaresi, type SumoOyuncu, type SumoTurnuvaSonucu } from "@sra/robot-motoru";
+import { RAUNT_SURESI, type SumoMacSonucu, type SumoOyuncu, type SumoTabloSatiri } from "@sra/robot-motoru";
 import { ILK_ROBOT, ORNEK_ROBOTLAR, pythonBeyin } from "@sra/python";
 import { Editor, renklendir } from "../editor";
 import { ilerleme } from "../ilerleme";
 import { uygulama } from "../uygulama";
 import { ustKisim } from "./ana";
 import { secici, webglYok } from "./cizgi-ortak";
+import { ringdeDene } from "./lig-dene";
 
-const bekle = () => new Promise((r) => setTimeout(r, 30));
 const DIZILIS_AD = { karsi: "karşı karşıya", yan: "yan yana", sirt: "sırt sırta" } as const;
 const SEBEP_AD = { dustu: "halkadan düştü", sure: "süre bitti, berabere", ikisi_dustu: "ikisi de düştü" } as const;
 
@@ -58,7 +58,7 @@ export async function lig(root: HTMLElement) {
   const sol = el("section", "l-gorev-sol", {},
     el("a", "l-geri", { href: "#" }, "← Laboratuvar"),
     el("div", "l-baslik", {}, el("p", "l-ust", {}, "Mini Sumo Ligi · Kenshin"), el("h1", "", {}, "Rakibini ringden çıkar"),
-      el("p", "", {}, `Akademinin yarışma robotu Kenshin 77 cm'lik ringde. Her 20 milisaniyede hamle(robot) çalışır: 5 rakip sensörü ve 2 kenar sensörünü okur, iki motorun gücünü döndürür. Maçlar en fazla 3 raunt, raunt ${RAUNT_SURESI} saniye; ringden düşen raundu kaybeder.`)),
+      el("p", "", {}, `Akademinin yarışma robotu Kenshin 77 cm'lik ringde. Her 20 milisaniyede hamle(robot) çalışır: 5 rakip sensörü ve 2 kenar sensörünü okur, iki motorun gücünü döndürür. Maçlar en fazla 3 raunt, raunt ${RAUNT_SURESI} saniye; ringden düşen raundu kaybeder. Maçlar gerçek fizikle hesaplanır: tekerlerin tutuşu, bıçağın rakibin altına girmesi ve ringden devrilme gerçekten olur.`)),
     el("details", "l3-api", {},
       el("summary", "", {}, "Kenshin'in sensörleri"),
       el("dl", "", {},
@@ -97,32 +97,38 @@ export async function lig(root: HTMLElement) {
   const skor = el("div", "l-skor", { "aria-live": "polite" },
     el("span", "l-skor__ad a", {}, "—"), el("b", "l-skor__puan a", {}, "0"), el("span", "l-skor__tur", {}, "0,0 sn"), el("b", "l-skor__puan b", {}, "0"), el("span", "l-skor__ad b", {}, "—"));
   const rauntSec = el("div", "l-rauntlar", { role: "tablist", "aria-label": "Rauntlar" });
-  const kamera = secici("Kamera", [["genel", "Genel"], ["ust", "Üstten"]], "genel", (d) => d === "ust" ? sahne?.ustten() : sahne?.genelBakis());
-  const hiz = secici("Oynatma hızı", [["1", "1×"], ["0.5", "Yavaş"]], "1", (d) => { if (sahne) sahne.hiz = Number(d); });
-  const sahneKutu = el("div", "l3-sahne l3-sahne--sumo", { role: "img", "aria-label": "Mini sumo ringi, iki Kenshin robotu" });
+  const kamera = secici("Kamera", [["genel", "Genel"], ["yakin", "Yakın"], ["ust", "Üstten"]], "genel", (d) => d === "ust" ? sahne?.ustten() : d === "yakin" ? sahne?.yakin() : sahne?.genelBakis());
+  const hiz = secici("Oynatma hızı", [["1", "1×"], ["0.5", "Yavaş"], ["0.2", "Ağır çekim"]], "1", (d) => { if (sahne) sahne.hiz = Number(d); });
+  const sahneKutu = el("div", "l3-sahne l3-sahne--sumo", { role: "img", "aria-label": "Çalışma masasında 77 cm'lik mini sumo ringi, iki Kenshin robotu" });
   const durum = el("p", "l-raunt-durum", { "aria-live": "polite" });
   const tabloKutu = el("div", "l-tablo-kutu", {}, el("p", "l-bos", {}, "Turnuvayı başlatınca puan tablosu ve maçlar burada görünür."));
-  const sag = el("section", "l-gorev-sag", {}, el("div", "l3-sahne-kap sra-kart", {}, skor, el("div", "l3-ust", {}, rauntSec, kamera, hiz), sahneKutu, durum), tabloKutu);
+  const deneKutu = el("div", "l-dene-kap");
+  const sag = el("section", "l-gorev-sag", {}, el("div", "l3-sahne-kap sra-kart", {}, skor, el("div", "l3-ust", {}, rauntSec, kamera, hiz), sahneKutu, durum), deneKutu, tabloKutu);
   root.replaceChildren(ustKisim(), el("main", "l-gorev-sayfa sra-sarmal", { id: "ana" }, sol, sag));
 
   const { webglVar } = await import("@sra/sahne/studyo");
-  let sahne: import("../sahne3d/sumo-sahnesi").SumoSahnesi | null = null;
+  let sahne: import("../sahne3d/lig-masasi").LigMasasi | null = null;
+  let turnuvaNo = 0;
+  window.addEventListener("hashchange", () => { turnuvaNo++; sahne?.kapat(); }, { once: true });
   if (webglVar()) {
-    const m = await import("../sahne3d/sumo-sahnesi");
+    const m = await import("../sahne3d/lig-masasi");
     if (!sahneKutu.isConnected) return;
-    sahne = new m.SumoSahnesi(sahneKutu);
-    window.addEventListener("hashchange", () => sahne?.kapat(), { once: true });
+    sahne = new m.LigMasasi(sahneKutu);
     sahneKutu.dataset.hazir = "1";
   } else sahneKutu.replaceChildren(webglYok());
 
   const skorYaz = (a: number, b: number) => { skor.querySelector(".l-skor__puan.a")!.textContent = String(a); skor.querySelector(".l-skor__puan.b")!.textContent = String(b); };
-  if (sahne) sahne.kareDinle = (k: SumoKaresi) => { skor.querySelector(".l-skor__tur")!.textContent = k.t.toFixed(1).replace(".", ",") + " sn"; };
+  const zamanYaz = (t: number) => { skor.querySelector(".l-skor__tur")!.textContent = Math.max(0, t).toFixed(1).replace(".", ",") + " sn"; };
+  if (sahne) sahne.kareDinle = zamanYaz;
+  if (sahne) deneKutu.append(ringdeDene(sahne, { kod: () => editor.kod, adim: () => adGirdi.value.trim() || "Benim Kenshin'im", isimler: (a, b) => { skor.querySelector(".l-skor__ad.a")!.textContent = a; skor.querySelector(".l-skor__ad.b")!.textContent = b; skorYaz(0, 0); rauntSec.replaceChildren(); tabloKutu.querySelectorAll(".l-mac").forEach((x) => x.classList.remove("secili")); }, durum: (m) => { durum.textContent = m; }, kodHatasi: (satir, m) => { editor.hataSatiri(satir); mesaj.replaceChildren(hataKutusu(satir, m)); } }));
 
-  let sonuc: SumoTurnuvaSonucu | null = null, oyuncular: SumoOyuncu[] = [];
+  type Mac = { ev: number; dep: number; sonuc: SumoMacSonucu };
+  let maclar: (Mac | undefined)[] = [], oyuncular: SumoOyuncu[] = [], izlenen = -1;
   /** bir maçın rauntlarını sırayla oynatır; raunt düğmesiyle tek raunt da izlenir */
   const macIzle = async (i: number, sadece?: number) => {
-    if (!sonuc) return;
-    const m = sonuc.maclar[i], [a, b] = [oyuncular[m.ev], oyuncular[m.dep]];
+    const m = maclar[i]; if (!m) return;
+    izlenen = i;
+    const [a, b] = [oyuncular[m.ev], oyuncular[m.dep]];
     skor.querySelector(".l-skor__ad.a")!.textContent = a.ad; skor.querySelector(".l-skor__ad.b")!.textContent = b.ad;
     tabloKutu.querySelectorAll(".l-mac").forEach((x, j) => x.classList.toggle("secili", j === i));
     rauntSec.replaceChildren(...m.sonuc.rauntlar.map((_r, j) => {
@@ -151,18 +157,33 @@ export async function lig(root: HTMLElement) {
   };
 
   async function oyna(liste: SumoOyuncu[], baslik: string) {
-    mesaj.replaceChildren(el("p", "l-calisiyor", {}, "Maçlar oynanıyor…"));
-    await bekle();
-    oyuncular = liste;
-    sonuc = sumoTurnuvasi(liste);
-    mesaj.replaceChildren();
+    const no = ++turnuvaNo;
+    sahne?.durdur();
+    const yuzde = el("b", "", {}, "0");
+    const cubuk = el("i");
+    mesaj.replaceChildren(el("div", "l-hesap", { role: "status" }, el("p", "l-calisiyor", {}, "Maçlar gerçek fizikle hesaplanıyor: %", yuzde), el("span", "l-hesap__ray", {}, cubuk)));
+    tabloKutu.replaceChildren(el("p", "l-bos", {}, "Senin maçların önce hesaplanıyor; ilki hazır olunca ringde oynamaya başlar. Puan tablosu bütün maçlar bitince gelir."));
+    oyuncular = liste; maclar = []; izlenen = -1;
     const benimki = liste.findIndex((o) => o.kimlik === "ben");
+    const { fizikliSumoTurnuvasi, TurnuvaIptal } = await import("@sra/fizik/sumo-turnuva");
+    let sonuc: { tablo: SumoTabloSatiri[]; maclar: Mac[] };
+    try {
+      sonuc = await fizikliSumoTurnuvasi(liste, 1, {
+        once: benimki >= 0 ? benimki : undefined,
+        iptal: () => no !== turnuvaNo,
+        ilerleme: (b, t) => { const y = Math.round((100 * b) / t); yuzde.textContent = String(y); cubuk.style.width = y + "%"; },
+        macBitti: (i, m) => { maclar[i] = m; if (izlenen < 0 && (benimki < 0 || m.ev === benimki || m.dep === benimki)) void macIzle(i); }
+      });
+    } catch (e) { if (e instanceof TurnuvaIptal) return; throw e; }
+    if (no !== turnuvaNo) return;
+    maclar = sonuc.maclar;
+    mesaj.replaceChildren();
     const tablo = el("table", "l-tablo", { "aria-label": "Puan tablosu" },
       el("thead", "", {}, el("tr", "", {}, ...["#", "Robot", "O", "G", "B", "M", "Raunt", "P"].map((t) => el("th", "", { scope: "col" }, t)))),
       el("tbody", "", {}, ...sonuc.tablo.map((r, i) => el("tr", r.kimlik === "ben" ? "ben" : "", {},
         el("td", "", {}, String(i + 1)), el("td", "", {}, el("b", "", {}, r.ad), r.sahip ? el("small", "", {}, r.sahip) : null),
         ...[r.o, r.g, r.b, r.m].map((n) => el("td", "", {}, String(n))), el("td", "", {}, `${r.alinan}:${r.verilen}`), el("td", "l-puan", {}, String(r.puan))))));
-    const maclar = el("ol", "l-maclar", { "aria-label": "Maçlar (tıkla, tekrar izle)" }, ...sonuc.maclar.map((m, i) => {
+    const macListesi = el("ol", "l-maclar", { "aria-label": "Maçlar (tıkla, tekrar izle)" }, ...sonuc.maclar.map((m, i) => {
       const s = m.sonuc;
       const b = el("button", "l-mac", { type: "button", "data-mac": String(i) },
         el("span", s.kazanan === 0 ? "kazanan" : "", {}, liste[m.ev].ad), el("b", "", {}, `${s.raunt[0]} – ${s.raunt[1]}`), el("span", s.kazanan === 1 ? "kazanan" : "", {}, liste[m.dep].ad), ikon("ok-sag"));
@@ -170,12 +191,12 @@ export async function lig(root: HTMLElement) {
       return el("li", "", {}, b);
     }));
     const hatalar = sonuc.maclar.flatMap((m) => m.sonuc.rauntlar.flatMap((r) => r.hatalar.map((h, j) => (h && (j ? m.dep : m.ev) === benimki ? h : null)))).filter(Boolean);
-    tabloKutu.replaceChildren(el("h2", "", {}, baslik), tablo, el("h3", "", {}, "Maçlar"), maclar);
+    tabloKutu.replaceChildren(el("h2", "", {}, baslik), tablo, el("h3", "", {}, "Maçlar"), macListesi);
+    if (izlenen >= 0) macListesi.querySelectorAll(".l-mac").forEach((x, j) => x.classList.toggle("secili", j === izlenen));
     if (hatalar.length) mesaj.append(uyari("Robotun bazı rauntlarda hata verdi: " + hatalar[0], "hata"));
     const sira = sonuc.tablo.findIndex((r) => r.kimlik === "ben");
     if (sira >= 0) mesaj.append(uyari(sira === 0 ? "Şampiyon sensin! Kodunu sınıfınla paylaş." : `Robotun ${sira + 1}. oldu. Rakiplerin kodlarını oku, maçlarını izle, robotunu geliştir.`, sira === 0 ? "basari" : "bilgi"));
-    const ilk = sonuc.maclar.findIndex((m) => m.ev === benimki || m.dep === benimki);
-    void macIzle(ilk >= 0 ? ilk : 0);
+    if (izlenen < 0) void macIzle(0);
   }
 
   baslatB.addEventListener("click", async () => {
@@ -184,11 +205,10 @@ export async function lig(root: HTMLElement) {
     const b = pythonBeyin(editor.kod);
     if (b.hata) { editor.hataSatiri(b.hata.satir); mesaj.replaceChildren(hataKutusu(b.hata.satir, b.hata.mesaj)); return; }
     baslatB.disabled = true;
-    sahne?.durdur();
     const liste: SumoOyuncu[] = [{ kimlik: "ben", ad: adGirdi.value.trim() || "Benim Kenshin'im", sahip: "sen", beyin: b.beyin! },
       ...ORNEK_ROBOTLAR.map((r) => ({ kimlik: r.kimlik, ad: r.ad, beyin: pythonBeyin(r.kod).beyin! }))];
-    await oyna(liste, "Laboratuvar turnuvası");
-    baslatB.disabled = false;
+    try { await oyna(liste, "Laboratuvar turnuvası"); }
+    finally { baslatB.disabled = false; }
   });
 
   function hataKutusu(satir: number, m: string) {

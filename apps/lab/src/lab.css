@@ -260,3 +260,38 @@ a.l-gorev:hover { transform: translateY(-2px); box-shadow: var(--sra-golge-ust);
 .l-sahne--labirent { height: clamp(320px, 52vh, 560px) }
 .l-not-kucuk { font-size: var(--sra-yazi-s); color: var(--sra-murekkep-2); margin-top: var(--sra-bosluk-2) }
 .l-gosterge small { color: var(--sra-murekkep-2); font-family: var(--sra-yazi-kod) }
+
+/* Sumo Ligi: çalışma masası sahnesi, hesap çubuğu ve "Ringde dene" */
+.l3-sahne .tuval { display: block; width: 100%; height: 100%; touch-action: none }
+.l3-sahne .etiket-katmani { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.l-hesap { display: flex; flex-direction: column; gap: 6px }
+.l-hesap__ray { display: block; height: 6px; border-radius: 3px; background: var(--sra-cizgi); overflow: hidden }
+.l-hesap__ray i { display: block; height: 100%; width: 0; background: var(--sra-kurs-lab); transition: width 200ms linear }
+.l-dene { padding: var(--sra-bosluk-4) var(--sra-bosluk-5); display: flex; flex-direction: column; gap: var(--sra-bosluk-3) }
+.l-dene__baslik { display: flex; align-items: center; justify-content: space-between; gap: var(--sra-bosluk-3); flex-wrap: wrap }
+.l-dene__baslik h2 { margin: 0; font-size: var(--sra-yazi-l) }
+.l-dene__aciklama { margin: 0; color: var(--sra-murekkep-2); font-size: var(--sra-yazi-s); max-width: 70ch }
+.l-dene__satir, .l-dene__gucler { display: flex; flex-wrap: wrap; gap: var(--sra-bosluk-3) var(--sra-bosluk-5) }
+.l-dene__etiket { display: flex; flex-direction: column; gap: 4px; font-size: var(--sra-yazi-xs); font-weight: 600; color: var(--sra-murekkep-2) }
+.l-dene__sec { font: 14px var(--sra-yazi); padding: 7px 10px; min-height: 38px; border: 1px solid var(--sra-cizgi-2); border-radius: 10px; background: var(--sra-yuzey); color: var(--sra-murekkep) }
+.l-dene__guc { display: flex; align-items: center; gap: 8px; font-size: var(--sra-yazi-s); color: var(--sra-murekkep-2) }
+.l-dene__guc input { width: 130px; accent-color: var(--sra-kurs-lab) }
+.l-dene__guc b { min-width: 3.2em; font-family: var(--sra-yazi-kod); color: var(--sra-murekkep) }
+.l-dene__nokta { width: 10px; height: 10px; border-radius: 50% }
+.l-dene__elle { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sra-bosluk-2) var(--sra-bosluk-5); padding: var(--sra-bosluk-3); border-radius: var(--sra-kose-s); background: var(--sra-zemin) }
+.l-dene__elle[hidden] { display: none }
+.l-dene__teker { display: flex; flex-direction: column; gap: 4px; font-size: var(--sra-yazi-xs); font-weight: 600; color: var(--sra-murekkep-2) }
+.l-dene__teker input { width: 100%; accent-color: #d7262e; touch-action: none }
+.l-dene__elle-alt { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sra-bosluk-2) }
+.l-dene__elle-alt small { color: var(--sra-murekkep-3) }
+.l-dene__teker-deger { font: 600 13px var(--sra-yazi-kod); min-width: 6em }
+.l-dene__alt { display: flex; align-items: center; justify-content: space-between; gap: var(--sra-bosluk-3); flex-wrap: wrap }
+.l-dene__isik { display: inline-flex; align-items: center; gap: 4px }
+.l-dene__isik small { margin-right: 4px; color: var(--sra-murekkep-3); font-size: var(--sra-yazi-xs) }
+.l-dene__isik i { width: 12px; height: 12px; border-radius: 50%; background: var(--sra-cizgi-2) }
+.l-dene__isik i.k { border-radius: 3px }
+.l-dene__isik i.r.acik { background: #d7262e; box-shadow: 0 0 6px #d7262e }
+.l-dene__isik i.k.acik { background: #fff; outline: 2px solid var(--sra-murekkep) }
+.l-dene__isik b { width: 6px }
+.l-dene__sonuc { margin: 0; min-height: 1.5em; font-weight: 600 }
+@media (max-width: 560px) { .l-dene__elle { grid-template-columns: 1fr } }

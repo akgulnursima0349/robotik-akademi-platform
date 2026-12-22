@@ -17,8 +17,8 @@ export type Durum = (typeof DURUMLAR)[number]["k"];
 export const HAMLELER = {
   "tam-ileri": { ad: "Tam ileri", pwm: [255, 255] },
   "yavas-ileri": { ad: "Yavaş ileri", pwm: [120, 120] },
-  "sola-don": { ad: "Yerinde sola dön", pwm: [-170, 170] },
-  "saga-don": { ad: "Yerinde sağa dön", pwm: [170, -170] },
+  "sola-don": { ad: "Yerinde sola dön", pwm: [-120, 120] },
+  "saga-don": { ad: "Yerinde sağa dön", pwm: [120, -120] },
   "sola-kavis": { ad: "Sola kavis", pwm: [70, 230] },
   "saga-kavis": { ad: "Sağa kavis", pwm: [230, 70] },
   "geri-sola": { ad: "Geri çekil, sola dön", pwm: [-200, -200] },
