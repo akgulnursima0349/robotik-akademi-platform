@@ -25,14 +25,15 @@ export class Goruntu {
     this.cizici = new THREE.WebGLRenderer({ antialias: this.profil.kenarYumusatma, powerPreference: "high-performance" });
     this.cizici.outputColorSpace = THREE.SRGBColorSpace;
     this.cizici.toneMapping = THREE.ACESFilmicToneMapping;
-    /* yüksek kalitede yumuşak kenarlı gölge (gölge türü çizici kurulurken seçilir) */
-    this.cizici.shadowMap.type = this.profil.golge >= 2048 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    this.cizici.shadowMap.type = THREE.PCFShadowMap;
     /* bir karede birden çok geçiş çizilir; sayaç kare başında sıfırlanır */
     this.cizici.info.autoReset = false;
     this.cizici.domElement.tabIndex = 0;
     this.cizici.domElement.setAttribute("aria-label", "Oyun sahnesi");
     kap.append(this.cizici.domElement);
-    this.birlestirici = new EffectComposer(this.cizici);
+    /* parlama açıkken sahne ara hedefe çizilir: kenar yumuşatma o hedefte çok örnekle yapılır (yoksa ince otlar ve ağaç
+       kenarları tırtıklı görünür) */
+    this.birlestirici = new EffectComposer(this.cizici, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.profil.kenarYumusatma ? 4 : 0 }));
     this.gecis = new RenderPass(new THREE.Scene(), this.kamera);
     this.parlama = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.6, 0.86);
     this.birlestirici.addPass(this.gecis);
