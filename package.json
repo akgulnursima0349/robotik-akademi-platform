@@ -12,7 +12,7 @@
     "demo": "node scripts/derle.mjs && node scripts/sun.mjs",
     "demo:deneme": "node scripts/derle.mjs --deneme && node scripts/sun.mjs",
     "sun": "node scripts/sun.mjs",
-    "test": "vitest run",
+    "test": "vitest run && vitest run --config vitest.fizik.config.ts",
     "tip": "tsc -p tsconfig.json",
     "e2e": "node test/e2e.mjs",
     "e2e:oyun": "node apps/oyun/test/akis.mjs"

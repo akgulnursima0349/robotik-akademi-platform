@@ -153,6 +153,8 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const klasik = adres.endsWith("/klasik"), kimlik = klasik ? adres.slice(0, -"/klasik".length) : adres;
   const d = dersBul(kimlik);
   if (!d) return false;
+  /* sumo ve çizgi izleyen deneyleri gerçek fizikte: motorlar şimdiden yüklenmeye başlar */
+  if (d.modul === "sumo" || d.modul === "cizgi") void import("../deney/fizik").then((m) => m.fizikHazir());
   if (!klasik && MASA_DERSLERI.has(d.kimlik)) { void import("./masa-dersi").then((m) => m.masaDersi(root, d)); return true; }
   /* Mini Sumo, Çizgi İzleyen ve Labirent dersleri: solda canlı masa, sağda dersin bölümleri */
   const masaModu = !klasik && MASA_MODULLERI.has(d.modul);

@@ -177,6 +177,10 @@ export interface CizgiKaresi {
   solTeker: number; sagTeker: number;     // tekerleğin aldığı yol (mm) → dönüş açısı
   ilerleme: number;                       // 0–1
   sapma: number;                          // sensör dizisi ortasının çizgiye işaretli uzaklığı (mm), solda artı
+  /** 3D fizik motorunda gövdenin tam duruşu: yükseklik (m) ve dönme dörtlüsü (x, y, z, w; y yukarı); düz motor yazmaz */
+  poz?: { y: number; q: [number, number, number, number] };
+  /** tekerlerin kayması (0: tam tutuş, 1: boşa dönüyor); yalnız fizik motoru */
+  kayma?: [number, number];
 }
 export type CizgiDurum = "bitti" | "cikti" | "sure" | "hata";
 export interface CizgiSonucu {
@@ -245,8 +249,20 @@ export class CizgiRobotu {
 export const CIKMA_SURESI = 1.0;   // bant hiçbir sensörde görünmeden geçebilecek süre (sn)
 export const YOLDAN_UZAK = 240;    // aks merkezinin çizgiden en fazla uzaklığı (mm)
 
+export type CizgiMotoru = (pist: Pist, beyin: CizgiBeyni, sureSiniri: number, tohum: number, bekleme: number) => CizgiSonucu;
+let cizgiMotoru: CizgiMotoru | null = null;
+/** Turu hesaplayan motoru değiştirir: platform açılınca gerçek fizik (Rapier, @sra/fizik/motorlar) buraya bağlanır.
+    null: bu dosyadaki düzlem motoru (testler ve fizik yüklenemeyen tarayıcılar). */
+export function cizgiMotoruKur(m: CizgiMotoru | null) { cizgiMotoru = m; }
+export const cizgiFizikli = () => cizgiMotoru !== null;
+
 /** Turu baştan sona koşturur. `bekleme` > 0 ise robot, önündeki blok kaldırılana kadar (engel sensörü) bekler. */
 export function turKos(pist: Pist, beyin: CizgiBeyni, sureSiniri: number, tohum = 7, bekleme = 0): CizgiSonucu {
+  return cizgiMotoru ? cizgiMotoru(pist, beyin, sureSiniri, tohum, bekleme) : duzTurKos(pist, beyin, sureSiniri, tohum, bekleme);
+}
+
+/** Düzlem motoru: kinematik diferansiyel sürüş, birinci dereceden motor gecikmesi */
+export function duzTurKos(pist: Pist, beyin: CizgiBeyni, sureSiniri: number, tohum = 7, bekleme = 0): CizgiSonucu {
   const r = new CizgiRobotu(pist, tohum);
   const n = pist.yol.length;
   let iz = 0, gidilen = 0, cizgisiz = 0, pwm: [number, number] = [0, 0];
@@ -354,7 +370,7 @@ def dongu():
   {
     kimlik: "s-viraj", ad: "S virajları", ozet: "Art arda gelen virajlarda çizgiyi kaybetme.", ogretir: "Sensör dizisi, oransal dönüş",
     pist: { noktalar: [[0, 0], [520, 0], [900, 160], [1280, 0], [1700, 0], [2020, 300], [1700, 640], [1300, 640], [900, 470], [500, 640], [120, 640], [-220, 320]] },
-    sureSiniri: 30, yildizSureleri: [4.2, 3.7],
+    sureSiniri: 30, yildizSureleri: [4.3, 3.9],
     ipucu: "cizgi_konumu() sana çizginin nerede olduğunu tek sayıyla söyler: -100 solda, 0 ortada, 100 sağda. Dönüşü bu sayıyla orantılı yap. Robot sallanıyorsa çarpanı küçült, sonra hızı artır.",
     baslangicKod: `def dongu():
     k = cizgi_konumu()      # -100 (solda) ... 0 (ortada) ... 100 (sağda)
@@ -370,11 +386,11 @@ def dongu():
   {
     kimlik: "yaris", ad: "Yarış pisti", ozet: "Uzun düzlük, keskin viraj: en hızlı turu at.", ogretir: "PID: hız ile kararlılık dengesi",
     pist: { parcalar: [
-      { tur: "duz", uzunluk: 1400 }, { tur: "yay", yaricap: 110, aci: 90 }, { tur: "duz", uzunluk: 620 }, { tur: "yay", yaricap: 110, aci: 90 },
+      { tur: "duz", uzunluk: 1400 }, { tur: "yay", yaricap: 170, aci: 90 }, { tur: "duz", uzunluk: 620 }, { tur: "yay", yaricap: 170, aci: 90 },
       { tur: "duz", uzunluk: 470.19 }, { tur: "yay", yaricap: 150, aci: 50 }, { tur: "yay", yaricap: 150, aci: -100 }, { tur: "yay", yaricap: 150, aci: 50 },
-      { tur: "duz", uzunluk: 470.19 }, { tur: "yay", yaricap: 110, aci: 90 }, { tur: "duz", uzunluk: 620 }, { tur: "yay", yaricap: 110, aci: 90 }] },
-    sureSiniri: 30, yildizSureleri: [3.2, 2.3],
-    ipucu: "Yalnız oransal dönüş (P) hızlanınca sallanır ve virajda kaçar. Hatanın ne kadar hızlı değiştiğini de ekle (D): fark = k - son_k. Modülün en üstündeki değişkenler çağrılar arasında saklanır; fonksiyonun içinde global yazmayı unutma.",
+      { tur: "duz", uzunluk: 470.19 }, { tur: "yay", yaricap: 170, aci: 90 }, { tur: "duz", uzunluk: 620 }, { tur: "yay", yaricap: 170, aci: 90 }] },
+    sureSiniri: 30, yildizSureleri: [4.4, 3.8],
+    ipucu: "Yalnız oransal dönüş (P) hızlanınca sallanır ve virajda kaçar. Hatanın ne kadar hızlı değiştiğini de ekle (D): fark = k - son_k. Lastikler de sınırsız tutmaz: viraja çok hızlı girersen robot kayar, en hızlı tur tutuşun sınırında. Modülün en üstündeki değişkenler çağrılar arasında saklanır; fonksiyonun içinde global yazmayı unutma.",
     baslangicKod: `son_k = 0
 
 def dongu():
@@ -383,7 +399,7 @@ def dongu():
     fark = k - son_k
     son_k = k
     donus = k * 1 + fark * 0     # Kp = 1, Kd = 0: Kd'yi artır
-    hiz = 100
+    hiz = 90
     motorlar(hiz + donus, hiz - donus)
 `,
     ornekCozum: `son_k = 0
@@ -394,7 +410,7 @@ def dongu():
     fark = k - son_k
     son_k = k
     donus = k * 1 + fark * 8
-    hiz = 160
+    hiz = 110
     motorlar(hiz + donus, hiz - donus)
 `
   }

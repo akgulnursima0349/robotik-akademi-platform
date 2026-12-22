@@ -202,7 +202,21 @@ export function baslangic(d: Dizilis, tohum: number): [[number, number, number],
   return [a, [130, 0, a[2] + Math.PI]]; // merkeze göre nokta simetrisi
 }
 
-export function rauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: [Partial<SumoOzellik>, Partial<SumoOzellik>] = [{}, {}], konumlar?: [[number, number, number], [number, number, number]]): RauntSonucu {
+type Konumlar = [[number, number, number], [number, number, number]];
+export type SumoMotoru = (beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure: number, ozellikler: [Partial<SumoOzellik>, Partial<SumoOzellik>], konumlar?: Konumlar) => RauntSonucu;
+let sumoMotoru: SumoMotoru | null = null;
+/** Raundu hesaplayan motoru değiştirir: platform açılınca gerçek fizik (Rapier, @sra/fizik/motorlar) buraya bağlanır.
+    null: bu dosyadaki düzlem motoru (testler ve fizik yüklenemeyen tarayıcılar). */
+export function sumoMotoruKur(m: SumoMotoru | null) { sumoMotoru = m; }
+export const sumoFizikli = () => sumoMotoru !== null;
+
+/** Bir raunt: kurulmuşsa gerçek fizikte, değilse düzlem motorunda */
+export function rauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: [Partial<SumoOzellik>, Partial<SumoOzellik>] = [{}, {}], konumlar?: Konumlar): RauntSonucu {
+  return sumoMotoru ? sumoMotoru(beyinler, d, tohum, sure, ozellikler, konumlar) : duzRauntOyna(beyinler, d, tohum, sure, ozellikler, konumlar);
+}
+
+/** Düzlem motoru: katı cisim, SAT çarpışma, bıçak katsayısı (2 ms adım) */
+export function duzRauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: [Partial<SumoOzellik>, Partial<SumoOzellik>] = [{}, {}], konumlar?: Konumlar): RauntSonucu {
   const [p0, p1] = konumlar ?? baslangic(d, tohum);
   const g: [Govde, Govde] = [new Govde(...p0, ozellikler[0]), new Govde(...p1, ozellikler[1])];
   const hatalar: [string | null, string | null] = [null, null];

@@ -3,6 +3,7 @@
 import { alan, dugme, el, ikon, uyari } from "@sra/tasarim";
 import { hataMetni, Ogrenci, Ogretmen, type Sinif } from "@sra/bulut";
 import { RAUNT_SURESI, type SumoMacSonucu, type SumoOyuncu, type SumoTabloSatiri } from "@sra/robot-motoru";
+import type { IsciIstegi, IsciMesaji } from "../sahne3d/turnuva-isci";
 import { ILK_ROBOT, ORNEK_ROBOTLAR, pythonBeyin } from "@sra/python";
 import { Editor, renklendir } from "../editor";
 import { ilerleme } from "../ilerleme";
@@ -16,6 +17,32 @@ const SEBEP_AD = { dustu: "halkadan düştü", sure: "süre bitti, berabere", ik
 
 /** Platformdaki ders, strateji kartlarından üretilen robotu bu anahtarla Lab'a bırakır */
 export const LIG_TASLAK_ANAHTARI = "sra-lig-taslak";
+
+type Katilimci = { kimlik: string; ad: string; sahip?: string; kod: string };
+
+/** Turnuvayı Web Worker'da hesaplar; sayfadan çıkılırsa (iptal) işçi kapatılır ve null döner */
+function isciyle(liste: Katilimci[], ayar: { once?: number; ilerleme: (b: number, t: number) => void; macBitti: (i: number, m: any) => void }, iptal: () => boolean): Promise<{ tablo: SumoTabloSatiri[]; maclar: any[] } | null> {
+  return new Promise((coz, reddet) => {
+    let isci: Worker;
+    try { isci = new Worker(new URL("../sahne3d/turnuva-isci.ts", import.meta.url), { type: "module" }); }
+    catch (e) { reddet(e); return; }
+    const maclar: any[] = [];
+    let ilkMesaj = false;
+    const denetle = setInterval(() => { if (iptal()) { clearInterval(denetle); isci.terminate(); coz(null); } }, 200);
+    const bitir = () => { clearInterval(denetle); isci.terminate(); };
+    isci.onerror = (e) => { bitir(); if (!ilkMesaj) reddet(e); else coz(null); };
+    isci.onmessage = (e: MessageEvent<IsciMesaji>) => {
+      ilkMesaj = true;
+      const m = e.data;
+      if (m.tur === "ilerleme") ayar.ilerleme(m.bitti, m.toplam);
+      else if (m.tur === "mac") { maclar[m.sira] = m.mac; ayar.macBitti(m.sira, m.mac); }
+      else if (m.tur === "bitti") { bitir(); coz({ tablo: m.tablo as SumoTabloSatiri[], maclar }); }
+      else { bitir(); reddet(new Error(m.mesaj)); }
+    };
+    const skulpt = ["vendor/skulpt.min.js", "vendor/skulpt-stdlib.js"].map((u) => new URL(u, document.baseURI).href);
+    isci.postMessage({ oyuncular: liste, once: ayar.once, skulpt } satisfies IsciIstegi);
+  });
+}
 
 export async function lig(root: HTMLElement) {
   const ben = uygulama.kullanici;
@@ -81,8 +108,8 @@ export async function lig(root: HTMLElement) {
       sinifB.disabled = true;
       try {
         const robotlar = await uygulama.oturum!.labSinifRobotlari(s.id);
-        const oyuncular: SumoOyuncu[] = [], atlanan: string[] = [];
-        for (const r of robotlar) { const b = pythonBeyin(r.kod); if (b.beyin) oyuncular.push({ kimlik: r.sahip, ad: r.ad, sahip: r.sahip, beyin: b.beyin }); else atlanan.push(r.sahip); }
+        const oyuncular: Katilimci[] = [], atlanan: string[] = [];
+        for (const r of robotlar) { const b = pythonBeyin(r.kod); if (b.beyin) oyuncular.push({ kimlik: r.sahip, ad: r.ad, sahip: r.sahip, kod: r.kod }); else atlanan.push(r.sahip); }
         if (oyuncular.length < 2) { mesaj.replaceChildren(uyari("Turnuva için en az iki öğrencinin çalışan bir robot göndermesi gerekiyor.", "bilgi")); return; }
         await oyna(oyuncular, `${s.ad} turnuvası`);
         if (atlanan.length) mesaj.append(uyari(`Kodunda hata olduğu için katılamayanlar: ${atlanan.join(", ")}`, "bilgi"));
@@ -123,7 +150,7 @@ export async function lig(root: HTMLElement) {
   if (sahne) deneKutu.append(ringdeDene(sahne, { kod: () => editor.kod, adim: () => adGirdi.value.trim() || "Benim Kenshin'im", isimler: (a, b) => { skor.querySelector(".l-skor__ad.a")!.textContent = a; skor.querySelector(".l-skor__ad.b")!.textContent = b; skorYaz(0, 0); rauntSec.replaceChildren(); tabloKutu.querySelectorAll(".l-mac").forEach((x) => x.classList.remove("secili")); }, durum: (m) => { durum.textContent = m; }, kodHatasi: (satir, m) => { editor.hataSatiri(satir); mesaj.replaceChildren(hataKutusu(satir, m)); } }));
 
   type Mac = { ev: number; dep: number; sonuc: SumoMacSonucu };
-  let maclar: (Mac | undefined)[] = [], oyuncular: SumoOyuncu[] = [], izlenen = -1;
+  let maclar: (Mac | undefined)[] = [], oyuncular: Katilimci[] = [], izlenen = -1;
   /** bir maçın rauntlarını sırayla oynatır; raunt düğmesiyle tek raunt da izlenir */
   const macIzle = async (i: number, sadece?: number) => {
     const m = maclar[i]; if (!m) return;
@@ -156,7 +183,7 @@ export async function lig(root: HTMLElement) {
     }
   };
 
-  async function oyna(liste: SumoOyuncu[], baslik: string) {
+  async function oyna(liste: Katilimci[], baslik: string) {
     const no = ++turnuvaNo;
     sahne?.durdur();
     const yuzde = el("b", "", {}, "0");
@@ -165,16 +192,21 @@ export async function lig(root: HTMLElement) {
     tabloKutu.replaceChildren(el("p", "l-bos", {}, "Senin maçların önce hesaplanıyor; ilki hazır olunca ringde oynamaya başlar. Puan tablosu bütün maçlar bitince gelir."));
     oyuncular = liste; maclar = []; izlenen = -1;
     const benimki = liste.findIndex((o) => o.kimlik === "ben");
-    const { fizikliSumoTurnuvasi, TurnuvaIptal } = await import("@sra/fizik/sumo-turnuva");
-    let sonuc: { tablo: SumoTabloSatiri[]; maclar: Mac[] };
-    try {
-      sonuc = await fizikliSumoTurnuvasi(liste, 1, {
-        once: benimki >= 0 ? benimki : undefined,
-        iptal: () => no !== turnuvaNo,
-        ilerleme: (b, t) => { const y = Math.round((100 * b) / t); yuzde.textContent = String(y); cubuk.style.width = y + "%"; },
-        macBitti: (i, m) => { maclar[i] = m; if (izlenen < 0 && (benimki < 0 || m.ev === benimki || m.dep === benimki)) void macIzle(i); }
-      });
-    } catch (e) { if (e instanceof TurnuvaIptal) return; throw e; }
+    const ayar = {
+      once: benimki >= 0 ? benimki : undefined,
+      ilerleme: (b: number, t: number) => { const y = Math.round((100 * b) / t); yuzde.textContent = String(y); cubuk.style.width = y + "%"; },
+      macBitti: (i: number, m: Mac) => { maclar[i] = m; if (no === turnuvaNo && izlenen < 0 && (benimki < 0 || m.ev === benimki || m.dep === benimki)) void macIzle(i); }
+    };
+    let sonuc: { tablo: SumoTabloSatiri[]; maclar: Mac[] } | null;
+    try { sonuc = await isciyle(liste, ayar, () => no !== turnuvaNo); }
+    catch {
+      /* iş parçacığı açılamadı: sayfanın içinde, dilim dilim */
+      const { fizikliSumoTurnuvasi, TurnuvaIptal } = await import("@sra/fizik/sumo-turnuva");
+      const beyinli: SumoOyuncu[] = liste.map((o) => ({ kimlik: o.kimlik, ad: o.ad, sahip: o.sahip, beyin: pythonBeyin(o.kod).beyin! }));
+      try { sonuc = await fizikliSumoTurnuvasi(beyinli, 1, { ...ayar, iptal: () => no !== turnuvaNo }); }
+      catch (e) { if (e instanceof TurnuvaIptal) return; throw e; }
+    }
+    if (!sonuc) return;
     if (no !== turnuvaNo) return;
     maclar = sonuc.maclar;
     mesaj.replaceChildren();
@@ -205,8 +237,8 @@ export async function lig(root: HTMLElement) {
     const b = pythonBeyin(editor.kod);
     if (b.hata) { editor.hataSatiri(b.hata.satir); mesaj.replaceChildren(hataKutusu(b.hata.satir, b.hata.mesaj)); return; }
     baslatB.disabled = true;
-    const liste: SumoOyuncu[] = [{ kimlik: "ben", ad: adGirdi.value.trim() || "Benim Kenshin'im", sahip: "sen", beyin: b.beyin! },
-      ...ORNEK_ROBOTLAR.map((r) => ({ kimlik: r.kimlik, ad: r.ad, beyin: pythonBeyin(r.kod).beyin! }))];
+    const liste: Katilimci[] = [{ kimlik: "ben", ad: adGirdi.value.trim() || "Benim Kenshin'im", sahip: "sen", kod: editor.kod },
+      ...ORNEK_ROBOTLAR.map((r) => ({ kimlik: r.kimlik, ad: r.ad, kod: r.kod }))];
     try { await oyna(liste, "Laboratuvar turnuvası"); }
     finally { baslatB.disabled = false; }
   });

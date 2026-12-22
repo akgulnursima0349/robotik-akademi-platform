@@ -6,7 +6,7 @@
    - Raunt bittikten sonra 0,6 sn daha kayıt sürer (düşüş gerçek fizikle görünsün); sonuçtaki süre düşme anıdır.
    Koordinatlar: ligdeki gibi mm, x sağa, y "sola" (fizikte -z), yön radyan. */
 import { baslangic, KARAR, KENSHIN, RAUNT_SURESI, type Dizilis, type RauntSonucu, type SumoBeyni, type SumoGirdi, type SumoKaresi, type SumoOzellik, type SumoRobotKaresi } from "@sra/robot-motoru";
-import { Dunya } from "../fizik";
+import { Dunya, type Rapier } from "../fizik";
 import { KenshinFizik, kenshinOzellikUygula } from "../robotlar/kenshin";
 import { KENSHIN_FIZIK } from "../robotlar/kenshin-parametreleri";
 import { SumoRingi } from "./ring";
@@ -17,12 +17,22 @@ const ADIM = KARAR / 5;
 const DUSUS_KAYDI = 0.6;
 
 type Ozellikler = [Partial<SumoOzellik>, Partial<SumoOzellik>];
+type Konumlar = [[number, number, number], [number, number, number]];
 
 /** Bir raundu tek seferde hesaplar. ozellikler: ligdeki itme deneyi biçiminde (ağırlık kg, tutunma, bıçak) */
 export async function fizikliRauntOyna(beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: Ozellikler = [{}, {}]): Promise<RauntSonucu> {
   const dunya = await Dunya.kur({ adim: ADIM });
   try {
     const g = raunt(dunya, beyinler, d, tohum, sure, ozellikler);
+    for (;;) { const n = g.next(); if (n.done) return n.value; }
+  } finally { dunya.yokEt(); }
+}
+
+/** Senkron raunt: Rapier önceden başlatılmış olmalı (fizikHazirla). konumlar: başlangıç (mm, mm, rad), verilmezse dizilişten */
+export function fizikliRauntSenkron(R: Rapier, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure = RAUNT_SURESI, ozellikler: Ozellikler = [{}, {}], konumlar?: Konumlar): RauntSonucu {
+  const dunya = new Dunya(R, { adim: ADIM });
+  try {
+    const g = raunt(dunya, beyinler, d, tohum, sure, ozellikler, konumlar);
     for (;;) { const n = g.next(); if (n.done) return n.value; }
   } finally { dunya.yokEt(); }
 }
@@ -46,9 +56,9 @@ export const nefes = () => new Promise<void>((r) => setTimeout(r, 0));
 const fizikOzelligi = (o: Partial<SumoOzellik>) => ({ kutle: o.kutle, tutus: o.tutunma === undefined ? undefined : o.tutunma / KENSHIN.tutunma, bicak: o.bicak });
 
 /** raunt: her 20 ms'lik karardan sonra bir kez durur (dilimleme için) */
-function* raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure: number, ozellikler: Ozellikler): Generator<void, RauntSonucu, void> {
+function* raunt(dunya: Dunya, beyinler: [SumoBeyni, SumoBeyni], d: Dizilis, tohum: number, sure: number, ozellikler: Ozellikler, konumlar?: Konumlar): Generator<void, RauntSonucu, void> {
   const ring = new SumoRingi(dunya);
-  const g = baslangic(d, tohum).map(([x, y, yon]) => ring.ekle({ x: x / 1000, z: -y / 1000 }, yon)) as [KenshinFizik, KenshinFizik];
+  const g = (konumlar ?? baslangic(d, tohum)).map(([x, y, yon]) => ring.ekle({ x: x / 1000, z: -y / 1000 }, yon)) as [KenshinFizik, KenshinFizik];
   g.forEach((k, i) => kenshinOzellikUygula(dunya, k, fizikOzelligi(ozellikler[i] ?? {})));
   const hatalar: [string | null, string | null] = [null, null];
   const pwm: [number, number][] = [[0, 0], [0, 0]];

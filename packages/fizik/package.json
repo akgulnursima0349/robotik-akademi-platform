@@ -9,7 +9,9 @@
     "./kenshin-parametreleri": "./src/robotlar/kenshin-parametreleri.ts",
     "./sumo": "./src/sumo/ring.ts",
     "./sumo-raunt": "./src/sumo/raunt.ts",
-    "./sumo-turnuva": "./src/sumo/turnuva.ts"
+    "./sumo-turnuva": "./src/sumo/turnuva.ts",
+    "./motorlar": "./src/motorlar.ts",
+    "./cizgi": "./src/cizgi/tur.ts"
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",

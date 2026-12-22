@@ -42,8 +42,8 @@ export const PIST_YARISI: DersTanimi = {
   },
   gorev: {
     tur: "ayar", pist: "siyah-zemin", acik: ["taban", "kp", "kd"], sabit: {},
-    degerlendirme: { olcut: "sure", esikler: [5, 1.8, 1.45], enCokSapma: 15 },
-    yonerge: "Siyah zeminli pistte en hızlı kararlı turu at: robot çizgiden ortalama 15 milimetreden fazla sapmamalı. Tur 5 saniyenin altındaysa bir, 1,8'in altındaysa iki, 1,45'in altındaysa üç yıldız."
+    degerlendirme: { olcut: "sure", esikler: [5, 3.4, 3], enCokSapma: 15 },
+    yonerge: "Siyah zeminli pistte en hızlı kararlı turu at: robot çizgiden ortalama 15 milimetreden fazla sapmamalı. Tur 5 saniyenin altındaysa bir, 3,4'ün altındaysa iki, 3'ün altındaysa üç yıldız. Taban hızı çok artırırsan lastikler virajda kayar ve robot pistten çıkar."
   },
   gercek: {
     malzeme: [{ parca: "siroline", adet: 1 }, { parca: "cizgi-pisti", adet: 1 }, { parca: "kronometre", adet: 1 }],

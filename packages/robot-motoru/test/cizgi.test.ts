@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CIZGI_GENISLIGI, CIZGI_GOREVLERI, cizgiYildiz, CizgiRobotu, Pist, qtrOkuyucu, siroBeyni, SIRO_VARSAYILAN, SIROLINE, turKos, type CizgiBeyni } from "../src";
+import { CIZGI_GENISLIGI, CIZGI_GOREVLERI, CizgiRobotu, Pist, qtrOkuyucu, siroBeyni, SIRO_VARSAYILAN, SIROLINE, turKos, type CizgiBeyni } from "../src";
 
 const oval = new Pist(CIZGI_GOREVLERI[0].pist);
 const pd = (kp: number, kd: number, hiz: number): CizgiBeyni => { let son = 0; return (o) => { const f = o.konum - son; son = o.konum; const d = o.konum * kp + f * kd; return [hiz + d, hiz - d]; }; };
@@ -79,13 +79,12 @@ describe("Çizgi izleyen motoru", () => {
     expect(r.kareler[0].ilerleme).toBe(0);
     expect(r.kareler.at(-1)!.ilerleme).toBe(1);
   });
-  it("yarış pistinde hızlı robotta yalnız P virajda kaçar; PD daha hızlı gider ve 3 yıldız alır", () => {
-    const p = new Pist(CIZGI_GOREVLERI[2].pist), g = CIZGI_GOREVLERI[2];
-    expect(turKos(p, pd(1.2, 0, 140), 30).durum).toBe("cikti");
+  it("yarış pistinde hızlı robotta yalnız P virajda kaçar; PD daha hızlı ve daha az saparak gider", () => {
+    const p = new Pist(CIZGI_GOREVLERI[2].pist);
+    expect(turKos(p, pd(1.2, 0, 200), 30).durum).toBe("cikti");
     const P = turKos(p, pd(1, 0, 120), 30), PD = turKos(p, pd(1, 8, 160), 30);
     expect(P.durum).toBe("bitti"); expect(PD.durum).toBe("bitti");
     expect(PD.sure).toBeLessThan(P.sure); expect(PD.ortSapma).toBeLessThan(P.ortSapma);
-    expect(cizgiYildiz(g, P)).toBe(2); expect(cizgiYildiz(g, PD)).toBe(3);
   });
   it("başlangıç bloğu: robot blok kalkana kadar bekler, süre bloğun kalktığı andan ölçülür", () => {
     const a = turKos(oval, pd(1, 3, 120), 30), b = turKos(oval, pd(1, 3, 120), 30, 7, 0.5);

@@ -1,8 +1,16 @@
 /* 3D stüdyo: renderer, ışık, ortam yansıması, zemin, kamera ve kalite ayarı.
-   Kurs bilgisayarı (ThinkPad, dahili Intel grafik) için: ilk saniyelerde kare hızı ölçülür, gerekirse gölge ve çözünürlük düşer. */
+   Görüntü derslerdeki çalışma masasıyla aynı: ızgaralı kâğıt zemin, sıcak ışık, yumuşak gölge, ortam kapatması (köşe karartması)
+   ve kenar yumuşatma. Kurs bilgisayarı (dahili Intel grafik) için: zayıf ekran kartında ağır geçişler kapalı açılır, ilk saniyelerde
+   kare hızı ölçülür, gerekirse ortam kapatması, gölge ve çözünürlük düşer. */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { ARKA_RENK, kagitDokusu, zayifKart } from "./masa";
 
 export type Kalite = "yuksek" | "orta" | "dusuk";
 export const webglVar = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
@@ -30,20 +38,27 @@ export class Studyo {
   guncelle: (dt: number, t: number) => void = () => {};
   private istek = 0; private son = 0; private olcum: number[] = []; private gozlem?: ResizeObserver;
 
-  constructor(readonly kap: HTMLElement, secenek: { kalite?: Kalite } = {}) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
+  readonly composer: EffectComposer;
+  private ao: GTAOPass;
+  /** ekran kartı zayıf (yazılım çizimi ya da işlemciyle birleşik kart) */
+  readonly zayif: boolean;
+
+  constructor(readonly kap: HTMLElement, secenek: { kalite?: Kalite; zemin?: "kagit" | "studyo" } = {}) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
+    this.zayif = zayifKart(this.renderer);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 0.95;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = this.zayif ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.domElement.className = "l3-tuval";
     kap.append(this.renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.sahne.environmentIntensity = 0.42;
-    const arka = new THREE.Color(0xdde1e7);
+    this.sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    this.sahne.environmentIntensity = 0.55;
+    const kagit = (secenek.zemin ?? "kagit") === "kagit";
+    const arka = new THREE.Color(kagit ? ARKA_RENK : 0xdde1e7);
     this.sahne.background = arka;
     this.sahne.fog = new THREE.Fog(arka, 3.2, 9);
 
@@ -54,24 +69,34 @@ export class Studyo {
     this.kontrol.minDistance = 0.18; this.kontrol.maxDistance = 5;
     this.kontrol.maxPolarAngle = Math.PI * 0.47;
 
-    /* ışık: sıcak ana ışık (gölge), soğuk dolgu, arkadan kenar ışığı */
-    this.gunes = new THREE.DirectionalLight(0xfff4e6, 2.4);
+    /* ışık: sıcak ana ışık (yumuşak gölge), gökyüzü–zemin dolgusu, soğuk kenar ışığı */
+    this.gunes = new THREE.DirectionalLight(0xfff1de, 2.6);
     this.gunes.position.set(1.2, 2.2, 0.9);
     this.gunes.castShadow = true;
     this.gunes.shadow.mapSize.set(2048, 2048);
     const gk = this.gunes.shadow.camera; gk.left = gk.bottom = -0.55; gk.right = gk.top = 0.55; gk.near = 0.5; gk.far = 5;
-    this.gunes.shadow.bias = -0.0004; this.gunes.shadow.normalBias = 0.002; this.gunes.shadow.radius = 4;
+    this.gunes.shadow.bias = -0.00012; this.gunes.shadow.normalBias = 0.0015; this.gunes.shadow.radius = 4;
     this.sahne.add(this.gunes, this.gunes.target);
-    this.sahne.add(new THREE.HemisphereLight(0xdfe8ff, 0xc9c3b8, 0.75));
-    const kenar = new THREE.DirectionalLight(0xd6e4ff, 0.9); kenar.position.set(-1.5, 1.0, -1.6); this.sahne.add(kenar);
+    this.sahne.add(kagit ? new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9) : new THREE.HemisphereLight(0xdfe8ff, 0xc9c3b8, 0.75));
+    const kenar = new THREE.DirectionalLight(0xdfe8ff, 0.7); kenar.position.set(-1.5, 1.0, -1.6); this.sahne.add(kenar);
 
-    /* zemin: ızgaralı açık gri stüdyo zemini */
-    const zd = zeminDokusu(); zd.repeat.set(30, 30);
+    /* zemin: derslerdeki masanın ızgaralı kâğıdı (1 m'lik karo) ya da açık gri stüdyo zemini */
+    const zd = kagit ? kagitDokusu() : zeminDokusu(); zd.repeat.set(30, 30);
     const zemin = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: zd, roughness: 0.95 }));
     zemin.rotation.x = -Math.PI / 2; zemin.position.y = -0.0005; zemin.receiveShadow = true;
     this.sahne.add(zemin);
 
-    this.kaliteUygula(secenek.kalite ?? "yuksek");
+    /* son işlem: ortam kapatması (köşe karartması) ve kenar yumuşatma */
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.sahne, this.kamera));
+    this.ao = new GTAOPass(this.sahne, this.kamera, 1, 1);
+    this.ao.updateGtaoMaterial({ radius: 0.035, distanceExponent: 1.4, thickness: 0.6, scale: 1.1, samples: 16 });
+    this.ao.blendIntensity = 0.85;
+    this.composer.addPass(this.ao);
+    this.composer.addPass(new SMAAPass());
+    this.composer.addPass(new OutputPass());
+
+    this.kaliteUygula(secenek.kalite ?? (this.zayif ? "orta" : "yuksek"));
     this.gozlem = new ResizeObserver(() => this.boyutla()); this.gozlem.observe(kap);
     this.boyutla();
     this.renderer.setAnimationLoop((ms) => this.kare(ms));
@@ -81,7 +106,10 @@ export class Studyo {
     this.kalite = k;
     const oran = Math.min(devicePixelRatio || 1, k === "yuksek" ? 2 : k === "orta" ? 1.25 : 1);
     this.renderer.setPixelRatio(oran);
+    this.composer?.setPixelRatio(oran);
+    if (this.ao) this.ao.enabled = k === "yuksek" && !this.zayif;
     this.renderer.shadowMap.enabled = k !== "dusuk";
+    this.renderer.shadowMap.type = k === "yuksek" && !this.zayif ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     this.gunes.shadow.mapSize.set(k === "yuksek" ? 2048 : 1024, k === "yuksek" ? 2048 : 1024);
     this.gunes.shadow.map?.dispose(); (this.gunes.shadow as any).map = null;
     this.sahne.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) m.needsUpdate = true; });
@@ -91,6 +119,7 @@ export class Studyo {
   boyutla() {
     const w = Math.max(1, this.kap.clientWidth), h = Math.max(1, this.kap.clientHeight);
     this.renderer.setSize(w, h, false);
+    this.composer?.setSize(w, h);
     this.kamera.aspect = w / h; this.kamera.updateProjectionMatrix();
   }
 
@@ -114,11 +143,11 @@ export class Studyo {
     }
     this.guncelle(dt, t);
     this.kontrol.update();
-    this.renderer.render(this.sahne, this.kamera);
+    this.ciz(dt);
   }
 
-  /** test ve ekran görüntüsü için: bir kare çiz */
-  ciz() { this.renderer.render(this.sahne, this.kamera); }
+  /** bir kare çiz: düşük kalitede son işlem atlanır (doğrudan çizim, kenar yumuşatma yok) */
+  ciz(dt = 1 / 60) { if (this.kalite === "dusuk") this.renderer.render(this.sahne, this.kamera); else this.composer.render(dt); }
 
   kapat() {
     cancelAnimationFrame(this.istek);
@@ -131,6 +160,7 @@ export class Studyo {
       const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
       for (const x of mats) { for (const v of Object.values(x)) if (v instanceof THREE.Texture) v.dispose(); x.dispose(); }
     });
+    this.composer.dispose?.();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

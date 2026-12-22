@@ -40,7 +40,7 @@ export class LigMasasi {
     this.arena.goster(k);
   }
 
-  genelBakis(sure = 1.1) { this.sahne.kameraGit({ x: 0.5, y: 0.5, z: 0.72 }, { x: 0, y: 0.02, z: 0 }, sure); }
+  genelBakis(sure = 1.1) { this.sahne.kameraGit({ x: 0.58, y: 0.66, z: 0.92 }, { x: 0, y: 0, z: 0 }, sure); }
   ustten(sure = 1.1) { this.sahne.kameraGit({ x: 0, y: 1.32, z: 0.02 }, { x: 0, y: 0, z: 0 }, sure); }
   yakin(sure = 1.1) { this.sahne.kameraGit({ x: 0.26, y: 0.17, z: 0.34 }, { x: 0, y: 0.03, z: 0 }, sure); }
 

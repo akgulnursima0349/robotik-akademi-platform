@@ -12,7 +12,7 @@ import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 /** ekran kartı zayıf mı: yazılım çizimi ya da işlemciyle birleşik kart (okul bilgisayarlarının çoğu) */
-function zayifKart(r: THREE.WebGLRenderer): boolean {
+export function zayifKart(r: THREE.WebGLRenderer): boolean {
   try {
     const gl = r.getContext(), uz = gl.getExtension("WEBGL_debug_renderer_info");
     const ad = String(gl.getParameter(uz ? uz.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
@@ -25,7 +25,7 @@ export const ARKA_RENK = 0xf1ede4;
 const MUREKKEP = 0x231f33;
 
 /* ---------- dokular ---------- */
-function kagitDokusu(): THREE.CanvasTexture {
+export function kagitDokusu(): THREE.CanvasTexture {
   /* 1 m'lik karo: 5 cm ince, 25 cm kalın çizgi */
   const n = 1024, cv = document.createElement("canvas"); cv.width = cv.height = n;
   const c = cv.getContext("2d")!;

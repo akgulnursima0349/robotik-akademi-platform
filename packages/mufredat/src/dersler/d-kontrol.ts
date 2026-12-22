@@ -43,8 +43,8 @@ export const D_KONTROL: DersTanimi = {
   },
   gorev: {
     tur: "ayar", pist: "s-viraj", acik: ["kd"], sabit: { kp: 0.06, taban: 100 },
-    degerlendirme: { olcut: "sapma", esikler: [15, 6, 3], enCokSure: 5 },
-    yonerge: "Sallanan robotu Kd ile sakinleştir. Tur 5 saniyede bitmeli; ortalama sapma 15 milimetrenin altındaysa bir, 6'nın altındaysa iki, 3'ün altındaysa üç yıldız."
+    degerlendirme: { olcut: "sapma", esikler: [15, 6, 4], enCokSure: 5 },
+    yonerge: "Sallanan robotu Kd ile sakinleştir. Tur 5 saniyede bitmeli; ortalama sapma 15 milimetrenin altındaysa bir, 6'nın altındaysa iki, 4'ün altındaysa üç yıldız."
   },
   gercek: {
     malzeme: [{ parca: "siroline", adet: 1 }, { parca: "cizgi-pisti", adet: 1 }],

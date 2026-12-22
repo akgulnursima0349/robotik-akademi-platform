@@ -7,6 +7,12 @@ import { siroline, type SiroLineModeli } from "@sra/sahne/siroline";
 import { HALI_KALINLIK, pistHalisi } from "./pist";
 
 export type KameraKipi = "takip" | "serbest" | "ust";
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function araPoz(a: CizgiKaresi["poz"], b: CizgiKaresi["poz"], f: number): CizgiKaresi["poz"] {
+  if (!a || !b) return a;
+  qa.set(...a.q).slerp(qb.set(...b.q), f);
+  return { y: a.y + (b.y - a.y) * f, q: [qa.x, qa.y, qa.z, qa.w] };
+}
 const yumusak = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export class CizgiSahnesi {
@@ -44,7 +50,7 @@ export class CizgiSahnesi {
 
   /** Bloğu robotun önüne koyar (robotun başlangıç konumuna göre) */
   private blokKoy() {
-    const r = this.robot.kok, yon = r.rotation.y;
+    const r = this.robot.kok, yon = this.yonu();
     const ileri = new THREE.Vector3(Math.cos(yon), 0, -Math.sin(yon));
     this.blok.position.copy(r.position).addScaledVector(ileri, 0.19).setY(HALI_KALINLIK + 0.025);
     this.blok.rotation.y = yon;
@@ -73,7 +79,7 @@ export class CizgiSahnesi {
   /** Robotun çevresinde yavaş dönen vitrin kamerası. */
   tanitim(mesafe = this.tanitimMesafesi) {
     const p = this.robot.kok.position, k = this.studyo.kontrol;
-    const ileri = new THREE.Vector3(Math.cos(this.robot.kok.rotation.y), 0, -Math.sin(this.robot.kok.rotation.y));
+    const ileri = new THREE.Vector3(Math.cos(this.yonu()), 0, -Math.sin(this.yonu()));
     k.target.copy(p).addScaledVector(ileri, 0.08).setY(0.02);
     this.studyo.kamera.position.copy(p).addScaledVector(ileri, 0.34 * mesafe + 0.08).add(new THREE.Vector3(0, 0.17 * mesafe, 0)).add(new THREE.Vector3(ileri.z, 0, -ileri.x).multiplyScalar(0.27 * mesafe));
     k.autoRotate = true;
@@ -126,7 +132,7 @@ export class CizgiSahnesi {
       const i = Math.min(o.kareler.length - 1, Math.floor(o.t / DONGU_ARALIGI));
       const a = o.kareler[i], b = o.kareler[Math.min(o.kareler.length - 1, i + 1)];
       const f = Math.max(0, Math.min(1, (o.t - a.t) / DONGU_ARALIGI));
-      const k: CizgiKaresi = { ...a, x: yumusak(a.x, b.x, f), y: yumusak(a.y, b.y, f), yon: yumusak(a.yon, b.yon, f), solTeker: yumusak(a.solTeker, b.solTeker, f), sagTeker: yumusak(a.sagTeker, b.sagTeker, f) };
+      const k: CizgiKaresi = { ...a, x: yumusak(a.x, b.x, f), y: yumusak(a.y, b.y, f), yon: yumusak(a.yon, b.yon, f), solTeker: yumusak(a.solTeker, b.solTeker, f), sagTeker: yumusak(a.sagTeker, b.sagTeker, f), poz: araPoz(a.poz, b.poz, f) };
       this.konumla(k);
       this.hali?.iz(k.x, k.y);
       this.kareDinle(a);
@@ -142,7 +148,7 @@ export class CizgiSahnesi {
   }
 
   private takipKamerasi(k: number) {
-    const p = this.robot.kok.position, yon = this.robot.kok.rotation.y;
+    const p = this.robot.kok.position, yon = this.yonu();
     const ileri = new THREE.Vector3(Math.cos(yon), 0, -Math.sin(yon));
     this.kamHedef.copy(p).addScaledVector(ileri, 0.2).setY(0.02);
     this.kamKonum.copy(p).addScaledVector(ileri, -0.22).setY(0.13);
@@ -152,11 +158,20 @@ export class CizgiSahnesi {
   }
 
   private konumla(k: CizgiKaresi) {
-    this.robot.kok.position.set(k.x / 1000, HALI_KALINLIK, -k.y / 1000);
-    this.robot.kok.rotation.y = k.yon;
+    if (k.poz) {
+      /* gerçek fizik karesi: gövdenin tam duruşu (kalkışta hafif şahlanma, virajda yatma ve kayma) */
+      this.robot.kok.position.set(k.x / 1000, HALI_KALINLIK + k.poz.y, -k.y / 1000);
+      this.robot.kok.quaternion.set(...k.poz.q);
+    } else {
+      this.robot.kok.position.set(k.x / 1000, HALI_KALINLIK, -k.y / 1000);
+      this.robot.kok.rotation.set(0, k.yon, 0);
+    }
     this.robot.tekerleriDondur(k.solTeker, k.sagTeker);
     this.robot.ledler(k.sensor);
   }
+
+  /** robotun yatay yönü (rad): gövde eğik olsa da dörtlükten */
+  private yonu() { const v = new THREE.Vector3(1, 0, 0).applyQuaternion(this.robot.kok.quaternion); return Math.atan2(-v.z, v.x); }
 
   kapat() { this.durdur(); this.studyo.kapat(); }
 }

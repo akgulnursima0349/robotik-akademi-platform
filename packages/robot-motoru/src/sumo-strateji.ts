@@ -46,7 +46,8 @@ export function durumBul(g: SumoGirdi): Durum {
 }
 
 /** Kartlardan robot beyni. Her raunt için yeni bir beyin kurulur (geri çekilme sayacı rauntlar arasında taşınmasın). */
-export function kartBeyni(k: StratejiKartlari): SumoBeyni {
+/** donusGucu: "Yerinde dön" kartlarının motor gücü; verilmezse kartın kendi değeri (oyunun hazır rakipleri eski hızla döner) */
+export function kartBeyni(k: StratejiKartlari, donusGucu?: number): SumoBeyni {
   let kacisBitis = -1, donusYonu = 0, sonT = -1;
   return (g) => {
     const t = g.zaman;
@@ -63,6 +64,7 @@ export function kartBeyni(k: StratejiKartlari): SumoBeyni {
       return [-200, -200];
     }
     const [sol, sag] = HAMLELER[h].pwm;
+    if (donusGucu !== undefined && (h === "sola-don" || h === "saga-don")) return [Math.sign(sol) * donusGucu, Math.sign(sag) * donusGucu];
     return [sol, sag];
   };
 }

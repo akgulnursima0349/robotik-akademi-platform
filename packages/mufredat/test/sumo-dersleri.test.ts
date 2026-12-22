@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { stratejiDegerlendir, BASLANGIC_KARTLARI, type StratejiKartlari } from "@sra/robot-motoru";
 import { dersiDogrula, ROBOTIK, SUMO_DERSLERI } from "../src";
 
-/** Her strateji görevi için üç yıldızlı bir örnek kart seti (testte doğrulanır, öğrenciye gösterilmez) */
+/** Her strateji görevi için üç yıldızlı bir örnek kart seti (gerçek fizikte doğrulanır, öğrenciye gösterilmez) */
 const UC_YILDIZ: Record<string, Partial<StratejiKartlari>> = {
   "sumo-kurallari": { "rakip-onde": "tam-ileri", hicbiri: "sola-don" },
   "rakibi-gormek": { "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-don", hicbiri: "saga-don" },
-  "ringde-kalmak": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-don", hicbiri: "saga-don" },
-  "itme-fizigi": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-don", hicbiri: "sola-don" },
-  "sumo-strateji": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-kavis", hicbiri: "saga-don" }
+  "ringde-kalmak": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-don", hicbiri: "yavas-ileri" },
+  "itme-fizigi": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-don", hicbiri: "yavas-ileri" },
+  "sumo-strateji": { "kenar-sol": "geri-saga", "kenar-sag": "geri-saga", "rakip-onde": "tam-ileri", "rakip-solda": "sola-don", "rakip-sagda": "saga-kavis", hicbiri: "sola-don" }
 };
 
 describe("Mini Sumo modülü", () => {

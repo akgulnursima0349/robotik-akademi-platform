@@ -6,7 +6,7 @@
    - Enkoder ve odometri, "kareyi kapat" görevi
    - Simülasyondan gerçeğe: aynı ayarın farklı robot sürümlerinde denenmesi
    Değerler "yaklaşık"tır; mBot2 ve 180 enkoderli motorun ürün bilgisindeki değerler kaynağıyla kullanılır. */
-import { Pist, siroBeyni, turKos, type CizgiBeyni, type CizgiSonucu } from "./cizgi";
+import { duzTurKos, Pist, siroBeyni, type CizgiBeyni, type CizgiSonucu } from "./cizgi";
 import { AYAR_PISTLERI } from "./cizgi-ayar";
 
 /** mBot2 (yaklaşık ölçüler): teker 64 mm lastik, iki teker arası ≈ 11,5 cm; enkoder 1° algılar; 1–200 dev/dk */
@@ -171,7 +171,8 @@ export function ornekliBeyin(beyin: CizgiBeyni, d: DonguAyari): CizgiBeyni {
 export const KONTROL_PISTI = "s-viraj";
 export function donguKos(a: CizgiAyari, d: DonguAyari, pistAdi = KONTROL_PISTI): CizgiSonucu {
   const p = AYAR_PISTLERI[pistAdi];
-  return turKos(new Pist(p.pist, p.zemin), ornekliBeyin(siroBeyni({ ...a, ek: 0, zemin: p.zemin }), d), p.sureSiniri);
+  /* kontrol modülü örnekleme aralığının etkisini gösterir: hep düzlem motorunda, aynı gecikme modeliyle */
+  return duzTurKos(new Pist(p.pist, p.zemin), ornekliBeyin(siroBeyni({ ...a, ek: 0, zemin: p.zemin }), d), p.sureSiniri);
 }
 /** Ders 3 görevi: döngü 20 ms'de bir çalışıyor (yavaş kart); pisti bitiren en hızlı ayar */
 export const YAVAS_DONGU: DonguAyari = { ornekleme: 20, gecikme: 0 };

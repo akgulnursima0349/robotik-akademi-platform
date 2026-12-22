@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { AYAR_BASLANGIC, AYAR_PISTLERI, ayarKos, ayarYildizi, Pist, siroBeyni, turKos, type AyarAdi } from "@sra/robot-motoru";
 import { CIZGI_DERSLERI, dersiDogrula, ROBOTIK, type DersTanimi } from "../src";
 
-/** Her ayar görevi için üç yıldızlı bir örnek ayar (testte doğrulanır, öğrenciye gösterilmez) */
+/** Her ayar görevi için üç yıldızlı bir örnek ayar (gerçek fizikte doğrulanır, öğrenciye gösterilmez) */
 const UC_YILDIZ: Record<string, Partial<Record<AyarAdi, number>>> = {
   "p-kontrol": { kp: 0.02 },
   "d-kontrol": { kd: 0.1 },
-  "pist-yarisi": { taban: 220, kp: 0.06, kd: 0.4 }
+  "pist-yarisi": { taban: 100, kp: 0.03, kd: 0.2 }
 };
 const ayarlar = (d: DersTanimi, ek: Partial<Record<AyarAdi, number>>) => {
   if (d.gorev.tur !== "ayar") throw new Error("ayar görevi değil");
@@ -38,7 +38,7 @@ describe("Çizgi İzleyen Robot modülü", () => {
     const dk = CIZGI_DERSLERI.find((d) => d.kimlik === "d-kontrol")!;
     if (dk.gorev.tur !== "ayar") throw new Error();
     /* çok büyük Kd: robot titreyerek yavaşlar, 5 saniye şartını tutmaz */
-    expect(ayarYildizi(dk.gorev.degerlendirme, ayarKos(dk.gorev.pist, ayarlar(dk, { kd: 0.8 })))).toMatchObject({ yildiz: 0, yorum: "yavas" });
+    expect(ayarYildizi(dk.gorev.degerlendirme, ayarKos(dk.gorev.pist, ayarlar(dk, { kd: 1 })))).toMatchObject({ yildiz: 0, yorum: "yavas" });
     /* Kd = 0: sallanır, sapma büyük */
     expect(ayarYildizi(dk.gorev.degerlendirme, ayarKos(dk.gorev.pist, ayarlar(dk, { kd: 0 }))).yildiz).toBe(0);
   });

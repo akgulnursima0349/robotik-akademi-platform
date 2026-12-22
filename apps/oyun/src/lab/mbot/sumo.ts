@@ -32,7 +32,8 @@ export function mbotSumoBeyni(kaynak: string): () => SumoBeyni & { hata: () => s
 }
 
 export const RAKIP_ADLARI: Record<HazirRakip, string> = { bekleyen: "Bekleyen kutu", arayan: "Dönerek arayan", saldiran: "Saldıran", kacan: "Kaçan" };
-export const rakipBeyni = (r: HazirRakip): SumoBeyni => kartBeyni(HAZIR_RAKIPLER[r].kartlar);
+/** Oyunun hazır rakipleri yerinde dönerken 170 güç kullanır (platformdaki kartlar gerçek fizik için daha yavaş döner) */
+export const rakipBeyni = (r: HazirRakip): SumoBeyni => kartBeyni(HAZIR_RAKIPLER[r].kartlar, 170);
 
 export interface MacSonucu { kazanan: 0 | 1 | null; raunt: [number, number]; rauntlar: (RauntSonucu & { dizilis: Dizilis })[] }
 /** oyuncu (0) ile hazır rakip (1) arasında en çok üç raunt; ikiyi alan kazanır */

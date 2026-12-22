@@ -17,6 +17,8 @@ async function yonlendir() {
   if (h === "vitrin/kenshin-fizik") { const { kenshinFizik } = await import("./sahne3d/kenshin-fizik"); void kenshinFizik(root); return; }
   if (h === "vitrin/fizik") { const { fizikOlcer } = await import("./sahne3d/fizik-olcer"); void fizikOlcer(root); return; }
   if (h.startsWith("vitrin")) { const { vitrin } = await import("./sahne3d/vitrin"); vitrin(root, h.split("/")[1] ?? ""); return; }
+  /* sumo ve çizgi izleyen gerçek fizikte (Rapier): simülasyon açan sayfalardan önce motorlar kurulur */
+  if (h === "lig" || h.startsWith("cizgi")) await (await import("@sra/fizik/motorlar")).fizikMotorlariniKur();
   if (h === "kar") karListe(root);
   else if (h.startsWith("kar/")) await karGorev(root, h.slice(4));
   else if (h === "lig") await lig(root);

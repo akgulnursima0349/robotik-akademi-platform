@@ -3,7 +3,7 @@
    solda ligin bugünkü düzlem motoru, sağda yeni 3D fizik (Rapier). "Toplu karşılaştırma" bütün örnek robotları
    birbiriyle, üç dizilişte iki motorda oynatır; sonuçları ve bir raundun hesaplanma süresini tabloya döker. */
 import { el } from "@sra/tasarim";
-import { DIZILISLER, rauntOyna, type Dizilis, type RauntSonucu, type SumoBeyni } from "@sra/robot-motoru";
+import { DIZILISLER, duzRauntOyna, type Dizilis, type RauntSonucu, type SumoBeyni } from "@sra/robot-motoru";
 import { ORNEK_ROBOTLAR, pythonBeyin } from "@sra/python";
 import { webglVar } from "@sra/sahne/studyo";
 
@@ -74,7 +74,7 @@ export async function sumoKarsilastir(root: HTMLElement) {
   const beyin = (i: number): SumoBeyni => pythonBeyin(ORNEK_ROBOTLAR[i].kod).beyin!;
   const hesapla = async (e: Eslesme): Promise<Sonuclar> => {
     let t = performance.now();
-    const eski = rauntOyna([beyin(e.a), beyin(e.b)], e.d, e.tohum);
+    const eski = duzRauntOyna([beyin(e.a), beyin(e.b)], e.d, e.tohum);
     const eskiMs = performance.now() - t;
     t = performance.now();
     const yeni = await fizikliRauntOyna([beyin(e.a), beyin(e.b)], e.d, e.tohum);

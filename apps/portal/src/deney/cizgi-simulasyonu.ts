@@ -2,6 +2,7 @@
    Fizik ve hesap Lab'daki çizgi robotunun aynısıdır (robot-motoru: ayarKos → turKos + siroBeyni). Hem "Dene" bölümünde
    (deney) hem ayar görevinde (yıldızlı) kullanılır. Hareketi azaltta koşu oynatılmaz; son durum ve iz hemen çizilir. */
 import { canliGrafik, el, kaydirici, yildizlar } from "@sra/tasarim/v2";
+import { fizikHazir } from "./fizik";
 import {
   AYAR_ARALIKLARI, AYAR_BASLANGIC, AYAR_PISTLERI, ayarKos, ayarYildizi, Pist, SIROLINE,
   type AyarAdi, type AyarDegerlendirme, type AyarKosusu, type AyarYorumu, type CizgiKaresi
@@ -123,7 +124,8 @@ export function cizgiSimulasyonu(a: SimAyari, o: SimSecenekleri = {}): HTMLEleme
     defter.prepend(satir);
     while (defter.children.length > 6) defter.lastElementChild!.remove();
   };
-  kosBtn.addEventListener("click", () => {
+  kosBtn.addEventListener("click", async () => {
+    await fizikHazir();
     durdur();
     kosu = ayarKos(a.pist, ayar);
     no++;
