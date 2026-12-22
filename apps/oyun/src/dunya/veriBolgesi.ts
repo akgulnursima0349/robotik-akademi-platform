@@ -4,6 +4,7 @@ import type { Bolge, BolgeHaritasi, Engel, Etkilesim, Giris, HaritaYeri } from "
 import { AraziVerisi, yolUzunluklari, yolaUzaklik, yolNoktasi, rastgele, type BolgeDosyasi } from "./arazi";
 import { araziAgi, agAyari, ufukAgi } from "./araziAgi";
 import { zeminRengi } from "./boya";
+import { detayDokusu, zeminDokusu, zeminMalzemesi } from "./zeminDokusu";
 import { suSeviyesi, suYuzu, type SuSeviyesi } from "./su";
 import { bitkiDagit, type BitkiYeri, type BosAlan } from "./bitki";
 import { KODLA_AGACLAR, agacCogalt, type KodlaAgac } from "./agaclar";
@@ -97,15 +98,11 @@ export class VeriBolgesi implements Bolge {
       this.sahne.add(this.kopru.nesne);
     }
 
-    /* 3. arazi ağı ve ufuk */
-    const malzeme = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
-    const rgb: [number, number, number] = [0, 0, 0];
-    const yolUz = (x: number, z: number) => this.yolaUzaklik(x, z);
-    this.sahne.add(araziAgi(a, (x, z, egim, cik) => {
-      zeminRengi({ sinif: a.ortuSinifi(x, z), egim, su: a.suUzakligi(x, z), yol: yolUz(x, z), x, z }, Y.mevsim, rgb);
-      cik[0] = rgb[0]; cik[1] = rgb[1]; cik[2] = rgb[2];
-    }, agAyari(yogunluk), malzeme));
-    if (kaynak.ufuk) this.sahne.add(ufukAgi(kaynak.ufuk, a.boyut, (y, egim, cik) => zeminRengi({ sinif: 30, egim, su: 99, yol: 99, x: y * 7.1, z: egim * 13 }, Y.mevsim, cik), malzeme));
+    /* 3. arazi ağı ve ufuk: zemin bölgenin tamamına boyanmış dokudan (yollar düzgün kenarlı), yakında ayrıntı dokusu */
+    const zemin = zeminDokusu(a, Y.mevsim, [...this.yollar.values()].map((y) => ({ noktalar: y.noktalar, yari: y.yari })), yogunluk < 0.6 ? 512 : 1024);
+    const malzeme = zeminMalzemesi(zemin, detayDokusu(), a.boyut);
+    this.sahne.add(araziAgi(a, null, agAyari(yogunluk), malzeme));
+    if (kaynak.ufuk) this.sahne.add(ufukAgi(kaynak.ufuk, a.boyut, (y, egim, cik) => zeminRengi({ sinif: 30, egim, su: 99, yol: 99, x: y * 7.1, z: egim * 13 }, Y.mevsim, cik), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 })));
 
     /* 4. su yüzü */
     if (this.su) {

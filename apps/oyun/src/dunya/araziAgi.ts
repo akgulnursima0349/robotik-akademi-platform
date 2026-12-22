@@ -1,4 +1,5 @@
-/* Arazinin ağı: parça parça, uzaklığa göre ayrıntısı azalır (LOD). Üçgen başına renk, düz gölgeleme (az çokgenli görünüm).
+/* Arazinin ağı: parça parça, uzaklığa göre ayrıntısı azalır (LOD). Köşeler paylaşılır, normaller yükseklik verisinden:
+   yamaçlar yumuşak gölgelenir. Renk iki yoldan gelir: boyalı zemin dokusu (uv: bölgenin tamamına yayılır) ya da köşe rengi.
    Parça kenarlarına aşağı sarkan etek eklenir: farklı ayrıntıdaki komşu parçaların arasında boşluk görünmez. */
 import * as THREE from "three";
 import type { AraziVerisi } from "./arazi";
@@ -17,7 +18,8 @@ export function agAyari(yogunluk: number): AgAyari {
 
 type Renk = (x: number, z: number, egim: number, cik: [number, number, number]) => void;
 
-export function araziAgi(a: AraziVerisi, renk: Renk, ayar: AgAyari, malzeme: THREE.Material): THREE.Group {
+/** renk null: köşe rengi yok, malzeme dokuyla boyar (uv bölgenin tamamına göre) */
+export function araziAgi(a: AraziVerisi, renk: Renk | null, ayar: AgAyari, malzeme: THREE.Material): THREE.Group {
   const grup = new THREE.Group(); grup.name = "arazi";
   const C = ayar.parca, hucre = a.N - 1, adet = Math.ceil(hucre / C);
   for (let pj = 0; pj < adet; pj++) for (let pi = 0; pi < adet; pi++) {
@@ -37,51 +39,61 @@ export function araziAgi(a: AraziVerisi, renk: Renk, ayar: AgAyari, malzeme: THR
   return grup;
 }
 
-function parcaGeometrisi(a: AraziVerisi, i0: number, j0: number, i1: number, j1: number, adim: number, renk: Renk): THREE.BufferGeometry {
+function parcaGeometrisi(a: AraziVerisi, i0: number, j0: number, i1: number, j1: number, adim: number, renk: Renk | null): THREE.BufferGeometry {
   const s = a.boyut / 2, h = a.h, N = a.N, A = a.adim;
   const xs: number[] = [], zs: number[] = [];
   for (let i = i0; i < i1; i += adim) xs.push(i); xs.push(i1);
   for (let j = j0; j < j1; j += adim) zs.push(j); zs.push(j1);
-  const nx = xs.length - 1, nz = zs.length - 1;
-  const etek = 2 * (nx + nz);
-  const p = new Float32Array((nx * nz * 2 + etek * 2) * 9), c = new Float32Array(p.length);
-  let k = 0;
+  const nx = xs.length, nz = zs.length;
+  /* köşeler: ızgara + etek (kenar boyunca bir halka daha, 3 m aşağıda) */
+  const halka = 2 * (nx - 1) + 2 * (nz - 1);
+  const say = nx * nz + halka;
+  const p = new Float32Array(say * 3), nrm = new Float32Array(say * 3), uv = new Float32Array(say * 2), c = renk ? new Float32Array(say * 3) : null;
   const rgb: [number, number, number] = [0, 0, 0], renkli = new THREE.Color();
-  const ucgen = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number, egim: number) => {
-    renk((ax + bx + cx) / 3, (az + bz + cz) / 3, egim, rgb);
-    renkli.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
-    p.set([ax, ay, az, bx, by, bz, cx, cy, cz], k);
-    for (let v = 0; v < 3; v++) { c[k + v * 3] = renkli.r; c[k + v * 3 + 1] = renkli.g; c[k + v * 3 + 2] = renkli.b; }
-    k += 9;
-  };
-  const X = (i: number) => -s + i * A, Z = (j: number) => -s + j * A, Y = (i: number, j: number) => h[j * N + i];
-  for (let b = 0; b < nz; b++) for (let q = 0; q < nx; q++) {
-    const ia = xs[q], ib = xs[q + 1], ja = zs[b], jb = zs[b + 1];
-    const x0 = X(ia), x1 = X(ib), z0 = Z(ja), z1 = Z(jb);
-    const y00 = Y(ia, ja), y10 = Y(ib, ja), y01 = Y(ia, jb), y11 = Y(ib, jb);
-    const w = x1 - x0, egim1 = Math.hypot(y10 - y00, y01 - y00) / w, egim2 = Math.hypot(y11 - y01, y11 - y10) / w;
-    /* köşegen yönü dama gibi değişir: ızgara çizgisi göze batmaz */
-    if ((q + b) % 2 === 0) {
-      ucgen(x0, y00, z0, x0, y01, z1, x1, y10, z0, egim1);
-      ucgen(x1, y10, z0, x0, y01, z1, x1, y11, z1, egim2);
-    } else {
-      ucgen(x0, y00, z0, x0, y01, z1, x1, y11, z1, egim1);
-      ucgen(x0, y00, z0, x1, y11, z1, x1, y10, z0, egim2);
+  const Y = (i: number, j: number) => h[Math.max(0, Math.min(N - 1, j)) * N + Math.max(0, Math.min(N - 1, i))];
+  const koy = (k: number, i: number, j: number, dy: number) => {
+    const x = -s + i * A, z = -s + j * A, y = Y(i, j) + dy;
+    p[k * 3] = x; p[k * 3 + 1] = y; p[k * 3 + 2] = z;
+    /* normal: ayrıntı düzeyinin adımıyla merkezi fark (uzak düzeyde küçük tümsekler gölge vermez) */
+    const e = Math.max(1, adim / 2), gx = (Y(i + e, j) - Y(i - e, j)) / (2 * e * A), gz = (Y(i, j + e) - Y(i, j - e)) / (2 * e * A);
+    const l = Math.hypot(gx, 1, gz);
+    nrm[k * 3] = -gx / l; nrm[k * 3 + 1] = 1 / l; nrm[k * 3 + 2] = -gz / l;
+    uv[k * 2] = (x + s) / a.boyut; uv[k * 2 + 1] = 1 - (z + s) / a.boyut;
+    if (c && renk) {
+      renk(x, z, Math.hypot(gx, gz), rgb); renkli.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
+      c[k * 3] = renkli.r; c[k * 3 + 1] = renkli.g; c[k * 3 + 2] = renkli.b;
     }
-  }
-  /* etek: kenar boyunca 3 m aşağı */
-  const SARK = 3;
-  const kenar = (ia: number, ja: number, ib: number, jb: number) => {
-    const xa = X(ia), za = Z(ja), xb = X(ib), zb = Z(jb), ya = Y(ia, ja), yb = Y(ib, jb);
-    ucgen(xa, ya, za, xb, yb - SARK, zb, xb, yb, zb, 0);
-    ucgen(xa, ya, za, xa, ya - SARK, za, xb, yb - SARK, zb, 0);
   };
-  for (let q = 0; q < nx; q++) { kenar(xs[q + 1], zs[0], xs[q], zs[0]); kenar(xs[q], zs[nz], xs[q + 1], zs[nz]); }
-  for (let b = 0; b < nz; b++) { kenar(xs[0], zs[b], xs[0], zs[b + 1]); kenar(xs[nx], zs[b + 1], xs[nx], zs[b]); }
+  for (let b = 0; b < nz; b++) for (let q = 0; q < nx; q++) koy(b * nx + q, xs[q], zs[b], 0);
+  const SARK = 3, indis: number[] = [];
+  /* üst yüz: köşegen yönü dama gibi değişir, ızgara çizgisi göze batmaz */
+  for (let b = 0; b < nz - 1; b++) for (let q = 0; q < nx - 1; q++) {
+    const v00 = b * nx + q, v10 = v00 + 1, v01 = v00 + nx, v11 = v01 + 1;
+    if ((q + b) % 2 === 0) indis.push(v00, v01, v10, v10, v01, v11);
+    else indis.push(v00, v01, v11, v00, v11, v10);
+  }
+  /* etek: kenarı saat yönünde dolaş; her kenar köşesinin altına bir köşe */
+  const kenar: number[] = [];
+  for (let q = 0; q < nx - 1; q++) kenar.push(q);                               // kuzey: batıdan doğuya
+  for (let b = 0; b < nz - 1; b++) kenar.push(b * nx + nx - 1);                 // doğu: kuzeyden güneye
+  for (let q = nx - 1; q > 0; q--) kenar.push((nz - 1) * nx + q);               // güney: doğudan batıya
+  for (let b = nz - 1; b > 0; b--) kenar.push(b * nx);                          // batı: güneyden kuzeye
+  kenar.forEach((v, k) => {
+    const alt = nx * nz + k, q = v % nx, b = Math.floor(v / nx);
+    koy(alt, xs[q], zs[b], -SARK);
+    /* eteğin normali yukarı: kenarda karanlık çizgi olmasın */
+    nrm.set(nrm.subarray(v * 3, v * 3 + 3), alt * 3);
+  });
+  for (let k = 0; k < kenar.length; k++) {
+    const a1 = kenar[k], b1 = kenar[(k + 1) % kenar.length], a2 = nx * nz + k, b2 = nx * nz + ((k + 1) % kenar.length);
+    indis.push(a1, a2, b1, b1, a2, b2, a1, b1, a2, b1, b2, a2);
+  }
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(p.subarray(0, k), 3));
-  g.setAttribute("color", new THREE.BufferAttribute(c.subarray(0, k), 3));
-  g.computeVertexNormals();
+  g.setAttribute("position", new THREE.BufferAttribute(p, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  if (c) g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+  g.setIndex(indis);
   g.computeBoundingSphere();
   return g;
 }

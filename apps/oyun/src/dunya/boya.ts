@@ -1,4 +1,4 @@
-/* Arazinin rengi: arazi örtüsü, eğim, suya ve yola yakınlıkla. Az çokgenli görünüm için üçgen başına tek renk. */
+/* Arazinin rengi: arazi örtüsü, eğim, suya ve yola yakınlıkla. Boyalı zemin dokusu (zeminDokusu.ts) ve harita bu paleti kullanır. */
 import { ORTU, konumGurultusu } from "./arazi";
 
 export type Mevsim = "sonbahar" | "kis";
@@ -21,9 +21,9 @@ function hsl(h: number, s: number, l: number, cik: [number, number, number]) {
   cik[0] = f(0); cik[1] = f(8); cik[2] = f(4);
 }
 
-/** sRGB renk (0–1) döndürür */
-export function zeminRengi(g: BoyaGirdisi, mevsim: Mevsim, cik: [number, number, number] = [0, 0, 0]): [number, number, number] {
-  const r = konumGurultusu(g.x, g.z) * 0.5, r2 = konumGurultusu(g.x * 0.13 + 7, g.z * 0.13 - 3);
+/** sRGB renk (0–1) döndürür. gurultu (0–1): varsayılan konuma bağlı benek; boyalı zemin yumuşak gürültü verir */
+export function zeminRengi(g: BoyaGirdisi, mevsim: Mevsim, cik: [number, number, number] = [0, 0, 0], gurultu: (x: number, z: number) => number = konumGurultusu): [number, number, number] {
+  const r = gurultu(g.x, g.z) * 0.5, r2 = gurultu(g.x * 0.13 + 7, g.z * 0.13 - 3);
   if (mevsim === "kis") {
     if (g.egim > 0.9) hsl(0.6, 0.06, 0.62 + r * 0.06, cik);
     else hsl(0.6, 0.18, 0.9 + r * 0.05, cik);
