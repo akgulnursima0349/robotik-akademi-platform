@@ -1,0 +1,41 @@
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+[oyun] js: {"x":-18,"z":40}
+[oyun] js: 1
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] konsol warning: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+[oyun] js: {"x":-84.5,"z":13}
+[oyun] js: {"x":-84.5,"z":13}
