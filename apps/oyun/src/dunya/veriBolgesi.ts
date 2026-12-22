@@ -163,10 +163,9 @@ export class VeriBolgesi implements Bolge {
     for (const n of Y.nesneler) bos.push({ x: n.konum[0], z: n.konum[1], r: (n.engel ?? 0) + 2 });
     if (this.kopru) for (const u of [-this.kopru.uzunluk / 2, this.kopru.uzunluk / 2]) { const p = this.kopruUcu(u); bos.push({ x: p[0], z: p[1], r: 5 }); }
     /* oyuncunun çevresinde çimen: boş alanlarda ve engellerin (yapı, ağaç) dibinde bitmez */
-    const ca = cimenAyari(this.yogunluk);
-    if (ca && this.zemin && Y.mevsim !== "kis") {
+    if (this.zemin && Y.mevsim !== "kis") {
       const engeller = this.engeller;
-      this.cimen = new Cimen(a, this.zemin, ca, (x, z) => bos.some((b) => (x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) || engeller.some((e) => (x - e.x) ** 2 + (z - e.z) ** 2 < (e.r + 0.3) ** 2));
+      this.cimen = new Cimen(a, this.zemin, cimenAyari(this.yogunluk), (x, z) => bos.some((b) => (x - b.x) ** 2 + (z - b.z) ** 2 < b.r * b.r) || engeller.some((e) => (x - e.x) ** 2 + (z - e.z) ** 2 < (e.r + 0.3) ** 2));
       this.sahne.add(this.cimen.nesne);
     }
     const s = a.boyut / 2, alan = { x0: -s, x1: s, z0: -s, z1: s };
@@ -326,6 +325,12 @@ export class VeriBolgesi implements Bolge {
     p.x += ux * fark; p.z += uz * fark;
     p.y = this.yukseklik(p.x, p.z);
     return true;
+  }
+
+  /** Grafik kalitesi değişti (oyun yavaşlayınca kendiliğinden de): çimen ve bulutlar ona göre */
+  kaliteUygula(yogunluk: number) {
+    this.cimen?.ayarla(cimenAyari(yogunluk));
+    this.gok.bulutKati(yogunluk < 0.6 ? 3 : 5);
   }
 
   guncelle(_dt: number, t: number, oyuncu: THREE.Vector3) {

@@ -58,6 +58,12 @@ export class Gok {
     sahne.add(this.gunes, this.gunes.target);
   }
 
+  /** bulut gürültüsünün kat sayısı (grafik kalitesi değişince; gölgelendirici bir kez yeniden derlenir) */
+  bulutKati(n: number) {
+    if (this.mat.defines.BULUT_KAT === n) return;
+    this.mat.defines.BULUT_KAT = n; this.mat.needsUpdate = true;
+  }
+
   /** göğün ufuk rengi (su yansıması için) */
   get ufukRengi(): THREE.Color { return this.mat.uniforms.ufuk.value as THREE.Color; }
 

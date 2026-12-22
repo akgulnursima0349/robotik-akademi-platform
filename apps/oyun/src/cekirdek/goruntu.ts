@@ -61,6 +61,7 @@ export class Goruntu {
   /** bölgenin sahnesine geçer; gölge çözünürlüğünü ve ışık ayarlarını uygular */
   bolgeyeUygula(b: Bolge) {
     this.bolge = b;
+    b.kaliteUygula?.(this.profil.yogunluk);
     this.gecis.scene = b.sahne;
     this.parlama.strength = b.isik.parlama;
     this.cizici.toneMappingExposure = b.isik.pozlama;

@@ -67,8 +67,12 @@ export class Cimen {
   private renk = new THREE.Color();
   private yukari = new THREE.Vector3(0, 1, 0);
 
-  constructor(private a: AraziVerisi, private zemin: Zemin, private ayar: CimenAyari, private engel: (x: number, z: number) => boolean) {
-    const enCok = Math.ceil((Math.PI * ayar.yaricap ** 2) / ayar.aralik ** 2 * 1.15);
+  private ayar: CimenAyari;
+  /** ayar null ise çimen gizli başlar (düşük kalite); kapasite en yüksek kaliteye göre: kalite sonradan artabilir */
+  constructor(private a: AraziVerisi, private zemin: Zemin, ayar: CimenAyari | null, private engel: (x: number, z: number) => boolean) {
+    const en = cimenAyari(1)!;
+    this.ayar = ayar ?? en;
+    const enCok = Math.ceil((Math.PI * en.yaricap ** 2) / en.aralik ** 2 * 1.15);
     const malzeme = new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide });
     const zaman = this.zaman;
     malzeme.onBeforeCompile = (sh) => {
@@ -98,6 +102,13 @@ export class Cimen {
     this.nesne.count = 0;
     this.nesne.castShadow = false; this.nesne.receiveShadow = true;
     this.nesne.frustumCulled = false;
+    this.nesne.visible = ayar !== null;
+  }
+
+  /** Grafik kalitesi değişti (oyun yavaşlayınca kendiliğinden de): null gizler */
+  ayarla(ayar: CimenAyari | null) {
+    this.nesne.visible = ayar !== null;
+    if (ayar && (ayar.yaricap !== this.ayar.yaricap || ayar.aralik !== this.ayar.aralik)) { this.ayar = ayar; this.merkez.set(Infinity, Infinity); }
   }
 
   /** zemin pikseli: renk (sRGB 0–1) ve yol örtücülüğü */
@@ -112,6 +123,7 @@ export class Cimen {
 
   guncelle(oyuncu: THREE.Vector3, t: number) {
     this.zaman.value = t;
+    if (!this.nesne.visible) return;
     const A = this.ayar.aralik;
     if (Math.hypot(oyuncu.x - this.merkez.x, oyuncu.z - this.merkez.y) < A * 4) return;
     this.merkez.set(oyuncu.x, oyuncu.z);

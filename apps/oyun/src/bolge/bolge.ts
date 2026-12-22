@@ -37,6 +37,8 @@ export interface Bolge {
   gece: number;
   carpisma(p: THREE.Vector3, r?: number): void;
   guncelle(dt: number, t: number, oyuncu: THREE.Vector3): void;
+  /** grafik kalitesi değişince (ayarlardan ya da oyun yavaşlayınca): bölgenin kaliteye bağlı süsleri */
+  kaliteUygula?(yogunluk: number): void;
   yukseklik(x: number, z: number): number;
   /** görev işaretleri için adlı yerin konumu (yoksa null) */
   yer(ad: string): THREE.Vector3 | null;
