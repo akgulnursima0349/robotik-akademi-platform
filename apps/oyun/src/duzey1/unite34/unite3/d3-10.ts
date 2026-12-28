@@ -58,7 +58,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "rehberli", tur: "kart", ad: "Devre mi program mı?", yonerge: "Robi belirtileri iki kutuya koydu ama iki tanesi yanlış yerde. Onları bul ve doğru kutuya taşı.", ipucu: "Parça ya da kablo ile ilgiliyse devre, bloklarla ilgiliyse program hatasıdır.",
-      veri: { tur: "ayir", onGosteri: ["dedektif-sirasi: belirti, devre, program basamakları sırayla parlar."], kutular: ["Devre hatası", "Program hatası"], kartlar: [
+      veri: { tur: "ayir", onGosteri: ["dedektif-sirasi: belirti, devre, program basamakları sırayla parlar.", "led-bacaklari: LED'in uzun bacağı artı, kısa bacağı eksidir.", "gevsek-kablo: deliğe tam oturmayan kablo devreyi keser; kabloyu sonuna kadar it."], kutular: ["Devre hatası", "Program hatası"], kartlar: [
         { ad: "LED ters takılmış", simge: "led-ters", kutu: "Devre hatası", neden: "LED'in uzun bacağı pine, kısa bacağı GND'ye gitmeli; bu bir parça yerleşimi sorunu." },
         { ad: "Direnç unutulmuş", simge: "direnc-yok", kutu: "Devre hatası", neden: "Direnç breadboard'a takılan bir parçadır." },
         { ad: "Kablo yanlış pine takılmış", simge: "kablo-yanlis", kutu: "Devre hatası", neden: "Kablonun yeri devredir; program doğru pini söylese de kablo başka yere gider." },

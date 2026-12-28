@@ -40,7 +40,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Keskin virajda ne oluyor?", yonerge: "Robi robotun keskin virajda neden kaybolduğunu gösteriyor. Soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["keskin-viraj: robot virajı geçerken sensörler sırayla beyaza düşer.", "hafiza-baloncugu: robot son yönü hatırlar.", "duraklar-pisti: çizgideki üç boşluk üç köyün durağıdır."], sorular: [
+      veri: { tur: "sec", onGosteri: ["keskin-viraj: robot virajı geçerken sensörler sırayla beyaza düşer.", "hafiza-baloncugu: robot son yönü hatırlar.", "duraklar-pisti: çizgideki üç boşluk üç köyün durağıdır.", "sayac-parmak: robot her durakta sayacını bir artırır: bir, iki, üç."], sorular: [
         { soru: "Robot keskin virajda çizgiden çıktı. Sensörler ne okur?", secenekler: ["İkisi beyaz", "İkisi siyah", "Yalnız sol siyah"], dogru: 0, aciklama: "Çizgi iki sensörün de dışında kaldı." },
         { soru: "Çizgiden çıkmadan hemen önce yalnız sol sensör siyahtı. Robot hangi yana dönmeli?", secenekler: ["Sola", "Sağa", "Geri"], dogru: 0, aciklama: "Çizgi en son sol tarafta görüldü." },
         { soru: "Robot son yönü nasıl hatırlar?", secenekler: ["Bir değişkene yazar", "Işığı yakar", "Durur"], dogru: 0, aciklama: "\"son\" değişkenine 1 (sol) ya da 2 (sağ) yazar." }

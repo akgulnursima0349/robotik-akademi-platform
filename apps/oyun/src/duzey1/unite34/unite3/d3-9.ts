@@ -50,7 +50,7 @@ const ders: Ders = {
   yeniBloklar: ["logic_operation"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Girdi, işlem, çıkış", yonerge: "Robi akıllı makinelerin üç adımını gösteriyor. Tablodaki boş kutuları doldur.",
-      veri: { tur: "doldur", onGosteri: ["girdi-islem-cikis: sensörden çıkan ok Arduino'ya, Arduino'dan çıkan ok motora gider.", "dongu-disi: eğer bloğu döngünün içine girince Robi her adımda yeniden bakar."], basliklar: ["Sensör (girdi)", "Karar (işlem)", "Hareket (çıkış)"], satirlar: [
+      veri: { tur: "doldur", onGosteri: ["girdi-islem-cikis: sensörden çıkan ok Arduino'ya, Arduino'dan çıkan ok motora gider.", "dongu-disi: eğer bloğu döngünün içine girince Robi her adımda yeniden bakar.", "su-sensoru-foto: sensörün çizgili kısmı suya girdikçe değer büyür."], basliklar: ["Sensör (girdi)", "Karar (işlem)", "Hareket (çıkış)"], satirlar: [
         { ad: "kanal", girdi: "Su seviyesi", islem: "Su yüksek mi?", cikti: null, secenekler: ["Kapak açılır", "Lamba yanar", "Zil susar"], dogru: "Kapak açılır" },
         { ad: "fan", girdi: "Işık", islem: null, cikti: "Fan döner", secenekler: ["Ortam aydınlık mı?", "Buton basılı mı?", "Su yüksek mi?"], dogru: "Ortam aydınlık mı?" },
         { ad: "tas", girdi: null, islem: "Bir şey 15 cm'den yakın mı?", cikti: "Motor durur", secenekler: ["Mesafe", "Işık", "Su seviyesi"], dogru: "Mesafe" }

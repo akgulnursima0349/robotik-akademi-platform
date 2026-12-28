@@ -42,7 +42,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_pin_mod", "ard_dijital_yaz"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Kartın parçaları", yonerge: "Robi kartın parçalarını gösteriyor. Sonra iki soruyu cevapla.",
-      veri: { tur: "sec", onGosteri: ["uno-foto: USB girişi parlar, Robi \"Programı buradan yüklüyoruz\" der.", "uno-foto: pin sıraları sırayla parlar: dijital, analog, güç.", "uno-foto: L ışığı yanıp söner, Robi \"Bu ışık 13. pine bağlı\" der.", "uno-pin-haritasi: pin grupları renkleriyle parlar: dijital lavanta, analog nane, güç şeftali."],
+      veri: { tur: "sec", onGosteri: ["uno-foto: USB girişi parlar, Robi \"Programı buradan yüklüyoruz\" der.", "uno-foto: pin sıraları sırayla parlar: dijital, analog, güç.", "uno-foto: L ışığı yanıp söner, Robi \"Bu ışık 13. pine bağlı\" der.", "uno-pin-haritasi: pin grupları renkleriyle parlar: dijital lavanta, analog nane, güç şeftali.", "usb-kablo: USB kablosunun düz ucu bilgisayara, kare ucu Uno'ya takılır."],
         sorular: [
           { soru: "Programı karta hangisinden yükleriz?", resim: "uno-foto", secenekler: ["USB girişi", "GND pini", "A0 pini"], dogru: 0, aciklama: "USB kablosu hem programı taşır hem de karta güç verir." },
           { soru: "Karttaki L ışığı hangi pine bağlı?", resim: "uno-foto", secenekler: ["2. pin", "13. pin", "5V"], dogru: 1, aciklama: "L ışığı 13. pine bağlıdır; 13'ü HIGH yapınca yanar." }

@@ -49,7 +49,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_pwm_yaz"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Güçlü motor, yardımcı sürücü", yonerge: "Robi motoru ve sürücüsünü tanıtıyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["motor-yerlesim: pilden çıkan kalın ok sürücüden motora gider; karttan çıkan ince oklar yalnız sürücüye.", "l298n-foto: IN1 ve IN2 değişince pervanenin yönü değişir."],
+      veri: { tur: "sec", onGosteri: ["motor-yerlesim: pilden çıkan kalın ok sürücüden motora gider; karttan çıkan ince oklar yalnız sürücüye.", "l298n-foto: IN1 ve IN2 değişince pervanenin yönü değişir.", "dcmotor-foto: DC motorun iki kablosu var; elektrik verince pervane döner.", "pil-yuvasi: dört pil motorlara güç verir: kırmızı kablo artı, siyah kablo eksi."],
         sorular: [
           { soru: "Motoru neden doğrudan karta bağlamayız?", resim: "motor-yerlesim", secenekler: ["Kartın pinleri yeterli akım veremez", "Motor ışık verir", "Kart motoru tanımaz"], dogru: 0, aciklama: "Motor çok akım ister; gücü pil verir, kart yalnız sürücüye ne yapacağını söyler." },
           { soru: "Motorun hızını hangi pinle ayarlarız?", resim: "l298n-foto", secenekler: ["ENA (PWM)", "GND", "OUT1"], dogru: 0, aciklama: "ENA'ya PWM yazarız: 0 durur, 255 en hızlı." }

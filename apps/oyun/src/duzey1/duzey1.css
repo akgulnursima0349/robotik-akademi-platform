@@ -268,7 +268,7 @@ html, body.d1-govde {
 /* Robi'nin anlatımına eşlik eden teknik çizim */
 .d1-gosteri-cizim:empty { display: none; }
 .d1-gosteri-cizim { width: min(100%, 440px); margin: 0 auto 10px; border-radius: 14px; background: #fff; border: 1px solid var(--cizgi); overflow: hidden; }
-.d1-gosteri-cizim svg { width: 100%; height: auto; display: block; }
+.d1-gosteri-cizim svg, .d1-gosteri-cizim img { width: 100%; height: auto; display: block; }
 
 /* Ünite 2 karoları: dersin zemini ve hikâye nesneleri (karolar.ts) */
 .d1-izgara[data-zemin="koy"] .d1-hucre { background: #eef4e2; }

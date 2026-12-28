@@ -53,7 +53,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Seranın sorunu", yonerge: "Robi seranın sorununu anlatıyor. Her durumda sera ne yapmalı, seç.",
-      veri: { tur: "sec", onGosteri: ["sera-ici: güneş doğar, pencere açılır; gece olur, lamba yanar.", "sera-proje-karti: sera kartında amaç, malzeme ve akış şeması sırayla parlar."], sorular: [
+      veri: { tur: "sec", onGosteri: ["sera-ici: güneş doğar, pencere açılır; gece olur, lamba yanar.", "sera-proje-karti: sera kartında amaç, malzeme ve akış şeması sırayla parlar.", "acilan-pencere: servo kolunu çevirdikçe sera penceresi açılır."], sorular: [
         { soru: "Güneşli bir öğle. Sera ne yapmalı?", secenekler: ["Pencereyi aç, lambayı söndür", "Pencereyi kapat, lambayı yak", "Hiçbir şey"], dogru: 0, aciklama: "Gündüz içerisi ısınır; pencere açılır, lambaya gerek yoktur." },
         { soru: "Gece oldu. Sera ne yapmalı?", secenekler: ["Pencereyi aç", "Pencereyi kapat, lambayı yak", "Lambayı söndür"], dogru: 1, aciklama: "Gece soğuk olur; pencere kapanır, fideler için lamba yanar." },
         { soru: "Sera hangi sensörle karar verir?", secenekler: ["Işık sensörü (LDR)", "Mesafe sensörü", "Buton"], dogru: 0, aciklama: "Gündüz mü gece mi, ışık sensörü söyler." }

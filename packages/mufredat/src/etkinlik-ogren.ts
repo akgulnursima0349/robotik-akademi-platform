@@ -28,6 +28,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
 
   /* ---------- Bilgisayarın içi ---------- */
   "girdi-cikti": {
+    gorsel: "bil-parcalar",
     metin: [
       "Bilgisayar üç iş yapar: bilgi alır, işler ve sonucu verir. Bilgisayara bilgi veren aygıtlara girdi aygıtı denir: klavye, fare, mikrofon, kamera, dokunmatik ekran.",
       "Bilgisayarın bize sonuç gösterdiği aygıtlar çıktı aygıtıdır: ekran, hoparlör, yazıcı, kulaklık. Bir de bilgiyi saklayan depolama aygıtları vardır: sabit disk, USB bellek, hafıza kartı.",
@@ -36,6 +37,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     biliyor: "Dokunmatik ekran hem girdi hem çıktı aygıtıdır: dokunuşunu alır, görüntüyü gösterir."
   },
   "bilgisayarin-beyni": {
+    gorsel: "bil-parcalar",
     metin: [
       "İşlemci (CPU) bilgisayarın beynidir: bütün hesapları o yapar ve saniyede milyarlarca küçük işlem bitirebilir.",
       "RAM, bilgisayarın çalışma masası gibidir. Açık programlar ve üzerinde çalıştığın dosya burada durur. Hızlıdır ama bilgisayar kapanınca içi boşalır.",
@@ -81,18 +83,21 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
 
   /* ---------- Dosyalar ve klasörler ---------- */
   klasorler: {
+    gorsel: "bil-dosya",
     metin: [
       "Bilgisayarda yaptığın her şey bir dosyada saklanır: bir resim, bir şarkı, bir ödev. Klasörler ise dosyaları düzenli tutmak için kullandığımız kutulardır.",
       "Dosyaları türüne ya da konusuna göre klasörlere koyarsan aradığını çabuk bulursun. Dosyalara da ne olduklarını anlatan adlar vermek iyi bir alışkanlıktır: “resim1” yerine “kale-çizimi”."
     ]
   },
   "cop-kutusu": {
+    gorsel: "bil-dosya",
     metin: [
       "Bir dosyayı sildiğinde çoğu zaman hemen yok olmaz, önce Çöp Kutusu'na (Geri Dönüşüm Kutusu) gider.",
       "Yanlışlıkla sildiğin bir dosyayı Çöp Kutusu'nu açıp “Geri yükle” diyerek eski yerine döndürebilirsin. Çöp Kutusu boşaltılınca dosyalar tamamen silinir, bu yüzden boşaltmadan önce içine bir göz at."
     ]
   },
   "uzanti-dedektifi": {
+    gorsel: "bil-dosya",
     metin: [
       "Dosya adının sonundaki noktadan sonraki kısma uzantı denir. Uzantı, dosyanın türünü ve hangi programla açılacağını söyler.",
       "Birkaç örnek: .png ve .jpg resim, .mp3 ses, .mp4 video, .docx yazı belgesi, .xlsx tablo, .pptx sunum, .py Python kodu, .zip sıkıştırılmış dosyadır. Bir .zip dosyasının içinde birçok dosya olabilir.",
@@ -101,6 +106,7 @@ export const ETKINLIK_OGREN: Record<string, EtkinlikOgren> = {
     biliyor: "Bazı bilgisayarlar uzantıları gizler. Dosya Gezgini'nin Görünüm menüsünden onları görünür yapabilirsin."
   },
   "dosya-yolu": {
+    gorsel: "bil-dosya",
     metin: [
       "Klasörlerin içinde başka klasörler olabilir. Bir dosyanın hangi klasörlerin içinden geçilerek bulunduğunu gösteren yazıya dosya yolu denir.",
       "Örneğin Belgeler / Okul / Fen / deney.docx yolu şunu söyler: Belgeler'i aç, içinde Okul'u aç, onun içinde Fen'i aç; deney.docx orada.",

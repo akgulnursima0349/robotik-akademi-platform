@@ -8,7 +8,8 @@ import { etkinlikYildizi, type EtkinlikVerisi } from "@sra/mufredat/etkinlik";
 import { d1Calistir, d1Ileti, type D1Kare, type D1Sonuc } from "@sra/robot-motoru";
 import { el, seslendir } from "../arayuz/el";
 import { etkinlikKur } from "../etkinlik/turler";
-import { karistir, SVG_CIZIMLERI } from "../etkinlik/yardimci";
+import { gorselAdiMi, karistir, SVG_CIZIMLERI } from "../etkinlik/yardimci";
+import { EKSIK_GORSELLER } from "@sra/mufredat/duzey1";
 import { D1Duzenleyici, TUS_AD } from "./duzenleyici";
 import { D1Harita } from "./harita";
 
@@ -288,6 +289,7 @@ export function kartSahnesiKur(alan: HTMLElement, _d: DuzeyBirDersi, s: KartSahn
       const g = gorseller[n], c = cumleler[n++];
       const svg = g ? SVG_CIZIMLERI.get(g) : undefined;
       if (svg) cizimYeri.innerHTML = svg;
+      else if (g && gorselAdiMi(g) && !EKSIK_GORSELLER.includes(g)) cizimYeri.replaceChildren(el("img", "", { src: `gorsel/duzey1/${g}.webp`, alt: "", width: "640", height: "480", decoding: "async", draggable: "false" })); // dosyalı resim (Gemini)
       balonlar.insertBefore(balon(c), gec);
       seslendir(c);
       if (d1Ayar.balonSuresi > 0) zamanlar.push(setTimeout(sonraki, d1Ayar.balonSuresi)); else sonraki();
