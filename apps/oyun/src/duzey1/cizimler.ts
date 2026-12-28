@@ -84,6 +84,48 @@ function unoKart(x: number, y: number, en = 200, boy = 140) {
   return s;
 }
 
+
+/* ---------- Düzey I blok düzenleyicisinin blokları (renkler duzey1.css ile aynı) ---------- */
+const B_HAREKET = "#c3caf4", B_DONGU = "#a9dcc6";
+const blokEni = (metin: string) => Math.max(70, metin.length * 7.4 + 30);
+/** tek satırlık blok: üstte girinti, altta çıkıntı */
+function blokCiz(x: number, y: number, metin: string, renk: string, en = blokEni(metin)) {
+  const d = `M${x} ${y + 6} Q${x} ${y} ${x + 6} ${y} L${x + 16} ${y} L${x + 20} ${y + 5} L${x + 32} ${y + 5} L${x + 36} ${y} L${x + en - 6} ${y} Q${x + en} ${y} ${x + en} ${y + 6} L${x + en} ${y + 30} Q${x + en} ${y + 36} ${x + en - 6} ${y + 36} L${x + 36} ${y + 36} L${x + 32} ${y + 41} L${x + 20} ${y + 41} L${x + 16} ${y + 36} L${x + 6} ${y + 36} Q${x} ${y + 36} ${x} ${y + 30} Z`;
+  return yol(d, M, 2, renk) + yazi(x + 12, y + 23, metin, { boyut: 13, hiza: "start", kalin: true });
+}
+/** kap blok (tekrar, eğer): başlık, iç boşluk, alt çene */
+function kapCiz(x: number, y: number, baslik: string, renk: string, icYukseklik = 44, en = Math.max(150, blokEni(baslik))) {
+  const h = 36, alt = 20, ic = 18;
+  const d = `M${x} ${y + 6} Q${x} ${y} ${x + 6} ${y} L${x + 16} ${y} L${x + 20} ${y + 5} L${x + 32} ${y + 5} L${x + 36} ${y} L${x + en - 6} ${y} Q${x + en} ${y} ${x + en} ${y + 6}`
+    + ` L${x + en} ${y + h} L${x + ic + 36} ${y + h} L${x + ic + 32} ${y + h + 5} L${x + ic + 20} ${y + h + 5} L${x + ic + 16} ${y + h} L${x + ic} ${y + h}`
+    + ` L${x + ic} ${y + h + icYukseklik} L${x + en} ${y + h + icYukseklik} L${x + en} ${y + h + icYukseklik + alt - 6} Q${x + en} ${y + h + icYukseklik + alt} ${x + en - 6} ${y + h + icYukseklik + alt}`
+    + ` L${x + 36} ${y + h + icYukseklik + alt} L${x + 32} ${y + h + icYukseklik + alt + 5} L${x + 20} ${y + h + icYukseklik + alt + 5} L${x + 16} ${y + h + icYukseklik + alt} L${x + 6} ${y + h + icYukseklik + alt} Q${x} ${y + h + icYukseklik + alt} ${x} ${y + h + icYukseklik + alt - 6} Z`;
+  return yol(d, M, 2, renk) + yazi(x + 12, y + 23, baslik, { boyut: 13, hiza: "start", kalin: true });
+}
+/** breadboard (üstten): iki güç şeridi, ortada oyuk */
+function breadboard(x: number, y: number, en = 220, boy = 120) {
+  let s = kutu(x, y, en, boy, "#f4f4f6", 8);
+  s += cizgi(x + 8, y + 12, x + en - 8, y + 12, KIRMIZI, 1.5) + cizgi(x + 8, y + boy - 12, x + en - 8, y + boy - 12, MAVI, 1.5);
+  s += `<rect x="${x + 6}" y="${y + boy / 2 - 4}" width="${en - 12}" height="8" fill="#dcdde3"/>`;
+  for (let i = 0; i < Math.floor((en - 24) / 12); i++) for (const yy of [y + 24, y + 34, y + 44, y + boy - 44, y + boy - 34, y + boy - 24]) s += `<rect x="${x + 14 + i * 12}" y="${yy - 2}" width="4" height="4" fill="#9aa0ad"/>`;
+  return s;
+}
+/** kablo: köşeli yol */
+const kablo = (d: string, renk: string) => yol(d, renk, 4);
+/** devre sembolleri için bağlantı ucu */
+const uc = (x: number, y: number) => daire(x, y, 3.5, M, M, 1);
+
+
+/** Arduino'nun bir pini: koyu kart parçası üstünde pin adı */
+const kartUcu = (x: number, y: number, ad: string) => kutu(x, y, 56, 28, KART_RENGI, 6) + yazi(x + 28, y + 19, ad, { boyut: 12, renk: BEYAZ, kalin: true });
+/** proje kartı: başlık şeridi, satırlar ve sağda fotoğraf ya da çizim kutusu */
+function projeKarti(baslik: string, satirlar: string[], renk: string, resim: string) {
+  let s = kutu(14, 14, 292, 212, BEYAZ, 12) + `<rect x="16" y="16" width="288" height="30" rx="10" fill="${renk}"/>` + yazi(30, 36, "Proje kartı", { boyut: 13, hiza: "start", kalin: true });
+  satirlar.forEach((a, i) => { const y = 74 + i * 40; s += yazi(26, y, a, { boyut: 10.5, hiza: "start" }) + cizgi(26, y + 10, 200, y + 10, "#e1e3ee", 1.5); });
+  s += `<rect x="212" y="96" width="82" height="96" rx="8" fill="#f6f6fa" stroke="#c9cce0" stroke-width="1.5" stroke-dasharray="5 4"/>` + (resim || yazi(253, 148, "fotoğraf", { boyut: 11, renk: SOLUK }));
+  return tuval(baslik, s);
+}
+
 /* ---------- çizimler ---------- */
 const C: Record<string, () => string> = {
   "uno-foto": () => tuval("Arduino Uno kartı ve bölümleri",
@@ -365,6 +407,107 @@ Object.assign(C, {
   "kontrol-listesi": () => { const o = ["Amaç cümlesi", "Malzeme listesi", "Akış şeması", "Test tablosu", "Hata günlüğü"]; let s = kutu(40, 14, 240, 212, BEYAZ, 12);
     o.forEach((a, i) => { const y = 50 + i * 38; s += kutu(60, y - 16, 24, 24, BEYAZ, 5) + yol(`M64 ${y - 4} L71 ${y + 3} L82 ${y - 12}`, YESIL, 4) + yazi(98, y + 2, a, { boyut: 14, hiza: "start", kalin: true }); });
     return tuval("Kontrol listesi: işaretlenmiş beş kutu", s); },
+
+  /* ---------- 28 Aralık: eksik Düzey I çizimleri ---------- */
+  "uno-pin-haritasi": () => {
+    let s = unoKart(60, 50, 200, 140);
+    s += `<rect x="106" y="52" width="144" height="16" rx="4" fill="${LAV_A}" opacity=".85"/>` + `<rect x="186" y="172" width="66" height="16" rx="4" fill="${NANE_A}" opacity=".9"/>` + `<rect x="116" y="172" width="66" height="16" rx="4" fill="${SEF_A}" opacity=".9"/>`;
+    s += etiket(178, 26, "Dijital pinler 0–13", 178, 54, LAV_Z) + etiket(252, 222, "Analog A0–A5", 220, 188, "#e3f4ec") + etiket(96, 222, "Güç: 5V, GND", 148, 188, "#fde8e2");
+    return tuval("Arduino Uno pin haritası: dijital pinler lavanta, analog pinler nane, güç pinleri şeftali", s);
+  },
+
+
+  "led-yerlesim": () => tuval("LED ve direnç devresi: 13. pin, LED'in uzun bacağı, kısa bacak, 220 ohm direnç, GND",
+    kartUcu(20, 30, "13") + kartUcu(20, 186, "GND") + kablo("M76 44 L143 44 L143 120", "#f08a24")
+    + led(150, 70, "#f0786f", 50, 40) + yazi(132, 108, "uzun (+)", { boyut: 11, hiza: "end" }) + yazi(166, 108, "kısa (−)", { boyut: 11, hiza: "start", renk: SOLUK })
+    + kablo("M157 124 L157 160 L196 160", "#30323d") + direnc(236, 160, 40) + yazi(236, 186, "220 Ω direnç", { boyut: 11 })
+    + kablo("M286 160 L300 160 L300 200 L76 200", "#30323d") + yazi(160, 232, "13 → LED → direnç → GND", { boyut: 13, kalin: true })),
+
+  "buton-sembol": () => tuval("Buton devre sembolü: açıkken iki uç ayrı, basılıyken birleşik",
+    yazi(84, 36, "açık", { kalin: true }) + uc(34, 110) + uc(134, 110) + cizgi(34, 110, 14, 110) + cizgi(134, 110, 154, 110) + cizgi(38, 108, 124, 82, M, 3) + cizgi(84, 82, 84, 60, M, 3) + cizgi(70, 60, 98, 60, M, 3)
+    + yazi(84, 160, "akım geçmez", { boyut: 11, renk: SOLUK })
+    + yazi(236, 36, "basılı", { kalin: true }) + uc(186, 110) + uc(286, 110) + cizgi(186, 110, 166, 110) + cizgi(286, 110, 306, 110) + cizgi(186, 104, 286, 104, M, 3) + cizgi(236, 104, 236, 74, M, 3) + cizgi(222, 74, 250, 74, M, 3)
+    + ok(236, 50, 236, 70, SEF, 3) + yazi(236, 160, "akım geçer", { boyut: 11, renk: YESIL })),
+
+  "buton-yerlesim": () => tuval("Buton devresi: butonun bir bacağı 2. pine, karşı bacağı GND'ye; buton breadboard'un oyuğunun üstünde",
+    breadboard(110, 50, 190, 130) + kutu(178, 98, 44, 34, "#30323d", 5) + daire(200, 115, 10, "#7a7d8c") + bacak(184, 84, 98) + bacak(216, 84, 98) + bacak(184, 132, 146) + bacak(216, 132, 146)
+    + kartUcu(14, 60, "2") + kartUcu(14, 160, "GND") + kablo("M70 74 L184 74 L184 84", "#f08a24") + kablo("M70 174 L216 174 L216 146", "#30323d")
+    + yazi(250, 40, "oyuğun üstünde", { boyut: 11 }) + yazi(160, 230, "2. pin → buton → GND", { boyut: 13, kalin: true })),
+
+  "buzzer-sembol": () => tuval("Buzzer devre sembolü: artı ve eksi uçlu hoparlör işareti",
+    cizgi(60, 120, 120, 120) + cizgi(200, 120, 260, 120) + uc(60, 120) + uc(260, 120)
+    + yol("M120 100 L140 100 L140 140 L120 140 Z", M, 2.5, LAV_A) + yol("M140 100 L176 78 L176 162 L140 140 Z", M, 2.5, LAV_A) + cizgi(176, 120, 200, 120)
+    + dalga(196, 92, 1, 2, SEF, 0.5) + yazi(60, 100, "+", { boyut: 22, kalin: true, renk: KIRMIZI }) + yazi(260, 100, "−", { boyut: 22, kalin: true, renk: MAVI })
+    + yazi(160, 200, "buzzer", { boyut: 13, kalin: true })),
+
+  "buzzer-yerlesim": () => tuval("Buzzer devresi: artı ucu 8. pine, eksi ucu GND'ye",
+    breadboard(110, 50, 190, 130) + daire(205, 100, 26, "#30323d") + daire(205, 100, 6, "#5b5e6e") + yazi(192, 90, "+", { boyut: 14, renk: BEYAZ, kalin: true }) + bacak(195, 126, 146) + bacak(215, 126, 146)
+    + kartUcu(14, 60, "8") + kartUcu(14, 160, "GND") + kablo("M70 74 L150 74 L150 156 L195 156 L195 146", "#f08a24") + kablo("M70 174 L215 174 L215 146", "#30323d")
+    + yazi(160, 230, "8. pin → buzzer (+) … (−) → GND", { boyut: 13, kalin: true })),
+
+  "ldr-sembol": () => tuval("LDR devre sembolü: direnç kutusu ve üstüne gelen iki ışık oku",
+    cizgi(40, 140, 110, 140) + cizgi(210, 140, 280, 140) + uc(40, 140) + uc(280, 140) + kutu(110, 124, 100, 32, BEYAZ, 2)
+    + ok(120, 50, 146, 112, SARI, 3.5) + ok(160, 46, 186, 108, SARI, 3.5) + yazi(160, 200, "LDR: ışıkla direnci değişir", { boyut: 13, kalin: true })),
+
+  "hcsr04-yerlesim": () => {
+    let s = kutu(160, 14, 140, 56, MAVI, 8) + daire(195, 42, 18, "#c7ccd6") + daire(195, 42, 11, "#30323d") + daire(265, 42, 18, "#c7ccd6") + daire(265, 42, 11, "#30323d");
+    const ad = ["VCC", "Trig", "Echo", "GND"], pin = ["5V", "7", "8", "GND"], renk = [KIRMIZI, "#f08a24", "#3fae6a", "#30323d"];
+    ad.forEach((a, i) => { const x = 185 + i * 30, y = 112 + i * 28; s += bacak(x, 70, 80) + yazi(x, 94, a, { boyut: 10, kalin: true }) + kablo(`M${x} 100 L${x} ${y} L76 ${y}`, renk[i]) + kartUcu(20, y - 14, pin[i]); });
+    return tuval("HC-SR04 bağlantısı: VCC 5V'a, Trig 7. pine, Echo 8. pine, GND GND'ye", s + yazi(160, 234, "VCC→5V · Trig→7 · Echo→8 · GND→GND", { boyut: 12, kalin: true }));
+  },
+  "servo-yerlesim": () => tuval("Servo bağlantısı: turuncu sinyal kablosu 9. pine, kırmızı 5V'a, kahverengi GND'ye",
+    kutu(210, 70, 90, 54, MAVI, 8) + kutu(196, 86, 118, 14, MAVI, 4) + daire(236, 70, 14, BEYAZ) + yol("M236 70 L236 40 L248 40 L248 70", M, 2, BEYAZ)
+    + kartUcu(14, 40, "9") + kartUcu(14, 100, "5V") + kartUcu(14, 160, "GND")
+    + kablo("M70 54 L180 54 L180 92 L210 92", "#f08a24") + kablo("M70 114 L170 114 L170 104 L210 104", KIRMIZI) + kablo("M70 174 L160 174 L160 116 L210 116", "#7b4a2a")
+    + yazi(160, 230, "sinyal → 9 · + → 5V · − → GND", { boyut: 13, kalin: true })),
+  "duraklar-pisti": () => {
+    let s = kutu(10, 30, 300, 190, "#f6f3ea", 14, "#d9d3c2");
+    s += yol("M24 170 C60 120 100 120 130 150 C160 180 200 180 230 140 C250 112 280 110 300 130", "#20232b", 10);
+    const bosluk = [[78, 128], [178, 166], [266, 116]] as const;
+    for (const [x, y] of bosluk) s += daire(x, y, 13, "#f6f3ea", "#f6f3ea", 0);
+    const ad = ["Yukarıköy", "Ortaköy", "Aşağıköy"], renk = [NANE_A, SARI, SEF_A];
+    bosluk.forEach(([x, y], i) => { const ty = y - 74; s += cizgi(x, ty + 22, x, y - 16, "#8b5a2b", 3) + kutu(x - 38, ty, 76, 22, renk[i], 6) + yazi(x, ty + 15, ad[i], { boyut: 11, kalin: true }); });
+    return tuval("Duraklı çizgi pisti: çizgideki üç boşluk Yukarıköy, Ortaköy ve Aşağıköy durakları", s);
+  },
+  "cizgi-pisti": () => {
+    let s = kutu(10, 20, 300, 200, "#f6f3ea", 14, "#d9d3c2");
+    s += yol("M40 190 L40 70 C40 40 70 40 100 40 L220 40 C270 40 280 70 280 100 C280 140 230 140 200 140 L120 140 C90 140 90 190 130 190 L270 190", "#20232b", 9);
+    s += yazi(80, 120, "düz", { boyut: 12, renk: SOLUK }) + yazi(250, 76, "kavis", { boyut: 12, renk: SOLUK }) + robotUst(40, 170, "siyah", "siyah", LAV_A);
+    return tuval("Çizgi pisti: düz bölümler, yumuşak kavisler ve robotun başladığı yer", s);
+  },
+
+  "dongu-disi": () => tuval("Eğer bloğu sürekli tekrarla'nın dışında bir kez bakar; içinde her adımda bakar",
+    blokCiz(16, 24, "", B_DONGU, 140) + yazi(28, 47, "eğer önüm kapalıysa", { boyut: 10, hiza: "start", kalin: true }) + kapCiz(16, 72, "sürekli tekrarla", B_DONGU, 46, 140) + blokCiz(34, 110, "ileri git", B_HAREKET, 110) + carpi(140, 200, 14)
+    + kapCiz(168, 24, "sürekli tekrarla", B_DONGU, 98, 140) + kapCiz(186, 62, "", B_DONGU, 46, 116) + yazi(196, 85, "eğer önüm kapalıysa", { boyut: 9, hiza: "start", kalin: true }) + blokCiz(204, 100, "sağa dön", B_HAREKET, 90) + yol("M260 214 L270 224 L292 200", YESIL, 5)),
+  "seri-ekran": () => {
+    let s = kutu(30, 20, 260, 200, "#1f2230", 10) + `<rect x="30" y="20" width="260" height="30" rx="10" fill="#2c3042"/>` + yazi(46, 40, "Seri ekran", { boyut: 12, hiza: "start", renk: BEYAZ, kalin: true });
+    [512, 498, 487, 301, 288, 640, 655, 649].forEach((v, i) => { s += `<text x="46" y="${72 + i * 19}" font-size="13" font-family="monospace" fill="#a9dcc6">Işık: ${v}</text>`; });
+    return tuval("Seri ekran: alt alta akan ışık değerleri", s + ok(270, 70, 270, 200, "#5b5e6e", 2));
+  },
+
+  /* sayfada kurulan şablonlar */
+  "cetvel-tablosu": () => { let s = kutu(30, 20, 260, 200, BEYAZ, 10) + `<rect x="32" y="22" width="256" height="36" fill="${LAV_A}"/>` + cizgi(160, 20, 160, 220, LAV, 2);
+    for (let i = 1; i < 5; i++) s += cizgi(30, 58 + i * 32, 290, 58 + i * 32, "#e1e3ee", 2);
+    s += yazi(95, 38, "Gerçek uzaklık", { boyut: 11, kalin: true }) + yazi(95, 52, "(cetvel)", { boyut: 10, renk: SOLUK }) + yazi(225, 38, "Sensörün ölçtüğü", { boyut: 11, kalin: true }) + yazi(225, 52, "(seri ekran)", { boyut: 10, renk: SOLUK });
+    ["10 cm", "20 cm", "30 cm", "50 cm", "80 cm"].forEach((a, i) => { s += yazi(95, 80 + i * 32, a, { boyut: 12 }); });
+    return tuval("Cetvel karşılaştırma tablosu: gerçek uzaklık ve sensörün ölçtüğü", s); },
+  "turnuva-tablosu": () => { let s = kutu(16, 16, 288, 208, BEYAZ, 10) + `<rect x="18" y="18" width="284" height="30" fill="${SARI}"/>`;
+    ["Takım", "Maç", "Gal.", "Puan"].forEach((a, i) => { s += yazi([70, 160, 210, 262][i], 38, a, { boyut: 12, kalin: true }); });
+    ["A grubu", "B grubu"].forEach((g, gi) => { s += yazi(26, 70 + gi * 84, g, { boyut: 11, hiza: "start", kalin: true, renk: LAV });
+      for (let r = 0; r < 2; r++) { const y = 92 + gi * 84 + r * 26; s += cizgi(18, y - 18, 302, y - 18, "#e1e3ee", 1.5) + daire(36, y - 5, 7, [SEF_A, NANE_A, LAV_A, SARI][gi * 2 + r], M, 1.5); } });
+    return tuval("Turnuva tablosu: gruplar, maçlar, galibiyetler ve puanlar", s); },
+  "bos-proje-karti": () => projeKarti("Boş proje kartı: grup adı, makinenin adı, amaç, fotoğraf kutusu", ["Grup adı", "Makinenin adı", "Amaç"], LAV_A, ""),
+  "trafik-isigi-proje-karti": () => projeKarti("Trafik ışığı proje kartı: amaç, malzeme, akış şeması", ["Amaç: yayaya güvenli geçiş", "Malzeme: 3 LED, 3 direnç", "Akış şeması"], SEF_A,
+    kutu(239, 108, 28, 70, "#30323d", 6) + daire(253, 122, 8, KIRMIZI, M, 1) + daire(253, 143, 8, SARI, M, 1) + daire(253, 164, 8, YESIL, M, 1)),
+  "park-sensoru-proje-karti": () => projeKarti("Park sensörü proje kartı: amaç, malzeme, akış şeması", ["Amaç: duvara yaklaşınca uyar", "Malzeme: HC-SR04, buzzer", "Akış şeması"], NANE_A,
+    kutu(222, 130, 56, 30, MAVI, 6) + daire(236, 145, 8, "#c7ccd6") + daire(264, 145, 8, "#c7ccd6")),
+  "sera-proje-karti": () => projeKarti("Akıllı sera proje kartı: amaç, malzeme, akış şeması", ["Amaç: fideler susuz kalmasın", "Malzeme: su sensörü, servo", "Akış şeması"], "#d9efe0",
+    yol("M226 170 L226 134 L253 114 L280 134 L280 170 Z", M, 2, "#e8f4fb") + yol("M253 170 C253 156 245 150 239 146 M253 162 C253 152 261 146 267 144", YESIL, 3)),
+  "duzey-1-belgesi": () => tuval("Düzey I belgesi: öğrencinin adı, tamamlanan dört ünite ve Robi imzası",
+    kutu(14, 14, 292, 212, "#fffaf0", 14, SARI, 4) + kutu(22, 22, 276, 196, "none", 10, SARI, 1.5) + yazi(160, 52, "Düzey I Belgesi", { boyut: 18, kalin: true })
+    + cizgi(80, 92, 240, 92, SOLUK, 1.5) + yazi(160, 86, "öğrencinin adı", { boyut: 11, renk: SOLUK })
+    + [NANE_A, LAV_A, SEF_A, SARI].map((r, i) => daire(88 + i * 48, 132, 16, r) + yazi(88 + i * 48, 137, String(i + 1), { boyut: 13, kalin: true })).join("")
+    + yazi(160, 166, "dört ünite tamam", { boyut: 11, renk: SOLUK }) + yol("M196 200 C206 186 214 206 224 192 C232 182 240 202 252 190", LAV, 2.5) + yazi(224, 214, "Robi", { boyut: 10, renk: SOLUK })),
   "sumo-ringi": () => tuval("Sumo ringi: siyah daire, kenarında beyaz şerit", ring() + yazi(160, 126, "ring", { boyut: 16, renk: BEYAZ, kalin: true }) + etiket(266, 214, "beyaz kenar", 228, 186))
 });
 

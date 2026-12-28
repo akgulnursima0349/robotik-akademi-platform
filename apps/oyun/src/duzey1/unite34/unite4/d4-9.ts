@@ -33,7 +33,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Parça parça kur", yonerge: "Robi bir makinenin nasıl kurulacağını gösteriyor. Soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["parca-parca: önce LED kurulup denenir, sonra sensör, en son servo eklenir."], sorular: [
+      veri: { tur: "sec", onGosteri: ["parca-parca: önce LED kurulup denenir, sonra sensör, en son servo eklenir.", "bos-proje-karti: grubunun kartını bu boş kartla doldurursun."], sorular: [
         { soru: "Sera makinesini kurmaya nereden başlarız?", secenekler: ["Bir parçayı kurup deneyerek", "Hepsini bir kerede kurup sonunda deneyerek"], dogru: 0, aciklama: "Tek parçada hata bulmak kolaydır." },
         { soru: "LED denendi ve yandı. Sırada ne var?", secenekler: ["Sensörü ekleyip yeniden denemek", "Projeyi bitmiş saymak", "LED'i sökmek"], dogru: 0, aciklama: "Her yeni parçadan sonra yeniden deneriz." },
         { soru: "Servo dönmedi. İlk ne yaparız?", secenekler: ["Hata günlüğüne yazar, kabloları şemayla karşılaştırırız", "Yeni bir servo isteriz", "Servoyu çıkarıp unuturuz"], dogru: 0, aciklama: "Önce sorunu yazar, sonra en olası nedeni kontrol ederiz." }

@@ -50,7 +50,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_analog_oku", "ard_seri_baslat", "ard_seri_yaz"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Işığı gören direnç", yonerge: "Robi LDR'yi tanıtıyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["ldr-foto: el feneri yaklaşır, LDR'nin üstündeki sayı büyür.", "ldr-yerlesim: elektriğin yolu 5V'tan GND'ye parlar; A0 ortadaki noktayı okur."],
+      veri: { tur: "sec", onGosteri: ["ldr-foto: el feneri yaklaşır, LDR'nin üstündeki sayı büyür.", "ldr-yerlesim: elektriğin yolu 5V'tan GND'ye parlar; A0 ortadaki noktayı okur.", "ldr-sembol: ışık okları dirence değer, direnç küçülür.", "seri-ekran: ışık değerleri alt alta akar; el feneri yaklaşınca sayılar büyür."],
         sorular: [
           { soru: "Bu devrede ışık artınca okunan değer ne olur?", resim: "ldr-yerlesim", secenekler: ["Büyür", "Küçülür", "Hiç değişmez"], dogru: 0, aciklama: "Işık artınca LDR'nin direnci azalır, A0'daki değer büyür." },
           { soru: "LDR'yi hangi pine bağlarız?", secenekler: ["Analog pin (A0)", "Dijital pin (13)"], dogru: 0, aciklama: "Işık değişen bir değerdir; analog pin 0–1023 arası okur." }

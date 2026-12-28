@@ -41,7 +41,7 @@ const ders: Ders = {
   yeniBloklar: ["mbot_cizgi"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Sensör ne görüyor?", yonerge: "Robi çizgi sensörünün okuduklarını gösteriyor. Her resimde sensörlerin ne okuduğunu seç.",
-      veri: { tur: "sec", onGosteri: ["cizgi-sensoru-foto: sensörün iki ışık noktası yanar.", "cizgi-sensoru-sembol: robot çizgide kayarken daireler siyah ve beyaz olur."], sorular: [
+      veri: { tur: "sec", onGosteri: ["cizgi-sensoru-foto: sensörün iki ışık noktası yanar.", "cizgi-sensoru-sembol: robot çizgide kayarken daireler siyah ve beyaz olur.", "cizgi-pisti: robot pistte düz bölümden kavise doğru ilerler."], sorular: [
         { soru: "Robot çizginin tam üstünde. Sensörler ne okur?", resim: "durum-ikisi-siyah", secenekler: ["İkisi siyah", "Yalnız sol siyah", "İkisi beyaz"], dogru: 0, aciklama: "Çizgi iki sensörün de altında." },
         { soru: "Robot biraz sağa kaymış, çizgi solunda kalmış. Sensörler ne okur?", resim: "durum-sol-siyah", secenekler: ["Yalnız sağ siyah", "Yalnız sol siyah", "İkisi siyah"], dogru: 1, aciklama: "Çizgi yalnız sol sensörün altında." },
         { soru: "Robot çizgiden tamamen çıkmış. Sensörler ne okur?", resim: "durum-ikisi-beyaz", secenekler: ["İkisi siyah", "İkisi beyaz", "Yalnız sağ siyah"], dogru: 1, aciklama: "İki sensörün altı da beyaz zemin." }

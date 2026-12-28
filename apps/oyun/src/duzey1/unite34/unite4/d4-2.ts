@@ -64,7 +64,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Köprüdeki sorun", yonerge: "Robi köprüdeki sorunu anlatıyor. Soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["kopru-iki-yon: iki araç köprünün ortasında karşılaşır.", "isik-zaman-cizelgesi: kırmızı, yeşil, sarı çubukları sırayla dolar."], sorular: [
+      veri: { tur: "sec", onGosteri: ["kopru-iki-yon: iki araç köprünün ortasında karşılaşır.", "isik-zaman-cizelgesi: kırmızı, yeşil, sarı çubukları sırayla dolar.", "trafik-isigi-proje-karti: proje kartında amaç, malzeme ve akış şeması yer alır."], sorular: [
         { soru: "Köprüdeki sorun ne?", secenekler: ["İki yönden gelen araçlar aynı anda köprüye giriyor", "Köprü çok uzun", "Köprüde ışık yok, hava karanlık"], dogru: 0, aciklama: "Tek şeritte iki yön sırayla geçmeli." },
         { soru: "Bu projede ışık hangi sırayla yanar?", secenekler: ["Kırmızı, yeşil, sarı", "Sarı, sarı, yeşil", "Yeşil, kırmızı, yeşil"], dogru: 0, aciklama: "Kırmızıda dur, yeşilde geç, sarıda hazırlan; sonra yeniden kırmızı." },
         { soru: "Hangi durum asla olmamalı?", secenekler: ["İki yön aynı anda kırmızı", "İki yön aynı anda yeşil", "Bir yön sarı"], dogru: 1, aciklama: "İki yön aynı anda yeşil olursa araçlar köprünün ortasında karşılaşır." }

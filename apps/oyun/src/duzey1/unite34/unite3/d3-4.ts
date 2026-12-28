@@ -47,7 +47,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_ton", "ard_ton_dur"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Sesin frekansı", yonerge: "Robi buzzer'ı ve nota merdivenini gösteriyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["buzzer-foto: buzzer titrer, ses dalgaları çıkar.", "nota-merdiveni: Robi do'dan la'ya basamak basamak çıkar, her basamakta nota çalar."],
+      veri: { tur: "sec", onGosteri: ["buzzer-foto: buzzer titrer, ses dalgaları çıkar.", "nota-merdiveni: Robi do'dan la'ya basamak basamak çıkar, her basamakta nota çalar.", "buzzer-sembol: artı ucu pine, eksi ucu GND'ye bağlanır.", "buzzer-yerlesim: 8. pinden çıkan kablo buzzer'ın artı ucuna gider."],
         sorular: [
           { soru: "Hangi frekans daha ince ses verir?", resim: "nota-merdiveni", secenekler: ["262 Hz", "440 Hz"], dogru: 1, aciklama: "Frekans büyüdükçe ses incelir; 440 Hz la notasıdır." },
           { soru: "İki notanın karışmaması için aralarına ne koyarız?", secenekler: ["Bekle bloğu", "Pin modu", "Başka bir buzzer"], dogru: 0, aciklama: "Buzzer çal bloğu beklemez; arkasına bekle koyarız." }

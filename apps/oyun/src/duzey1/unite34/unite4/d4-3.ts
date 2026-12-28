@@ -61,7 +61,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Üç bölge", yonerge: "Robi mesafe bölgelerini gösteriyor. Traktörün her konumunda hangi ışığın yanacağını seç.",
-      veri: { tur: "sec", onGosteri: ["mesafe-bolgeleri: traktör geri geri yaklaşırken bölgeler sırayla parlar."], sorular: [
+      veri: { tur: "sec", onGosteri: ["mesafe-bolgeleri: traktör geri geri yaklaşırken bölgeler sırayla parlar.", "park-sensoru-proje-karti: park sensörünün kartında amaç ve malzeme sırayla parlar."], sorular: [
         { soru: "Traktör duvara 60 cm uzakta. Hangi ışık yanar?", secenekler: ["Yeşil", "Sarı", "Kırmızı"], dogru: 0, aciklama: "40 cm ve üstü güvenli bölge: yeşil." },
         { soru: "Traktör duvara 30 cm uzakta. Hangi ışık yanar?", secenekler: ["Yeşil", "Sarı", "Kırmızı"], dogru: 1, aciklama: "20 ile 40 arası dikkat bölgesi: sarı." },
         { soru: "Traktör duvara 10 cm uzakta. Ne olur?", secenekler: ["Yeşil yanar", "Kırmızı yanar ve zil öter", "Hiçbir şey"], dogru: 1, aciklama: "20 cm'nin altı tehlike bölgesi." }

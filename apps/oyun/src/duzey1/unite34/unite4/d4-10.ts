@@ -35,7 +35,7 @@ const ders: Ders = {
   yeniBloklar: [],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "İyi sunum", yonerge: "Robi iyi bir sunumun parçalarını gösteriyor. Soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["sunum-karti: dört kutu sırayla parlar: sorun, çözüm, nasıl çalışıyor, test sonucu."], sorular: [
+      veri: { tur: "sec", onGosteri: ["sunum-karti: dört kutu sırayla parlar: sorun, çözüm, nasıl çalışıyor, test sonucu.", "turnuva-tablosu: gruplar ve maçlar tabloya yazılır.", "duzey-1-belgesi: dört ünite bitince belgen hazır olur."], sorular: [
         { soru: "Sunuma nasıl başlarız?", secenekler: ["Makinenin çözdüğü sorunu söyleyerek", "Kabloların rengini sayarak", "Özür dileyerek"], dogru: 0, aciklama: "Dinleyen önce neden bu makineyi yaptığımızı bilmeli." },
         { soru: "\"Feneri tutunca pencere açıldı\" sunumun hangi parçası?", secenekler: ["Test sonucu", "Sorun", "Amaç"], dogru: 0, aciklama: "Denediğimizi ve gördüğümüzü anlatıyor." },
         { soru: "3 dakikalık sunumda en iyisi hangisi?", secenekler: ["Makineyi çalıştırıp göstermek", "Programın her bloğunu okumak"], dogru: 0, aciklama: "Bir gösterim pek çok cümleden iyi anlatır." }

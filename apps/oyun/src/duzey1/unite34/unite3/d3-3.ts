@@ -45,7 +45,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_dijital_oku", "controls_if", "logic_compare", "kontrol_bekle_kadar", "DEGISKENLER"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Butonun içi", yonerge: "Robi butonun içini gösteriyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["buton-foto: butona basılınca içteki iki şerit birbirine değer.", "pullup-cizim: bırakıkken pin HIGH, basılınca LOW okur."],
+      veri: { tur: "sec", onGosteri: ["buton-foto: butona basılınca içteki iki şerit birbirine değer.", "pullup-cizim: bırakıkken pin HIGH, basılınca LOW okur.", "buton-sembol: basılınca sembolün iki ucu birleşir, akım geçer.", "buton-yerlesim: buton oyuğun üstüne oturur; bir bacağı 2. pine, karşı bacağı GND'ye gider."],
         sorular: [
           { soru: "Buton basılınca ne olur?", resim: "buton-foto", secenekler: ["İki ucu birbirine bağlanır", "Işık verir", "Ses çıkarır"], dogru: 0, aciklama: "Buton bir anahtardır: basınca yol tamamlanır." },
           { soru: "İç direnç açıkken buton basılıyken pin ne okur?", resim: "pullup-cizim", secenekler: ["HIGH", "LOW"], dogru: 1, aciklama: "Buton pini GND'ye bağlar; pin LOW okur." }

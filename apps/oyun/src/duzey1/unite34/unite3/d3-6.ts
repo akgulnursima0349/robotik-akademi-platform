@@ -46,7 +46,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_mesafe", "math_arithmetic"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Sesin yankısı", yonerge: "Robi mesafe sensörünü tanıtıyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["hcsr04-yanki: Trig'den çıkan ses duvara çarpar, Echo'ya geri döner.", "hcsr04-foto: dört bacak sırayla parlar: VCC, Trig, Echo, GND."],
+      veri: { tur: "sec", onGosteri: ["hcsr04-yanki: Trig'den çıkan ses duvara çarpar, Echo'ya geri döner.", "hcsr04-foto: dört bacak sırayla parlar: VCC, Trig, Echo, GND.", "hcsr04-yerlesim: dört kablo sırayla parlar: 5V, 7. pin, 8. pin, GND.", "cetvel-tablosu: cetvelle ölçtüğün ve sensörün ölçtüğü yan yana yazılır."],
         sorular: [
           { soru: "Hangi bacak sesi gönderir?", resim: "hcsr04-foto", secenekler: ["Trig", "Echo", "GND"], dogru: 0, aciklama: "Trig tetikler: ses buradan gönderilir; Echo yankıyı dinler." },
           { soru: "Engel yaklaşınca yankı nasıl gelir?", resim: "hcsr04-yanki", secenekler: ["Daha çabuk", "Daha geç"], dogru: 0, aciklama: "Yol kısaldığı için ses daha çabuk geri gelir." }

@@ -18,7 +18,7 @@ const kartlar = UNITE34_DERSLERI.flatMap((d) => d.sahneler.flatMap((s, i) => (s.
 
 describe("teknik çizimler", () => {
   it("her çizim geçerli, başlıklı SVG; katalogda var, eksik listesinde yok", () => {
-    expect(CIZIM_ADLARI.length).toBe(75);
+    expect(CIZIM_ADLARI.length).toBe(95);
     for (const ad of CIZIM_ADLARI) {
       const svg = cizim(ad)!;
       const belge = new DOMParser().parseFromString(svg, "image/svg+xml");

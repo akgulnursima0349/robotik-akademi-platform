@@ -46,7 +46,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_bekle", "kontrol_surekli", "controls_repeat_ext"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "LED'in bacakları", yonerge: "Robi LED'i ve direnci tanıtıyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["led-foto: uzun bacak parlar, Robi \"Uzun bacak artı, pine gider\" der.", "led-sembol: üçgenin yönü elektriğin yönüdür.", "direnc-foto: Robi \"Direnç LED'i korur\" der."],
+      veri: { tur: "sec", onGosteri: ["led-foto: uzun bacak parlar, Robi \"Uzun bacak artı, pine gider\" der.", "led-sembol: üçgenin yönü elektriğin yönüdür.", "direnc-foto: Robi \"Direnç LED'i korur\" der.", "led-yerlesim: elektrik 13. pinden çıkar, LED'den ve dirençten geçip GND'ye döner."],
         sorular: [
           { soru: "LED'in hangi bacağı pine bağlanır?", resim: "led-foto", secenekler: ["Uzun bacak", "Kısa bacak"], dogru: 0, aciklama: "Uzun bacak artıdır (anot); pinden gelen elektrik buradan girer." },
           { soru: "LED'in yanına neden direnç koyarız?", resim: "direnc-foto", secenekler: ["Daha çok parlasın diye", "Fazla akım LED'i bozmasın diye", "Rengi değişsin diye"], dogru: 1, aciklama: "Direnç akımı azaltır ve LED'i korur." }

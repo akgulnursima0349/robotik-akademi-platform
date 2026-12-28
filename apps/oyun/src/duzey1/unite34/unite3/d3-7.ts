@@ -46,7 +46,7 @@ const ders: Ders = {
   yeniBloklar: ["ard_servo_yaz"],
   sahneler: [
     { no: 1, rol: "gosteri", tur: "kart", ad: "Kol döner", yonerge: "Robi servo motoru tanıtıyor. Sonra soruları cevapla.",
-      veri: { tur: "sec", onGosteri: ["servo-aci: kol 0'dan 90'a, sonra 180'e döner; açılar iletkide parlar.", "servo-foto: üç kablo sırayla parlar: turuncu sinyal, kırmızı +, kahverengi −."],
+      veri: { tur: "sec", onGosteri: ["servo-aci: kol 0'dan 90'a, sonra 180'e döner; açılar iletkide parlar.", "servo-foto: üç kablo sırayla parlar: turuncu sinyal, kırmızı +, kahverengi −.", "servo-yerlesim: turuncu kablo 9. pine, kırmızı 5V'a, kahverengi GND'ye gider."],
         sorular: [
           { soru: "SG90 servo en çok kaç dereceye döner?", resim: "servo-aci", secenekler: ["90", "180", "360"], dogru: 1, aciklama: "Bu servo 0 ile 180 derece arasında döner." },
           { soru: "Turuncu kablo nereye bağlanır?", resim: "servo-foto", secenekler: ["Bir pine (sinyal)", "GND'ye"], dogru: 0, aciklama: "Turuncu kablo açı bilgisini taşır; pine bağlanır." }
