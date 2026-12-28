@@ -1,0 +1,1 @@
+Ses: tr_TR-dfki-medium (Piper, rhasspy/piper-voices), hız 1.1
