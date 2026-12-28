@@ -1,5 +1,6 @@
 /* Adım izle, dur de: Robi hazır bir programı adım adım yürür; çocuk yanlış adımı görünce dur düğmesine basar. */
 import { ac, calistir, type Yon } from "@sra/robot-motoru/yol-bul";
+import { SABIT_SESLER } from "../ses-listesi";
 import type { OoBolum } from "@sra/mufredat/okul-oncesi";
 import { durSvg, el, gorsel, okSvg, robi, YON_ADI } from "../cizim";
 import { bekle, parla, type TurBaglam, type TurEkrani } from "./ortak";
@@ -81,7 +82,7 @@ export function adimIzle(b: TurBaglam<Extract<OoBolum, { tur: "adim-izle" }>>): 
     }
     if (adim < bl.yanlisAdim) {
       b.yanlis();
-      if (!erkenSoylendi) { erkenSoylendi = true; void b.soyle("oo-erken-dur", "Bu adım doğruydu, izlemeye devam!"); }
+      if (!erkenSoylendi) { erkenSoylendi = true; void b.soyle("oo-erken-dur", SABIT_SESLER["oo-erken-dur"]); }
       return;
     }
     b.yanlis();

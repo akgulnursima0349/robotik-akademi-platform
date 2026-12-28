@@ -1,0 +1,40 @@
+# Okul öncesi seslendirmesi (Google Cloud Text-to-Speech). Kendiliğinden çalışmaz: Actions sekmesinden elle başlatılır.
+# Anahtar GOOGLE_TTS_KEY adlı repo secret'ında durur. "sesler" yalnız Türkçe sesleri listeler; "uret" mp3'leri üretip
+# ses-uretim dalına yazar, oradan dinlenip ana dala alınır.
+name: Ses üret
+on:
+  workflow_dispatch:
+    inputs:
+      mod:
+        description: "sesler (Türkçe sesleri listeler) ya da uret"
+        default: sesler
+        type: choice
+        options: [sesler, uret]
+      ses:
+        description: "Ses adı (boşsa kadın Chirp 3 HD sesi)"
+        default: ""
+permissions:
+  contents: write
+concurrency: { group: ses, cancel-in-progress: false }
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Seslendir
+        env:
+          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
+          S_MOD: ${{ inputs.mod }}
+          S_SES: ${{ inputs.ses }}
+        run: npx -y tsx@4 araclar/ses/uret.ts "$S_MOD" $S_SES
+      - name: ses-uretim dalına yaz
+        if: inputs.mod == 'uret'
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
+          git checkout -b ses-uretim
+          git add apps/oyun-bahcesi/public/ses araclar/ses/uretilen.json
+          git commit -q -m "Okul öncesi seslendirmesi" && git push -q -f origin ses-uretim

@@ -1,5 +1,6 @@
 /* Köy haritası, bölge patikası, albüm, dans ve belge. */
 import { OO_BOLGELER, type OoBolge } from "@sra/mufredat/okul-oncesi";
+import { SABIT_SESLER } from "./ses-listesi";
 import { DOST, dugme, el, gorsel, ikonSvg, robi } from "./cizim";
 import { ilerleme } from "./ilerleme";
 import { soyle, sus } from "./ses";
@@ -7,7 +8,7 @@ import { pop, sevinc } from "./efekt";
 import { bekle, parla } from "./tur/ortak";
 import { cikartmaSeridi, dostGorseli } from "./bolum";
 
-const ONCE_BURASI = () => void soyle("oo-once-burasi", "Önce burayı bitirelim!");
+const ONCE_BURASI = () => void soyle("oo-once-burasi", SABIT_SESLER["oo-once-burasi"]);
 
 /** Bir bölümün çıkartması: bölgenin rengi + bölgenin resimlerinden biri */
 export function cikartma(b: OoBolge, no: number, sinif = ""): HTMLElement {
@@ -150,5 +151,5 @@ export function belgeEkrani(kok: HTMLElement) {
     el("span", "ob-bosluk"),
     dugme(`<svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>`, "Belgeyi yazdır (öğretmen)", "ob-dugme--yazdir", () => print()));
   kok.replaceChildren(el("main", "ob-belge", { "aria-label": "Belge" }, ust, kagit));
-  void soyle("oo-belge", "Tebrikler! Bütün dostlarına yardım ettin.");
+  void soyle("oo-belge", SABIT_SESLER["oo-belge"]);
 }

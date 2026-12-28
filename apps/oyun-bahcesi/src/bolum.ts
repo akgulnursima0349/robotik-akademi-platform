@@ -1,5 +1,6 @@
 /* Bölüm çerçevesi: hoparlör, ev, Robi, dost, 13 çıkartma yuvası; yardım merdiveni ve bitiş akışı. */
 import { OO_BOLGELER, ooBolum, type OoBolge, type OoBolum } from "@sra/mufredat/okul-oncesi";
+import { BASARI, YUMUSAK } from "./ses-listesi";
 import { dugme, el, gorsel, robi, type RobiHali } from "./cizim";
 import { ilerleme } from "./ilerleme";
 import { soyle, sus } from "./ses";
@@ -14,8 +15,6 @@ import { adimIzle } from "./tur/adim-izle";
 import { final } from "./tur/final";
 import { cikartma, dansEt } from "./ekranlar";
 
-const YUMUSAK = ["Hmm, bir daha bakalım.", "Neredeyse oldu!", "Birlikte deneyelim.", "Az kaldı, tekrar dene."];
-const BASARI = ["Yaşasın!", "Başardın!", "Harika bir yol buldun!"];
 let yumusakSira = 0, basariSira = 0;
 
 export const dostGorseli = (b: OoBolge, hal: "bekliyor" | "seviniyor") => b.gorseller.find((g) => g.ad.endsWith(`-${hal}`))?.ad ?? `dost-${hal}`;
