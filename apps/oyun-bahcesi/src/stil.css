@@ -780,7 +780,7 @@ body { overscroll-behavior: none; }
     gap: 12px;
     background: #FAF7F2;
   }
-  .ob-cevir-yazi { margin: 0; font: 700 20px/1.3 var(--ob-yazi, inherit); color: #5563C1; }
+  .ob-cevir-yazi { margin: 0; font: 700 20px/1.3 "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif; color: #5563C1; }
   .ob-cevir svg { width: 160px; height: 160px; }
   .ob-cevir-tel { transform-origin: 60px 60px; animation: ob-cevir 2.4s ease-in-out infinite; }
 }

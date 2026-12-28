@@ -129,10 +129,10 @@ const STIL = `
 .dr-masa__aciklama{position:absolute;left:16px;right:16px;bottom:12px;margin:0;z-index:2;font-weight:700;font-size:var(--sra2-boy-1);color:var(--sra2-murekkep-2);background:rgba(255,253,248,.85);border-radius:12px;padding:8px 12px}
 .dr-masa__sag{min-width:0;background:var(--sra2-krem,#fffaf0)}
 .dr-masa .dr-anlat{grid-template-columns:1fr}
-.dr-masa__sag .as-menu{display:none}
+.dr-masa__sag .as-menu,.dr-masa>.as-ust .as-menu{display:none}
 .dr-masa .dr-gorsel--masa{display:none}
 .dr-masa__klasik{position:absolute;right:12px;top:12px;z-index:4;display:inline-flex;align-items:center;min-height:44px;font:700 13px var(--sra2-yazi);background:#fff;border-radius:999px;padding:0 16px;color:var(--sra2-mor-taban);text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-.dr-masa .etiket-katmani { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .dr-masa .etiket { position: absolute; left: 0; top: 0; width: 0; height: 0; } .dr-masa .etiket-nokta { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #e3262f; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); } .dr-masa .etiket-cizgi { position: absolute; left: 0; top: -0.5px; height: 1.5px; background: #17144a; transform-origin: 0 50%; opacity: .7; } .dr-masa .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 11px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: #17144a; border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); } .dr-masa .etiket-yazi:hover { background: #17144a; color: #fff; }
+.dr-masa .etiket-katmani { position: absolute; inset: 0; pointer-events: none; overflow: hidden; } .dr-masa .etiket { position: absolute; left: 0; top: 0; width: 0; height: 0; } .dr-masa .etiket-nokta { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: #e3262f; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); } .dr-masa .etiket-cizgi { position: absolute; left: 0; top: -0.5px; height: 1.5px; background: #17144a; transform-origin: 0 50%; opacity: .7; } .dr-masa .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 12px "JetBrains Mono", monospace; letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: #17144a; border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); } .dr-masa .etiket-yazi:hover { background: #17144a; color: #fff; }
 @media (max-width:900px){.dr-masa{grid-template-columns:1fr}.dr-masa__sol{position:relative;height:46svh}}
 @media (max-width:600px){.dr-masa__kart{top:52px}}
 @media (max-width:900px){.dr-anlat{grid-template-columns:1fr}.dr-gorsel{aspect-ratio:16/9}.dr-gorsel--dolu[data-tur=cizim]{aspect-ratio:auto}}
@@ -197,12 +197,18 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
   const masaKart = el("div", "dr-masa__kart");
   if (masaModu) {
     const sol = el("div", "dr-masa__sol", {}, el("a", "dr-masa__klasik", { href: `#ders/${d.kimlik}/klasik` }, "Klasik görünüm"), masaKart);
-    root.replaceChildren(el("div", "dr-masa", {}, sol, el("div", "dr-masa__sag", {}, sayfa)));
+    const kok = el("div", "dr-masa", {}, sol, el("div", "dr-masa__sag", {}, sayfa));
+    root.replaceChildren(kok);
+    /* dar ekranda masa üstte, sağ sütun altta kalır: site başlığı masanın üstüne alınır */
+    const dar = matchMedia("(max-width:900px)");
+    const basligiYerlestir = () => { if (dar.matches) kok.prepend(ust); else sayfa.prepend(ust); };
+    basligiYerlestir();
+    dar.addEventListener("change", basligiYerlestir);
     void import("../gorsel/masa-zemini").then(({ MasaZemini }) => {
       if (!sol.isConnected) return;
       masa = new MasaZemini(d.modul as import("../gorsel/masa-zemini").MasaModulu); sol.prepend(masa.kap); sol.append(masa.aciklama);
       masaAniUygula();
-      const ayril = () => { if (!sol.isConnected || location.hash !== `#ders/${d.kimlik}`) { masa?.kapat(); masa = null; removeEventListener("hashchange", ayril); } };
+      const ayril = () => { if (!sol.isConnected || location.hash !== `#ders/${d.kimlik}`) { masa?.kapat(); masa = null; dar.removeEventListener("change", basligiYerlestir); removeEventListener("hashchange", ayril); } };
       addEventListener("hashchange", ayril);
     });
   } else root.replaceChildren(sayfa);

@@ -208,3 +208,5 @@ body { display: flex; flex-direction: column; min-height: 100vh }
 @media (max-width: 600px) { .n-sema .n-alt { font-size: 14px } .n-sema .n-ad { font-size: 15px } }
 .n-kaydir { display: none; margin: -8px 0 0; font-size: var(--sra-yazi-s); color: var(--sra-murekkep-3) }
 @media (max-width: 700px) { .n-kaydir { display: block } }
+/* Geri bağlantıları parmakla rahat dokunulsun */
+.l-geri { display: inline-flex; align-items: center; min-height: 44px }
