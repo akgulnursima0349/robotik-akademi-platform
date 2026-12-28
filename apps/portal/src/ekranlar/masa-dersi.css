@@ -165,7 +165,7 @@
 .masa-dersi .etiket { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .masa-dersi .etiket-nokta { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--kirmizi); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
 .masa-dersi .etiket-cizgi { position: absolute; left: 0; top: -0.5px; height: 1.5px; background: var(--murekkep); transform-origin: 0 50%; opacity: .7; }
-.masa-dersi .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 11px var(--kod); letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: var(--murekkep); border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); }
+.masa-dersi .etiket-yazi { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer; font: 700 12px var(--kod); letter-spacing: .04em; text-transform: uppercase; background: var(--beyaz); color: var(--murekkep); border: 1px solid rgba(23,20,74,.25); border-radius: 7px; padding: 4px 8px; box-shadow: 0 4px 12px -4px rgba(23,20,74,.35); }
 .masa-dersi .etiket-yazi:hover { background: var(--murekkep); color: #fff; }
 .masa-dersi .etiket--ad .etiket-nokta,.masa-dersi .etiket--ad .etiket-cizgi { display: none; }
 .masa-dersi .etiket--ad .etiket-yazi { pointer-events: none; color: #fff; border: 0; padding: 3px 8px; letter-spacing: .14em; transform-origin: 0 0; }

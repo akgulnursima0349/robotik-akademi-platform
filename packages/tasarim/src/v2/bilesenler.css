@@ -95,6 +95,11 @@
 .s2-secici > button:active { transform: translateY(var(--sra2-taban-1)); box-shadow: none }
 .s2-secici > button[aria-checked="true"] { background: var(--sra2-mor); color: #fff; box-shadow: 0 var(--sra2-taban-1) 0 var(--sra2-mor-taban) }
 .s2-secici > button:focus-visible { box-shadow: 0 var(--sra2-taban-1) 0 var(--sra2-kart-taban), var(--sra2-odak) }
+/* Telefonda dört seçenek 3 + 1 diye kırılmasın: iki sütun, eşit düğmeler */
+@media (max-width: 480px) {
+  .s2-secici:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .s2-secici:has(> :nth-child(4):last-child) > button { padding: 0 12px }
+}
 .s2-sekmeler { display: flex; gap: 4px; padding: 5px; border-radius: var(--sra2-kose-hap); background: var(--sra2-lavanta); width: max-content; max-width: 100%; overflow-x: auto }
 .s2-sekmeler > [role="tab"] { min-height: var(--sra2-hedef); padding: 0 18px; border: 0; border-radius: var(--sra2-kose-hap); background: transparent; color: var(--sra2-murekkep); font: 800 var(--sra2-boy-2) var(--sra2-yazi); cursor: pointer; white-space: nowrap }
 .s2-sekmeler > [role="tab"][aria-selected="true"] { background: var(--sra2-gece); color: #fff }

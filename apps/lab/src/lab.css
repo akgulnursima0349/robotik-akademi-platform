@@ -19,7 +19,7 @@ body { display: flex; flex-direction: column; min-height: 100vh }
 
 /* ---------- liste sayfaları ---------- */
 .l-sayfa { flex: 1; padding-block: var(--sra-bosluk-6) var(--sra-bosluk-8); display: flex; flex-direction: column; gap: var(--sra-bosluk-5) }
-.l-geri { font-weight: 600; font-size: var(--sra-yazi-s); color: var(--sra-murekkep-2); text-decoration: none; align-self: flex-start }
+.l-geri { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; font-size: var(--sra-yazi-s); color: var(--sra-murekkep-2); text-decoration: none; align-self: flex-start }
 .l-geri:hover { color: var(--sra-murekkep) }
 .l-baslik { display: flex; flex-direction: column; gap: 6px }
 .l-baslik h1 { margin: 0; font-size: var(--sra-yazi-xl); letter-spacing: -.02em; line-height: 1.15 }
