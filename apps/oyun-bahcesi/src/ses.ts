@@ -1,4 +1,4 @@
-/* Ses sırası: ses/<kimlik>.mp3 (dosyalar.json'da varsa) → tarayıcının Türkçe sesi (hız 0,9) → sessiz (Robi'nin ağzı oynar). */
+/* Ses sırası: ses/<kimlik>.mp3 (dosyalar.json'da varsa; Piper ile üretildi, bkz. ses/OKU.md) → tarayıcının Türkçe sesi (hız 0,9) → sessiz (Robi'nin ağzı oynar). */
 let dosyalar: Set<string> | null = null;
 const liste = fetch("./ses/dosyalar.json").then((r) => (r.ok ? r.json() : [])).then((x: string[]) => { dosyalar = new Set(x); }).catch(() => { dosyalar = new Set(); });
 
@@ -27,11 +27,13 @@ export async function soyle(kimlik: string, metin: string): Promise<void> {
   if (no !== konusuyor) return;
   bildir(true);
   const bitti = () => { if (no === konusuyor) bildir(false); };
-  if (dosyalar?.has(kimlik)) {
+  if (dosyalar?.has(kimlik) && !window.__oyunBahcesiSessiz) {
     const a = new Audio(`./ses/${kimlik}.mp3`);
     calan = a;
-    await new Promise<void>((r) => { a.onended = a.onerror = () => r(); a.play().catch(() => r()); });
-    return bitti();
+    const caldi = await new Promise<boolean>((r) => { a.onended = () => r(true); a.onerror = () => r(false); a.play().catch(() => r(false)); });
+    if (no !== konusuyor) return;
+    if (caldi) return bitti();
+    /* dosya açılamadıysa tarayıcının sesine geç */
   }
   const ses = turkceSes();
   if (ses && !window.__oyunBahcesiSessiz) {
