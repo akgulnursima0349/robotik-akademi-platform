@@ -3,6 +3,7 @@
 name: Test
 on:
   push:
+    branches-ignore: [ses-istek, gorsel-istek, onizleme-istek]
   pull_request:
   workflow_dispatch:
 concurrency: { group: "test-${{ github.ref }}", cancel-in-progress: true }

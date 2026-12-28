@@ -1,40 +1,52 @@
-# Okul öncesi seslendirmesi (Google Cloud Text-to-Speech). Kendiliğinden çalışmaz: Actions sekmesinden elle başlatılır.
-# Anahtar GOOGLE_TTS_KEY adlı repo secret'ında durur. "sesler" yalnız Türkçe sesleri listeler; "uret" mp3'leri üretip
-# ses-uretim dalına yazar, oradan dinlenip ana dala alınır.
+# Okul öncesi seslendirmesi (Piper, açık kaynak). Kendiliğinden çalışmaz: Actions sekmesinden elle başlatılır ya da
+# ses-istek dalına istek.json içeren bir commit gönderilince çalışır. "dene" Türkçe sesleri karşılaştırır, "uret" seçilen
+# sesle bütün mp3'leri üretir. Sonuç ses-sonuc dalına yazılır; dinlenip beğenilen sesler ayrı bir commit'le main'e girer.
 name: Ses üret
 on:
   workflow_dispatch:
     inputs:
-      mod:
-        description: "sesler (Türkçe sesleri listeler) ya da uret"
-        default: sesler
-        type: choice
-        options: [sesler, uret]
-      ses:
-        description: "Ses adı (boşsa kadın Chirp 3 HD sesi)"
-        default: ""
+      mod: { description: "dene ya da uret", default: dene, type: choice, options: [dene, uret] }
+      ses: { description: "Piper ses adı (uret için)", default: "" }
+      hiz: { description: "Konuşma yavaşlığı (1 = normal)", default: "1.1" }
+  push:
+    branches: [ses-istek]
 permissions:
   contents: write
 concurrency: { group: ses, cancel-in-progress: false }
 jobs:
   uret:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - run: npm ci
-      - name: Seslendir
-        env:
-          GOOGLE_TTS_KEY: ${{ secrets.GOOGLE_TTS_KEY }}
-          S_MOD: ${{ inputs.mod }}
-          S_SES: ${{ inputs.ses }}
-        run: npx -y tsx@4 araclar/ses/uret.ts "$S_MOD" $S_SES
-      - name: ses-uretim dalına yaz
-        if: inputs.mod == 'uret'
+      - name: İstek
+        id: istek
+        env: { OLAY: "${{ github.event_name }}", G_MOD: "${{ inputs.mod }}", G_SES: "${{ inputs.ses }}", G_HIZ: "${{ inputs.hiz }}" }
         run: |
-          git config user.name "github-actions[bot]"; git config user.email "41898341+github-actions[bot]@users.noreply.github.com"
-          git checkout -b ses-uretim
-          git add apps/oyun-bahcesi/public/ses araclar/ses/uretilen.json
-          git commit -q -m "Okul öncesi seslendirmesi" && git push -q -f origin ses-uretim
+          if [ "$OLAY" = push ]; then
+            echo "mod=$(jq -r '.mod // "dene"' istek.json)" >> "$GITHUB_OUTPUT"
+            echo "ses=$(jq -r '.ses // ""' istek.json)" >> "$GITHUB_OUTPUT"
+            echo "hiz=$(jq -r '.hiz // "1.1"' istek.json)" >> "$GITHUB_OUTPUT"
+          else
+            { echo "mod=$G_MOD"; echo "ses=$G_SES"; echo "hiz=$G_HIZ"; } >> "$GITHUB_OUTPUT"
+          fi
+      - name: Piper
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pip install -q piper-tts
+          if [ "${{ steps.istek.outputs.mod }}" = dene ]; then pip install -q faster-whisper; fi
+      - name: Seslendir
+        env: { S_MOD: "${{ steps.istek.outputs.mod }}", S_SES: "${{ steps.istek.outputs.ses }}", S_HIZ: "${{ steps.istek.outputs.hiz }}" }
+        run: |
+          npx -y tsx@4 araclar/ses/liste.ts > /tmp/cumleler.json
+          python araclar/ses/piper_uret.py "$S_MOD" /tmp/cumleler.json /tmp/sonuc "$S_SES" "$S_HIZ"
+      - name: ses-sonuc dalına yaz
+        run: |
+          cd /tmp/sonuc && git init -q -b ses-sonuc && git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898341+github-actions[bot]@users.noreply.github.com" commit -q -m "Ses: ${{ steps.istek.outputs.mod }} ${{ steps.istek.outputs.ses }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ses-sonuc
