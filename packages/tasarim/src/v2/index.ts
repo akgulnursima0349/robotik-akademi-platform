@@ -117,6 +117,15 @@ export function parcaliIlerleme(toplam: number, biten: number, simdiki = false, 
   if (toplam > 24) p.classList.add("s2-ilerleme--sik");
   return p;
 }
+/** Sade adım çubuğu: tek bir çizgi, şimdiki adıma kadar dolu. Kaç adım kaldığını çocuk bir bakışta görür. */
+export function adimCubugu(toplam: number, simdiki: number, etiket = "Adımlar"): HTMLElement {
+  const oran = toplam > 0 ? Math.min(1, (simdiki + 1) / toplam) : 0;
+  const c = el("div", "s2-adim-cubugu", { role: "progressbar", "aria-label": etiket, "aria-valuemin": "1", "aria-valuemax": String(toplam), "aria-valuenow": String(simdiki + 1), "aria-valuetext": `${toplam} adımdan ${simdiki + 1}. adım` });
+  const dolu = el("span", "s2-adim-cubugu__dolu");
+  dolu.style.width = `${(oran * 100).toFixed(1)}%`;
+  c.append(dolu);
+  return c;
+}
 export function yildizlar(toplam: number, dolu: number): HTMLElement {
   const y = el("span", "s2-yildizlar", { role: "img", "aria-label": `${toplam} yıldızdan ${dolu} tanesi kazanıldı` });
   for (let i = 0; i < toplam; i++) y.append(ikon("yildiz", i < dolu ? "dolu" : ""));
