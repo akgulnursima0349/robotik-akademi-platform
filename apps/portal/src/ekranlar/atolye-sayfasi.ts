@@ -8,6 +8,7 @@ import { uygulama } from "../uygulama";
 import { acilisSeviyesi, SEVIYE_ADLARI, seviyeYaz } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
 import { dersDeposu } from "./ders-sayfasi";
+import { seviyeGorseli } from "../gorsel/seviye";
 
 const oku = (anahtar: string) => { try { return localStorage.getItem(anahtar); } catch { return null; } };
 const ATOLYELER: Record<string, { atolye: Atolye; kayit: () => IlerlemeKaydi }> = {
@@ -57,23 +58,34 @@ const STIL = `
 .at-modul details summary::-webkit-details-marker{display:none}
 .at-modul details summary::before{content:"";width:10px;height:10px;border-right:3px solid currentColor;border-bottom:3px solid currentColor;transform:rotate(-45deg);transition:transform var(--sra2-hizli)}
 .at-modul details[open] summary::before{transform:rotate(45deg)}
-.at-dersler{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.at-ders{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;border-radius:var(--sra2-kose-2);background:var(--sra2-krem);color:inherit;text-decoration:none}
-a.at-ders:hover{background:var(--sra2-mor-acik)}
-.at-ders__durum{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--sra2-mor-acik);color:var(--sra2-mor-taban)}
-.at-ders__durum .s2-ikon{width:18px;height:18px}
-.at-ders.bitti .at-ders__durum{background:var(--sra2-yesil);color:#fff}
-.at-ders.kilitli{opacity:.7}
-.at-ders.kilitli .at-ders__durum{background:#EFEAE0;color:#605B78}
-.at-ders[aria-current="step"]{background:var(--sra2-mor);color:#fff;box-shadow:0 4px 0 var(--sra2-mor-taban)}
-.at-ders[aria-current="step"] .at-ders__durum{background:#fff;color:var(--sra2-mor)}
-.at-ders[aria-current="step"] small{color:#fff}
+.at-dersler{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,208px),1fr));gap:14px}
+.at-dersler > li{display:flex;min-width:0}
+.at-ders{flex:1;display:flex;flex-direction:column;min-width:0;border-radius:var(--sra2-kose-3,20px);background:var(--sra2-beyaz);color:inherit;text-decoration:none;overflow:hidden;box-shadow:0 4px 0 var(--sra2-kart-taban),0 10px 22px rgba(23,20,74,.07);transition:transform var(--sra2-hizli),box-shadow var(--sra2-hizli)}
+a.at-ders:hover{transform:translateY(-3px);box-shadow:0 7px 0 var(--sra2-kart-taban),0 16px 30px rgba(23,20,74,.11)}
+a.at-ders:active{transform:translateY(2px);box-shadow:0 2px 0 var(--sra2-kart-taban)}
+.at-ders__foto{position:relative;display:grid;place-items:center;aspect-ratio:16/10;background:linear-gradient(135deg,var(--sra2-lavanta),var(--sra2-lavanta-2));color:var(--sra2-mor-taban);overflow:hidden}
+.at-ders__foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.at-ders__foto--bos > .s2-ikon{width:44px;height:44px;opacity:.55}
+.at-ders__no{position:absolute;left:10px;top:10px;min-width:38px;height:38px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.94);display:grid;place-items:center;font:800 var(--sra2-boy-3)/1 var(--sra2-yazi-baslik);color:var(--sra2-murekkep)}
+.at-ders__rozet{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px;border-radius:999px;font-weight:800;font-size:var(--sra2-boy-1);background:var(--sra2-beyaz);color:var(--sra2-murekkep)}
+.at-ders__rozet .s2-ikon{width:16px;height:16px}
+.at-ders__rozet--bitti{background:var(--sra2-yesil);color:#fff}
+.at-ders__rozet--simdi{background:var(--sra2-sari);color:var(--sra2-murekkep)}
+.at-ders__rozet--kilit{width:34px;padding:0;justify-content:center;background:rgba(255,255,255,.94);color:#605B78}
+.at-ders__govde{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px;flex:1}
 .at-ders__metin{display:flex;flex-direction:column;min-width:0}
-.at-ders__metin b{font-weight:800}
-.at-ders__metin small{color:var(--sra2-murekkep-2);font-weight:700;font-size:var(--sra2-boy-1)}
-.at-ders__son{margin-left:auto;flex:none;font-weight:800;font-size:var(--sra2-boy-1)}
+.at-ders__metin b{font-weight:800;line-height:1.25}
+.at-ders__son{margin-top:auto;font-weight:800;font-size:var(--sra2-boy-1);color:var(--sra2-murekkep-2)}
+.at-ders .s2-yildizlar{margin-top:auto}
 .at-ders .s2-yildizlar .s2-ikon{width:20px;height:20px}
-.at-ders[aria-current="step"] .s2-yildizlar .s2-ikon:not(.dolu){color:rgba(255,255,255,.45)}
+.at-ders.bitti .at-ders__son{color:var(--sra2-yesil)}
+.at-ders.kilitli{box-shadow:none;background:var(--sra2-krem)}
+.at-ders.kilitli .at-ders__foto img{filter:grayscale(.85) brightness(1.08);opacity:.55}
+.at-ders.kilitli .at-ders__metin b{color:var(--sra2-murekkep-2)}
+.at-ders[aria-current="step"]{outline:4px solid var(--sra2-sari);outline-offset:-4px}
+.at-ders__devam{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:12px;background:var(--sra2-mor);color:#fff;font-weight:800;box-shadow:0 3px 0 var(--sra2-mor-taban)}
+.at-ders__devam .s2-ikon{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){.at-ders{transition:none}a.at-ders:hover{transform:none}}
 @media (max-width:900px){.at-bas{grid-template-columns:minmax(0,1fr);gap:20px}}
 .at-ozet .s2-dugme{white-space:normal;text-align:left;min-height:var(--sra2-hedef-buyuk);padding-block:8px;flex-wrap:wrap;row-gap:2px}
 @media (max-width:560px){.at-ozet .s2-dugme__ek{display:none}}
@@ -127,22 +139,30 @@ export function atolyeSayfasi(root: HTMLElement, kimlik: string): void {
         el("div", "", {}, kursDugmesi(d.ad, d.ogretir, kendiKursu === m, d.adres, d.kimlik)));
     }
     const liste = el("ol", "at-dersler");
-    for (const d of mi.dersler) {
+    mi.dersler.forEach((d, i) => {
       const simdi = yer?.ders === d.ders;
       const sinif = "at-ders " + (d.durum === "bitti" ? "bitti" : d.durum === "kilitli" ? "kilitli" : "");
       const son = d.ders.tur === "gorev"
         ? (d.durum === "kilitli" ? el("span", "at-ders__son", {}, "Önceki görevi bitir") : yildizlar(3, d.yildiz))
         : el("span", "at-ders__son", {}, d.ders.tur === "serbest" ? "Serbest çalışma" : d.durum === "bitti" ? (d.ders.tur === "lig" ? "Robotun kayıtlı" : "Bitti") : d.ders.tur === "lig" ? "Robotunu yaz" : d.ders.tur === "ders" ? (d.durum === "kilitli" ? "Önceki dersi bitir" : "") : "Rehber");
-      const durumIkon = el("span", "at-ders__durum", { "aria-hidden": "true" }, ikon(d.durum === "bitti" ? "tamam" : d.durum === "kilitli" ? "kilit" : "oynat"));
+      /* seviye butonu: fotoğraf, sıra numarası, durum ve ad */
+      const adres = seviyeGorseli(atolye.kimlik, m.kimlik, d.ders.kimlik);
+      const foto = el("span", "at-ders__foto" + (adres ? "" : " at-ders__foto--bos"), { "aria-hidden": "true" },
+        adres ? el("img", "", { src: adres, alt: "", loading: "lazy", decoding: "async", width: "640", height: "360" }) : ikon(m.robot ? "robot" : "yildiz"),
+        el("span", "at-ders__no", {}, String(i + 1)),
+        d.durum === "bitti" ? el("span", "at-ders__rozet at-ders__rozet--bitti", {}, ikon("tamam"), "Bitti")
+          : d.durum === "kilitli" ? el("span", "at-ders__rozet at-ders__rozet--kilit", {}, ikon("kilit"))
+          : simdi ? el("span", "at-ders__rozet at-ders__rozet--simdi", {}, "Sıradaki") : null);
       const metin = el("span", "at-ders__metin", {}, el("b", "", {}, d.ders.ad),
         el("span", "s2-gizli", {}, d.durum === "bitti" ? " (bitti)" : d.durum === "kilitli" ? " (kilitli)" : ""));
+      const govdeK = el("span", "at-ders__govde", {}, metin, simdi && d.durum !== "kilitli" ? el("span", "at-ders__devam", {}, d.durum === "bitti" ? "Tekrar oyna" : "Devam et", ikon("ileri")) : son);
       const satir = d.durum === "kilitli"
-        ? el("div", sinif, { "aria-disabled": "true" }, durumIkon, metin, son)
-        : el("a", sinif, { href: d.ders.adres, title: d.ders.ogretir }, durumIkon, metin, son);
+        ? el("div", sinif, { "aria-disabled": "true" }, foto, govdeK)
+        : el("a", sinif, { href: d.ders.adres, title: d.ders.ogretir }, foto, govdeK);
       satir.dataset.ders = d.ders.anahtar || d.ders.kimlik;
       if (simdi) satir.setAttribute("aria-current", "step");
       liste.append(el("li", "", {}, satir));
-    }
+    });
     const acik = yer?.modul === m || (!yer && m === onerilen[0]);
     const detay = el("details", "", acik ? { open: "" } : {}, el("summary", "", {}, `Dersler · ${mi.biten} / ${mi.sayilan} bitti`), liste);
     return el("article", "s2-kart at-modul", { "data-modul": m.kimlik, "aria-labelledby": `at-m-${m.kimlik}` },
