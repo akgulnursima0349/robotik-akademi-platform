@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { haritaOku, HUCRE_MM, DUVAR_MM, DUVAR_YUKSEKLIK_MM, type LabirentHaritasi, type LabirentKaresi, type LabirentPozu } from "@sra/robot-motoru";
 import { Studyo } from "@sra/sahne/studyo";
+import { boyaDokusu, kontrplakKesitDokusu } from "@sra/sahne/gercekci";
 import { rizbot, type RizbotModeli } from "@sra/sahne/rizbot";
 
 const C = HUCRE_MM / 1000, T = DUVAR_MM / 1000, H = DUVAR_YUKSEKLIK_MM / 1000;
@@ -14,9 +15,10 @@ const aciFarki = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if
 const yumusak = (t: number) => t * t * (3 - 2 * t);
 const merkez = (x: number, y: number) => [(x + 0.5) * C, (y + 0.5) * C] as const;
 
+function tekrarla(t: THREE.Texture, x: number, y = x) { t.repeat.set(x, y); return t; }
 const M = {
-  zemin: new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.92 }),
-  kontra: new THREE.MeshStandardMaterial({ color: 0xc8a57a, roughness: 0.8 }),
+  zemin: new THREE.MeshStandardMaterial({ map: tekrarla(boyaDokusu("#17181b"), 4), roughness: 0.88 }),
+  kontra: new THREE.MeshStandardMaterial({ map: tekrarla(kontrplakKesitDokusu(13, "#17181b"), 6, 1), roughness: 0.8 }),
   duvar: new THREE.MeshPhysicalMaterial({ color: 0xf4f4f1, roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.15 }),
   bitis: new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.4 }),
   isik: new THREE.MeshBasicMaterial({ color: 0x5cf0a0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),

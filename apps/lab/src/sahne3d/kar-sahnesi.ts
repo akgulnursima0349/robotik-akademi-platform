@@ -180,9 +180,8 @@ export class KarSahnesi3D {
   private azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   private constructor(kutu: HTMLElement) {
-    this.studyo = new Studyo(kutu, { zemin: "kagit" });
+    this.studyo = new Studyo(kutu, { zemin: "atolye" });
     const s = this.studyo.sahne;
-    const gok = new THREE.Color(0xdfe7f2); s.background = gok; s.fog = new THREE.Fog(gok, 2.2, 6);
     this.studyo.gunes.color.set(0xfff1e0); this.studyo.gunes.intensity = 2.1;
     s.add(this.dunya, this.rb.kok);
     this.studyo.guncelle = (dt) => this.kare(dt);
@@ -249,14 +248,12 @@ export class KarSahnesi3D {
   kameraYerlestir() {
     const c = this.cerceve; if (!c) return;
     this.takip = c.w > c.h * 2.5;
-    if (this.takip) { this.takipEt(1); const sis = this.studyo.sahne.fog as THREE.Fog; sis.near = 1.2; sis.far = 3.5; return; }
+    if (this.takip) { this.takipEt(1); return; }
     const k = this.studyo.kamera, uzun = c.w > c.h * 2.5;
     const yon = (uzun ? new THREE.Vector3(0.06, 0.7, 0.72) : new THREE.Vector3(0.22, 0.78, 0.6)).normalize();
     const vfov = k.fov * Math.PI / 180, hfov = 2 * Math.atan(Math.tan(vfov / 2) * k.aspect);
     const d = Math.max(c.w / 2 / Math.tan(hfov / 2), (c.h * 0.75 + 0.12) / 2 / Math.tan(vfov / 2)) * 1.12 + 0.1;
     k.position.copy(c.merkez).addScaledVector(yon, d);
-    /* sis uzaklığa göre: yakın maket net, uzak zemin soluk */
-    const sis = this.studyo.sahne.fog as THREE.Fog; sis.near = d * 1.1; sis.far = d * 3.2;
   }
 
   private takipEt(k: number) {
