@@ -97,6 +97,7 @@ const STIL = `
   #dr-xp{display:none}
   .dr-bolumler{margin-top:14px}
   .dr-bolumler button{font-size:var(--sra2-boy-1);gap:4px}
+  .dr-bolum__ad{white-space:normal;text-align:center;line-height:1.15}
   .dr-bolumler .dr-istege{display:none}
   .dr-ipucu{font-size:var(--sra2-boy-1);margin-top:6px}
 }

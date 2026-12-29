@@ -8,7 +8,7 @@ import { uygulama } from "../uygulama";
 import { acilisSeviyesi, SEVIYE_ADLARI, seviyeYaz } from "../atolyeler";
 import { stilEkle, ustCubuk } from "./ana-sayfa";
 import { dersDeposu } from "./ders-sayfasi";
-import { seviyeGorseli } from "../gorsel/seviye";
+import { seviyeGorseli } from "@sra/tasarim/seviye";
 
 const oku = (anahtar: string) => { try { return localStorage.getItem(anahtar); } catch { return null; } };
 const ATOLYELER: Record<string, { atolye: Atolye; kayit: () => IlerlemeKaydi }> = {

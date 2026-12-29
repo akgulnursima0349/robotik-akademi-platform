@@ -1,4 +1,5 @@
 /* Blok Atölyesi ekranları: dünya haritası ve bölüm ekranı. Az yazı, büyük düğmeler, sesli yönerge. */
+import { seviyeGorseli } from "@sra/tasarim/seviye";
 import { dugme, el, ikon } from "@sra/tasarim";
 import { platformSeridi } from "@sra/tasarim/serit";
 import { Ogretmen } from "@sra/bulut";
@@ -53,8 +54,10 @@ export function harita(root: HTMLElement) {
     const yol = el("ol", "bk-yol");
     for (const b of bolumler) {
       const acik = acikMi(b), y = ilerleme.yildiz(b.kimlik);
-      const ic = [el("span", "bk-durak-no", {}, String(b.sira)), acik ? yildizlar(y) : el("span", "bk-kilit", { "aria-label": "kilitli" }, ikon("kilit"))];
-      yol.append(el("li", "", {}, acik ? el("a", "bk-durak" + (y ? " bitti" : ""), { href: `#b/${b.kimlik}`, "data-bolum": b.kimlik, "aria-label": `${d.ad}, bölüm ${b.sira}: ${b.ad}` }, ...ic) : el("span", "bk-durak kilitli", { "aria-label": `Bölüm ${b.sira} kilitli` }, ...ic)));
+      const foto = seviyeGorseli("kodla-oyna", `dunya-${d.no}`, b.kimlik);
+      const ic = [foto ? el("img", "bk-durak-foto", { src: foto, alt: "", loading: "lazy", decoding: "async", width: "640", height: "360" }) : "",
+        el("span", "bk-durak-no", {}, String(b.sira)), el("span", "bk-durak-ad", {}, b.ad), acik ? yildizlar(y) : el("span", "bk-kilit", { "aria-label": "kilitli" }, ikon("kilit"))];
+      yol.append(el("li", "", {}, acik ? el("a", "bk-durak" + (y ? " bitti" : "") + (foto ? " fotolu" : ""), { href: `#b/${b.kimlik}`, "data-bolum": b.kimlik, "aria-label": `${d.ad}, bölüm ${b.sira}: ${b.ad}` }, ...ic) : el("span", "bk-durak kilitli" + (foto ? " fotolu" : ""), { "aria-label": `Bölüm ${b.sira} kilitli` }, ...ic)));
     }
     kart.append(yol);
     ana.append(kart);
