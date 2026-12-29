@@ -101,8 +101,12 @@ export function ringDokulari(yaricap: number, kenarIc: number, cizgiler = true, 
   pc.fillStyle = "#cfcfcf"; pc.fillRect(0, 0, n, n);
   /* boya dokusu: ince tanecik */
   for (let i = 0; i < 90000; i++) { const g = 26 + sozde(i) * 18; c.fillStyle = `rgba(${g},${g},${g + 3},.35)`; c.fillRect(sozde(i * 1.3) * n, sozde(i * 2.1) * n, 2, 2); }
-  /* rulo izleri: geniş, çok hafif şeritler */
-  for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(255,255,255,${0.008 + sozde(i * 9) * 0.012})`; c.fillRect(0, sozde(i * 4.1) * n, n, 40 + sozde(i) * 80); }
+  /* boya lekesi: büyük, çok hafif bulutlar (düz renk ekran gibi durmasın) */
+  for (let i = 0; i < 40; i++) {
+    const x = sozde(i * 4.1) * n, y = sozde(i * 6.3) * n, r = 120 + sozde(i) * 260;
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${0.006 + sozde(i * 9) * 0.01})`); g.addColorStop(1, "rgba(255,255,255,0)");
+    c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+  }
   /* teker izleri: ortada yoğun, siyahımsı yaylar (pürüzde parlak) */
   for (let i = 0; i < 34; i++) {
     const a0 = sozde(i * 2.2) * Math.PI * 2, r = sozde(i * 3.7) ** 1.6 * kenarIc * o * 0.9, l = 0.15 + sozde(i) * 0.5;
