@@ -134,7 +134,7 @@ export function boyaDokusu(renk: string, tanecik = 0.25): THREE.CanvasTexture {
   for (let i = 0; i < 26000; i++) { const g = acik ? 255 : 0; c.fillStyle = `rgba(${g},${g},${g},${sozde(i) * tanecik * 0.12})`; c.fillRect(sozde(i * 1.3) * n, sozde(i * 2.7) * n, 1.5, 1.5); }
   for (let i = 0; i < 14; i++) {
     const x = sozde(i * 5.1) * n, y = sozde(i * 3.9) * n, r = 60 + sozde(i) * 120, g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, acik ? "rgba(255,255,255,.025)" : "rgba(0,0,0,.03)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    g.addColorStop(0, acik ? "rgba(255,255,255,.01)" : "rgba(0,0,0,.012)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
   return doku(cv);
 }
