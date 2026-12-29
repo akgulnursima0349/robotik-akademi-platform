@@ -20,8 +20,8 @@ const M = {
   kapton: new THREE.MeshStandardMaterial({ color: 0xf0b414, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.85 }),
   baski: new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.75 }),            // 3D baskı siyah PLA
   plaka: new THREE.MeshStandardMaterial({ color: 0x3a3b40, roughness: 0.5, metalness: 0.35 }),            // boyalı çelik alt plaka
-  pcb: new THREE.MeshPhysicalMaterial({ color: 0x1d6a37, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 }), // lehim maskeli FR4
-  lastik: new THREE.MeshPhysicalMaterial({ color: 0x2c2d31, roughness: 0.7, sheen: 0.4, sheenRoughness: 0.6, sheenColor: 0x5a5d64 }), // silikon
+  pcb: new THREE.MeshStandardMaterial({ color: 0x1d6a37, roughness: 0.38 }), // lehim maskeli FR4
+  lastik: new THREE.MeshStandardMaterial({ color: 0x2c2d31, roughness: 0.72 }), // silikon
   alu: new THREE.MeshStandardMaterial({ color: 0xd3d6da, roughness: 0.26, metalness: 0.92 }),
   pil: new THREE.MeshStandardMaterial({ color: 0xc3c7cc, roughness: 0.35, metalness: 0.75 }),
   etiket: new THREE.MeshStandardMaterial({ color: 0xeceeef, roughness: 0.6 }),
@@ -42,7 +42,7 @@ const M = {
 /** kutu: kenarları gerçek parçalar gibi hafif yuvarlatılmış (ışık kenarda parlar); çok ince parçalar düz kalır */
 function kutu(w: number, h: number, d: number, m: THREE.Material, x = 0, y = 0, z = 0) {
   const en = Math.min(w, h, d), r = Math.min(0.6, en * 0.22);
-  const k = new THREE.Mesh(en >= 1.2 ? new RoundedBoxGeometry(w, h, d, 2, r) : new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); return k;
+  const k = new THREE.Mesh(en >= 1.2 ? new RoundedBoxGeometry(w, h, d, 1, r) : new THREE.BoxGeometry(w, h, d), m); k.position.set(x, y, z); return k;
 }
 function silindir(r: number, h: number, m: THREE.Material, seg = 20) { return new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), m); }
 function golgeli<T extends THREE.Object3D>(o: T): T { o.traverse((c) => { if ((c as THREE.Mesh).isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; }

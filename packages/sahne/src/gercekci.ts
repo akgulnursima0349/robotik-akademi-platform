@@ -233,7 +233,7 @@ function tezgahNesneleri(W: number, D: number, mx: number, mz: number): THREE.Gr
   bant.rotation.x = Math.PI / 2; bant.scale.z = 1.6; bant.position.set(mx + W / 2 - 0.22, 0.019, arka + 0.32);
   g.add(bant);
   /* vida kutusu: yarı saydam bölmeli kutu */
-  const kutu = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.1), new THREE.MeshPhysicalMaterial({ color: 0xdfe6ee, roughness: 0.15, transmission: 0.6, thickness: 0.01, transparent: true, opacity: 0.75 }));
+  const kutu = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 0.1), new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.15, transparent: true, opacity: 0.6, depthWrite: false }));
   kutu.position.set(sol + 0.24, 0.015, mz + D / 2 - 0.2); kutu.rotation.y = -0.2;
   g.add(kutu);
   g.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
