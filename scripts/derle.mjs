@@ -6,6 +6,7 @@
      dist/junior/     Python Atölyesi Junior (submodule)
      dist/ortaokul/   Python Atölyesi (submodule, site/ klasörü)
      dist/fare/       Fareyi Öğreniyorum (submodule; derleme yok, dosyalar olduğu gibi kopyalanır)
+     dist/klavye/     Klavye Kaptanı, ilkokul fare ve klavye oyunu (submodule; derleme yok)
    ve uygulamaların ayarlar.js dosyasını ayarlar/platform.json'dan yeniden yazar.
    Kullanım: node scripts/derle.mjs [--deneme] */
 import { execSync } from "node:child_process";
@@ -90,12 +91,13 @@ writeFileSync(join(DIST, "oyun", "ayarlar.js"), ayarDosyasi("SRA_AYAR", ayar));
     writeFileSync(join(hedef, "ayarlar.js"), ayarDosyasi(k.degisken, kursAyari, true));
   }
 }
-/* Fareyi Öğreniyorum (okul öncesi): saf HTML/JS, derlenmez; yalnızca platforma dönüş düğmesi eklenir. Oyunun kendi deposu değişmez. */
-{
-  console.log("• Kurs: fare");
-  const kaynak = join(KOK, "kurslar/fare");
-  if (!existsSync(join(kaynak, "index.html"))) sh("git submodule update --init --depth 1 kurslar/fare", KOK);
-  const hedef = join(DIST, "fare");
+/* Fareyi Öğreniyorum (okul öncesi) ve Klavye Kaptanı (ilkokul 1-2. sınıf): saf HTML/JS, derlenmez; yalnızca platforma dönüş
+   düğmesi eklenir. Oyunların kendi depoları değişmez. */
+for (const ad of ["fare", "klavye"]) {
+  console.log(`• Kurs: ${ad}`);
+  const kaynak = join(KOK, "kurslar", ad);
+  if (!existsSync(join(kaynak, "index.html"))) sh(`git submodule update --init --depth 1 kurslar/${ad}`, KOK);
+  const hedef = join(DIST, ad);
   cpSync(kaynak, hedef, { recursive: true, filter: (y) => !/[\\/](\.git|\.github)([\\/]|$)|README\.md$/.test(y) });
   writeFileSync(join(hedef, "platform.js"), `/* Platform derlemesi tarafından eklendi (scripts/derle.mjs). */\n${PLATFORM_DUGMESI}`);
   const sayfa = join(hedef, "index.html");

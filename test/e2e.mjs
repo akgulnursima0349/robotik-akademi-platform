@@ -45,7 +45,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const shot = (n) => p.screenshot({ path: `${EKRAN}/${ad}_${n}.png`, fullPage: true });
   await p.goto(ADRES); await hazir(p);
   ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "ilkokul", "ilk açılışta seviye ilkokul");
-  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab,lab", "ilkokul: Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
+  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "lab,ilkokul,junior,lab,lab", "ilkokul: Klavye Kaptanı, Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
   ok(await p.isVisible("#p-giris"), "üst barda Giriş yap");
   ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-basla") && (await p.$$(".as-menu a")).length === 3, "girişte tek ana eylem (Derslere başla), Oyun kartı ve üç maddelik menü");
   await p.click("#p-basla");
@@ -163,7 +163,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["lab,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["lab,ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
+  const beklenen = { "okul-oncesi": ["lab,lab,lab", 0], ilkokul: ["lab,ilkokul,junior,lab,lab", 0], ortaokul: ["lab,ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
