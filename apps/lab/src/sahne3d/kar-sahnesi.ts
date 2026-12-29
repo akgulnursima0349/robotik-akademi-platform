@@ -180,7 +180,7 @@ export class KarSahnesi3D {
   private azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   private constructor(kutu: HTMLElement) {
-    this.studyo = new Studyo(kutu);
+    this.studyo = new Studyo(kutu, { zemin: "kagit" });
     const s = this.studyo.sahne;
     const gok = new THREE.Color(0xdfe7f2); s.background = gok; s.fog = new THREE.Fog(gok, 2.2, 6);
     this.studyo.gunes.color.set(0xfff1e0); this.studyo.gunes.intensity = 2.1;

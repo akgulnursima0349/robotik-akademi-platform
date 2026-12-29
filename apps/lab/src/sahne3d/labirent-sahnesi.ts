@@ -48,9 +48,8 @@ export class LabirentSahnesi3D {
   private azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   private constructor(kutu: HTMLElement) {
-    this.studyo = new Studyo(kutu);
+    this.studyo = new Studyo(kutu, { zemin: "atolye" });
     const s = this.studyo.sahne;
-    const arka = new THREE.Color(0xdde1e7); s.background = arka; s.fog = new THREE.Fog(arka, 2.4, 7);
     this.studyo.gunes.intensity = 2.2;
     s.add(this.dunya, this.rb.kok);
     this.isinlariKur();

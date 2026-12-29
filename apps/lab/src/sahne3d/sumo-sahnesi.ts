@@ -2,27 +2,11 @@
 import * as THREE from "three";
 import { baslangic, KARAR, RING, type RauntSonucu, type SumoKaresi } from "@sra/robot-motoru";
 import { Studyo } from "@sra/sahne/studyo";
+import { gercekciRing } from "@sra/sahne/gercekci";
 import { kenshin, type KenshinModeli } from "@sra/sahne/kenshin";
 
 const RING_YUK = 0.025; // m
 const TAKIM = [0xd7262e, 0x2a62d6];
-
-function ringDokusu(): THREE.CanvasTexture {
-  const n = 2048, cv = document.createElement("canvas"); cv.width = cv.height = n;
-  const c = cv.getContext("2d")!, o = n / (RING.yaricap * 2);
-  c.fillStyle = "#121315"; c.fillRect(0, 0, n, n);
-  const r = (s: number) => { s = Math.sin(s * 12.9898) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i < 12000; i++) { c.fillStyle = `rgba(255,255,255,${0.008 + r(i) * 0.02})`; c.fillRect(r(i + 1) * n, r(i + 2) * n, 2, 2); }
-  c.strokeStyle = "#f2f2ee"; c.lineWidth = (RING.yaricap - RING.kenarIc) * o;
-  c.beginPath(); c.arc(n / 2, n / 2, (RING.yaricap + RING.kenarIc) / 2 * o, 0, Math.PI * 2); c.stroke();
-  /* başlangıç çizgileri (kahverengi, 10 cm × 1 cm, aralarında 10 cm) */
-  c.fillStyle = "#7a4b2a";
-  for (const s of [-1, 1]) c.fillRect(n / 2 + s * 55 * o - 5 * o, n / 2 - 50 * o, 10 * o, 100 * o);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  /* silindir kapağının UV'si dünyaya göre çeyrek tur dönük: çizgiler robotların arasına dik gelsin */
-  t.center.set(0.5, 0.5); t.rotation = Math.PI / 2;
-  return t;
-}
 
 export class SumoSahnesi {
   readonly studyo: Studyo;
@@ -40,11 +24,8 @@ export class SumoSahnesi {
   constructor(kap: HTMLElement) {
     this.studyo = new Studyo(kap);
     const s = this.studyo.sahne;
-    /* ring: siyah üst yüz + beyaz kenar dokusu, yan yüzler koyu */
-    const ust = new THREE.MeshStandardMaterial({ map: ringDokusu(), roughness: 0.75 });
-    const yan = new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.8 });
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(RING.yaricap / 1000, RING.yaricap / 1000, RING_YUK, 96), [yan, ust, yan]);
-    ring.position.y = RING_YUK / 2; ring.receiveShadow = true; ring.castShadow = true; s.add(ring);
+    /* ring: boyalı kontrplak, beyaz kenar, kahverengi başlama çizgileri (silindir kapağının UV'si çeyrek tur dönük) */
+    s.add(gercekciRing(RING.yaricap / 1000, RING.kenarIc / 1000, RING_YUK, { dokuDondur: Math.PI / 2 }));
     this.robotlar = [kenshin(TAKIM[0]), kenshin(TAKIM[1])];
     for (const r of this.robotlar) s.add(r.kok);
     /* kıvılcımlar */
