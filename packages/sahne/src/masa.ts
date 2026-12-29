@@ -133,7 +133,7 @@ export class Sahne {
     this.sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     this.sahne.environmentIntensity = 0.55;
     /* ışık: sıcak ana ışık (yumuşak gölge), gökyüzü–zemin dolgusu, soğuk kenar ışığı */
-    this.sahne.add(new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, 0.45));
+    this.sahne.add(new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, 0.3));
     this.gunes = new THREE.DirectionalLight(0xfff1de, 2.6);
     this.gunes.position.set(0.9, 1.6, 0.6);
     this.gunes.castShadow = true;

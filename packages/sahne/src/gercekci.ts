@@ -61,6 +61,17 @@ export function tezgahDokusu(): { renk: THREE.CanvasTexture; puruz: THREE.Canvas
   return { renk: doku(cv), puruz: doku(pv, false) };
 }
 
+/** fırçalanmış çelik: tek yönde ince çizgiler (pürüz dokusu, tekrarlı) */
+let celikOnbellek: THREE.CanvasTexture | null = null;
+export function fircalanmisCelik(): THREE.CanvasTexture {
+  if (celikOnbellek) return celikOnbellek;
+  const n = 256, { cv, c } = tuval(n);
+  c.fillStyle = "#7a7a7a"; c.fillRect(0, 0, n, n);
+  for (let i = 0; i < 900; i++) { const g = 90 + sozde(i) * 90; c.fillStyle = `rgba(${g},${g},${g},.5)`; c.fillRect(0, sozde(i * 1.7) * n, n, 0.6 + sozde(i * 3.1)); }
+  celikOnbellek = doku(cv, false); celikOnbellek.repeat.set(0.02, 0.02);
+  return celikOnbellek;
+}
+
 /** perdahlı beton zemin (1 doku = 2 m) */
 export function betonDokusu(): THREE.CanvasTexture {
   const n = 1024, { cv, c } = tuval(n), img = c.createImageData(n, n);
@@ -86,18 +97,18 @@ function duvarDokusu(): THREE.CanvasTexture {
 /** ring üstü: mat koyu gri boya, hafif rulo izi, teker izleri; beyaz kenar ve başlama çizgileri. Dönen: renk + pürüz */
 export function ringDokulari(yaricap: number, kenarIc: number, cizgiler = true, cizgiMerkez = 0.055): { renk: THREE.CanvasTexture; puruz: THREE.CanvasTexture } {
   const n = 2048, { cv, c } = tuval(n), { cv: pv, c: pc } = tuval(n), m = n / 2, o = m / yaricap;
-  c.fillStyle = "#2b2c30"; c.fillRect(0, 0, n, n);
-  pc.fillStyle = "#c4c4c4"; pc.fillRect(0, 0, n, n);
+  c.fillStyle = "#1f2023"; c.fillRect(0, 0, n, n);
+  pc.fillStyle = "#cfcfcf"; pc.fillRect(0, 0, n, n);
   /* boya dokusu: ince tanecik */
-  for (let i = 0; i < 90000; i++) { const g = 36 + sozde(i) * 22; c.fillStyle = `rgba(${g},${g},${g + 3},.35)`; c.fillRect(sozde(i * 1.3) * n, sozde(i * 2.1) * n, 2, 2); }
+  for (let i = 0; i < 90000; i++) { const g = 26 + sozde(i) * 18; c.fillStyle = `rgba(${g},${g},${g + 3},.35)`; c.fillRect(sozde(i * 1.3) * n, sozde(i * 2.1) * n, 2, 2); }
   /* rulo izleri: geniş, çok hafif şeritler */
   for (let i = 0; i < 18; i++) { c.fillStyle = `rgba(255,255,255,${0.008 + sozde(i * 9) * 0.012})`; c.fillRect(0, sozde(i * 4.1) * n, n, 40 + sozde(i) * 80); }
   /* teker izleri: ortada yoğun, siyahımsı yaylar (pürüzde parlak) */
-  for (let i = 0; i < 70; i++) {
-    const a0 = sozde(i * 2.2) * Math.PI * 2, r = sozde(i * 3.7) ** 1.6 * kenarIc * o * 0.9, l = 0.3 + sozde(i) * 1.2;
-    c.strokeStyle = `rgba(10,10,12,${0.12 + sozde(i * 5) * 0.18})`; c.lineWidth = 6 + sozde(i * 8) * 14;
+  for (let i = 0; i < 34; i++) {
+    const a0 = sozde(i * 2.2) * Math.PI * 2, r = sozde(i * 3.7) ** 1.6 * kenarIc * o * 0.9, l = 0.15 + sozde(i) * 0.5;
+    c.strokeStyle = `rgba(8,8,10,${0.05 + sozde(i * 5) * 0.08})`; c.lineWidth = 8 + sozde(i * 8) * 10;
     c.beginPath(); c.arc(m + Math.cos(a0) * r * 0.3, m + Math.sin(a0) * r * 0.3, r + 20, a0, a0 + l); c.stroke();
-    pc.strokeStyle = "rgba(120,120,120,.55)"; pc.lineWidth = c.lineWidth; pc.beginPath(); pc.arc(m + Math.cos(a0) * r * 0.3, m + Math.sin(a0) * r * 0.3, r + 20, a0, a0 + l); pc.stroke();
+    pc.strokeStyle = "rgba(140,140,140,.35)"; pc.lineWidth = c.lineWidth; pc.beginPath(); pc.arc(m + Math.cos(a0) * r * 0.3, m + Math.sin(a0) * r * 0.3, r + 20, a0, a0 + l); pc.stroke();
   }
   /* beyaz kenar: yarı mat boya, kenara yakın sürtünme izleri */
   c.strokeStyle = "#ecebe6"; c.lineWidth = (yaricap - kenarIc) * o; c.beginPath(); c.arc(m, m, ((yaricap + kenarIc) / 2) * o, 0, Math.PI * 2); c.stroke();
@@ -231,10 +242,10 @@ function tezgahNesneleri(W: number, D: number, mx: number, mz: number): THREE.Gr
 
 /** Işıklar: tavandan gelen yumuşak ana ışık (pencere ışığı gibi), oda dolgusu; gerçekçi ton eşleme */
 export function isikAyarla(renderer: THREE.WebGLRenderer, sahne: THREE.Scene, gunes: THREE.DirectionalLight) {
-  renderer.toneMapping = THREE.AgXToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  sahne.environmentIntensity = 0.85;
-  gunes.color.set(0xfff3e6); gunes.intensity = 2.4;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  sahne.environmentIntensity = 0.6;
+  gunes.color.set(0xfff1e2); gunes.intensity = 3.4;
   sahne.background = new THREE.Color(0xe7e4de);
   sahne.fog = null;
 }

@@ -80,7 +80,7 @@ export class Studyo {
     const gk = this.gunes.shadow.camera; gk.left = gk.bottom = -0.55; gk.right = gk.top = 0.55; gk.near = 0.5; gk.far = 5;
     this.gunes.shadow.bias = -0.00012; this.gunes.shadow.normalBias = 0.0015; this.gunes.shadow.radius = 4;
     this.sahne.add(this.gunes, this.gunes.target);
-    this.sahne.add(kagit ? new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9) : new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, gercekci ? 0.45 : 0.75));
+    this.sahne.add(kagit ? new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9) : new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, gercekci ? 0.3 : 0.75));
     const kenar = new THREE.DirectionalLight(0xdfe8ff, 0.7); kenar.position.set(-1.5, 1.0, -1.6); this.sahne.add(kenar);
 
     /* zemin: atölye tezgâhı ya da beton atölye zemini (gerçekçi), eski ızgaralı kâğıt ya da açık gri stüdyo zemini */
