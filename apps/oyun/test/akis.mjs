@@ -62,6 +62,8 @@ try {
     const tikla = async (secici) => {
       try { await p.click(secici, { timeout: 3000 }); }
       catch {
+        /* yavaş makinede menü bir kare geç kurulabilir: öğe gelene kadar bekle */
+        await p.waitForSelector(secici, { state: "attached", timeout: 20000 });
         const d = await p.$eval(secici, (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} görünürlük=${s.visibility} saydamlık=${s.opacity} dönüşüm=${s.transform} üstte=${document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className}`; });
         const o = await p.evaluate(() => ({ hud: document.querySelector(".hud")?.className, bosta: window.__oyun.test.bosta, sahne: window.__oyun.test.sahne, diyalog: !!document.querySelector(".diyalog"), adim: window.__oyun.test.adim }));
         console.log(`    (not: ${secici} tıklanamadı, doğrudan tıklanıyor: ${d} · ${JSON.stringify(o)})`);
