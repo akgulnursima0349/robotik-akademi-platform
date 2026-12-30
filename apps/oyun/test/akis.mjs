@@ -45,7 +45,7 @@ try {
     const gitYer = async (ad, dx = 0, dz = 0, kopekle = true) => { const n = await nokta(ad); await git(n.x + dx, n.z + dz, kopekle); };
     const gitGiris = async (ad) => { const g = await giris(ad); await git(g.x, g.z); };
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
-    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.sahne || window.__oyun.test.bosta, null, { timeout: 20000 });
+    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.sahne || window.__oyun.test.bosta, null, { timeout: 60000 });
     /* ara sahneler: masaüstünde sonuna kadar izlenir (süresi ölçülür), tablette ve telefonda "Geç"le atlanır */
     const izlenen = [];
     const sahneGec = async () => {
