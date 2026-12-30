@@ -204,7 +204,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\natölye sayfası · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  await p.click('a.s2-atolye[data-kurs="lab"]');
+  await p.click('a.s2-atolye[href="#atolye/robotik"]');
   await p.waitForSelector("#at-ozet");
   ok(await p.evaluate(() => location.hash) === "#atolye/robotik", "ana sayfadaki Robotik kartı atölye sayfasını açıyor");
   ok((await p.$$eval("#at-onerilen [data-modul]", (m) => m.map((x) => x.dataset.modul).join(","))) === "mbot,kar", "ilkokulda önerilen modüller Robot Görevleri ve Kar Küreme; diğerleri ayrı başlıkta");
@@ -1017,7 +1017,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
     const shot = (n) => p.screenshot({ path: `${EKRAN}/lab_${ad}_${n}.png`, fullPage: true });
     await p.goto(ADRES); await hazir(p);
-    ok(await p.getAttribute('a.s2-atolye[data-kurs="lab"]', "href") === "#atolye/robotik", "portal kartı Robotik atölyesine gidiyor");
+    ok(!!(await p.$('a.s2-atolye[data-kurs="lab"][href="#atolye/robotik"]')), "portal kartı Robotik atölyesine gidiyor");
     await p.goto(ADRES + "lab/"); await hazir(p);
     ok((await p.$$("a.sra-kurs")).length === 4, "Laboratuvar: dört etkinlik (Kar Küreme, Lig, Çizgi İzleyen, Labirent)");
     ok(await tasmaYok(p), "Laboratuvar ana sayfasında taşma yok");
