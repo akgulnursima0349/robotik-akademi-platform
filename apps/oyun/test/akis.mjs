@@ -50,7 +50,11 @@ try {
     const izlenen = [];
     const sahneGec = async () => {
       if (!(await p.evaluate(() => window.__oyun.test.sahne))) return false;
-      if (ad !== "masaustu") { await tikla(".sahne-gec"); await kare(2); }
+      if (ad !== "masaustu") {
+        /* sahne, denetimle tıklama arasında kendiliğinden bitebilir: düğme yoksa atlama yok */
+        const gec = await p.waitForSelector(".sahne-gec", { timeout: 3000 }).catch(() => null);
+        if (gec) { await gec.click({ timeout: 3000 }).catch(() => gec.evaluate((e) => e.click()).catch(() => {})); await kare(2); }
+      }
       for (let i = 0; i < 600 && (await p.evaluate(() => window.__oyun.test.sahne)); i++) {
         if (await p.$(".diyalog")) { await p.keyboard.press("Space"); await kare(1); } else await kare(6);
       }
