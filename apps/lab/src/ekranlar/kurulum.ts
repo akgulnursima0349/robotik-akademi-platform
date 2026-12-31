@@ -56,7 +56,7 @@ export async function kurulumRehberi(root: HTMLElement) {
   }));
   const kart = el("article", "l3-adim sra-kart", { "aria-live": "polite" });
   const geriB = dugme({ metin: "Geri", tur: "ikincil", id: "k-geri" }) as HTMLButtonElement;
-  const ileriB = dugme({ metin: "İleri", ikon: "ok-sag", ikonSonda: true, id: "k-ileri" }) as HTMLButtonElement;
+  const ileriB = dugme({ metin: "Devam", ikon: "ok-sag", ikonSonda: true, id: "k-ileri" }) as HTMLButtonElement;
   geriB.addEventListener("click", () => git(adim - 1));
   ileriB.addEventListener("click", () => git(adim + 1));
 

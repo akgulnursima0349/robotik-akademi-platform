@@ -78,6 +78,9 @@
 .s2-seviye__cubuk > span { display: block; height: 100%; background: var(--sra2-sari-koyu); border-radius: 4px }
 
 /* ---------- ilerleme ---------- */
+.s2-adim-cubugu { position: relative; height: 12px; border-radius: 999px; background: var(--sra2-mor-acik); overflow: hidden }
+.s2-adim-cubugu__dolu { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--sra2-yesil); transition: width .35s cubic-bezier(.2,.7,.2,1) }
+@media (prefers-reduced-motion: reduce) { .s2-adim-cubugu__dolu { transition: none } }
 .s2-ilerleme { display: flex; gap: 8px }
 .s2-ilerleme > span { flex: 1; min-width: 0; height: 16px; border-radius: 8px; background: var(--sra2-mor-acik) }
 .s2-ilerleme--sik { gap: 2px }

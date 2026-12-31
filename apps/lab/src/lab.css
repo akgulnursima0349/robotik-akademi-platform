@@ -218,10 +218,15 @@ a.l-gorev:hover { transform: translateY(-2px); box-shadow: var(--sra-golge-ust);
 .l3-kurulum__sol { overflow: hidden; background: #dde1e7 }
 .l3-kurulum__sahne { position: relative; height: clamp(300px, 58vh, 620px) }
 .l3-kurulum__sag { display: flex; flex-direction: column; gap: 14px }
-.l3-noktalar { list-style: none; margin: 0; padding: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; background: var(--sra-yuzey); border-top: 1px solid var(--sra-cizgi) }
-.l3-noktalar button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--sra-cizgi-2); background: var(--sra-yuzey); cursor: pointer; padding: 0; position: relative }
-.l3-noktalar button.gecti { background: #26966a; border-color: #26966a }
-.l3-noktalar button.aktif { border-color: var(--sra-murekkep); box-shadow: 0 0 0 3px rgba(20,24,33,.12) }
+.l3-noktalar { list-style: none; margin: 0; padding: 14px 16px; display: flex; gap: 4px; background: var(--sra-yuzey); border-top: 1px solid var(--sra-cizgi) }
+.l3-noktalar li { flex: 1; min-width: 0; display: flex }
+.l3-noktalar button { flex: 1; height: 12px; min-height: 12px; border: 0; border-radius: 3px; background: #e7e9f6; cursor: pointer; padding: 0; position: relative }
+.l3-noktalar button::after { content: ""; position: absolute; inset: -16px 0 }
+.l3-noktalar li:first-child button { border-radius: 999px 3px 3px 999px }
+.l3-noktalar li:last-child button { border-radius: 3px 999px 999px 3px }
+.l3-noktalar button.gecti { background: #26966a }
+.l3-noktalar button.aktif { background: #3a62e0 }
+.l3-noktalar button:focus-visible { outline: 3px solid var(--sra-murekkep); outline-offset: 3px }
 .l3-adim { padding: var(--sra-bosluk-5) }
 .l3-adim h2 { margin: 4px 0 10px; font-size: var(--sra-yazi-xl, 26px); letter-spacing: -.01em }
 .l3-adim p { margin: 0 0 10px; color: var(--sra-murekkep-2); line-height: 1.6 }

@@ -2,7 +2,7 @@
    Anlat → Dene → Görev → Gerçek robotta. Bölümler sırayla açılır (öğretmende hepsi açık); ilerleme bu cihazda saklanır,
    giriş yapmış öğrencide buluta eşitlenir. Görseller (E3) ve deney bileşenleri (E4) kayıt defterlerinden yüklenir;
    olmayanların yerinde sade bir yer tutucu durur. */
-import { bildirim, dugme, el, hap, ikon, kok, konusmaBalonu, maskot, parcaliIlerleme, sesServisi, seviyeGostergesi, yildizlar } from "@sra/tasarim/v2";
+import { adimCubugu, bildirim, dugme, el, hap, ikon, kok, konusmaBalonu, maskot, sesServisi, seviyeGostergesi, yildizlar } from "@sra/tasarim/v2";
 import { IlerlemeEsitleyici, Ogrenci, Ogretmen } from "@sra/bulut";
 import {
   bolumAcik, DERS_BOLUMLERI, DersDeposu, dersBul, dersDurumu, DERSLER, dersXp, ilkBolum, kayitOku, LAB_KAYIT_ANAHTARI, labGorevYildizi, PARCALAR, ROBOTIK, SAHNE_ANLARI,
@@ -65,14 +65,24 @@ const STIL = `
 .dr-bas{max-width:1184px;margin:22px auto 0;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end;justify-content:space-between}
 .dr-bas h1{font-size:var(--sra2-boy-6);margin:0 0 6px}
 .dr-bas p{margin:0;max-width:62ch;color:var(--sra2-murekkep-2);font-weight:600}
-.dr-bolumler{max-width:1184px;margin:20px auto 0;display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
-.dr-bolumler button{display:inline-flex;align-items:center;gap:8px;min-height:var(--sra2-hedef);padding:0 16px;border:0;border-radius:var(--sra2-kose-hap);background:#fff;color:var(--sra2-murekkep);font:800 var(--sra2-boy-2) var(--sra2-yazi);cursor:pointer;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-lavanta-taban)}
-.dr-bolumler button .s2-ikon{width:18px;height:18px}
-.dr-bolumler button.bitti{background:var(--sra2-yesil);color:#fff;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-yesil-taban)}
-.dr-bolumler button[aria-current="step"]{background:var(--sra2-mor);color:#fff;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-mor-taban)}
-.dr-bolumler button:disabled{background:#EFEAE0;color:#605B78;box-shadow:none;cursor:not-allowed}
-.dr-bolumler button:focus-visible{box-shadow:var(--sra2-odak)}
-.dr-bolumler .dr-bolum-istege{margin-left:12px;padding-left:16px;border-left:2px dashed var(--sra2-lavanta-taban)}
+.dr-bolumler{max-width:1184px;margin:22px auto 0;display:flex;gap:0;padding:0;list-style:none;counter-reset:dr}
+.dr-bolumler li{flex:1;min-width:0;position:relative;display:flex;justify-content:center}
+.dr-bolumler li + li::before{content:"";position:absolute;top:22px;right:calc(50% + 26px);left:calc(-50% + 26px);height:6px;border-radius:3px;background:var(--sra2-lavanta-taban)}
+.dr-bolumler li:has(> button.bitti) + li::before,.dr-bolumler li:has(> button.bitti) + li:has(> button[aria-current="step"])::before{background:var(--sra2-yesil)}
+.dr-bolumler button{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:var(--sra2-hedef);padding:0 4px;border:0;background:none;color:var(--sra2-murekkep);font:800 var(--sra2-boy-2) var(--sra2-yazi);cursor:pointer;max-width:100%}
+.dr-bolumler button > .s2-ikon{box-sizing:content-box;width:22px;height:22px;padding:11px;border-radius:50%;background:#fff;color:var(--sra2-mor-taban);box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-lavanta-taban)}
+.dr-bolumler button.bitti > .s2-ikon{background:var(--sra2-yesil);color:#fff;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-yesil-taban)}
+.dr-bolumler button[aria-current="step"] > .s2-ikon{background:var(--sra2-mor);color:#fff;box-shadow:0 var(--sra2-taban-1) 0 var(--sra2-mor-taban),0 0 0 6px rgba(106,72,240,.18)}
+.dr-bolumler button[aria-current="step"] .dr-bolum__ad{color:var(--sra2-mor-taban)}
+.dr-bolumler button:disabled{cursor:not-allowed;color:#605B78}
+.dr-bolumler button:disabled > .s2-ikon{background:#EFEAE0;color:#605B78;box-shadow:none}
+.dr-bolumler button:focus-visible{outline:none}.dr-bolumler button:focus-visible > .s2-ikon{box-shadow:var(--sra2-odak)}
+.dr-bolum__ad{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dr-bolumler .dr-istege{font-weight:700;font-size:var(--sra2-boy-1);color:var(--sra2-murekkep-2);margin-top:-4px}
+.dr-bolumler .dr-bolum-istege::before{background:repeating-linear-gradient(90deg,var(--sra2-lavanta-taban) 0 8px,transparent 8px 14px) !important}
+.dr-adim-bas{display:flex;align-items:center;gap:14px}
+.dr-adim-bas .s2-adim-cubugu{flex:1}
+.dr-adim-bas .dr-adimsay{flex:none}
 .dr-istege{font-weight:700;font-size:12px;opacity:.8;margin-left:2px}
 .dr-ipucu{max-width:1184px;margin:12px auto 0;font-weight:700;color:var(--sra2-murekkep-2)}
 .dr-etiketler{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px}
@@ -85,9 +95,10 @@ const STIL = `
   .dr-bas{margin-top:12px;align-items:flex-start}
   .dr-bas h1{font-size:var(--sra2-boy-5)}
   #dr-xp{display:none}
-  .dr-bolumler{margin-top:12px;gap:6px}
-  .dr-bolumler button{white-space:nowrap;padding:0 12px;gap:6px}
-  .dr-bolumler .dr-bolum-istege{margin-left:0;padding-left:0;border-left:0}
+  .dr-bolumler{margin-top:14px}
+  .dr-bolumler button{font-size:var(--sra2-boy-1);gap:4px}
+  .dr-bolum__ad{white-space:normal;text-align:center;line-height:1.15}
+  .dr-bolumler .dr-istege{display:none}
   .dr-ipucu{font-size:var(--sra2-boy-1);margin-top:6px}
 }
 .dr-govde{flex:1;width:100%;max-width:1232px;margin:0 auto;padding:28px clamp(16px,4vw,48px) 56px;display:flex;flex-direction:column;gap:20px}
@@ -108,8 +119,9 @@ const STIL = `
 .dr-secenekler button:hover{border-color:var(--sra2-mor)}
 .dr-secenekler button[aria-pressed="true"].dogru{border-color:var(--sra2-yesil);background:var(--sra2-yesil-acik)}
 .dr-secenekler button[aria-pressed="true"].yanlis{border-color:var(--sra2-hata);background:var(--sra2-hata-acik)}
-.dr-gezinti{display:flex;gap:12px;flex-wrap:wrap}
-.dr-gezinti .s2-dugme:last-child{margin-left:auto}
+.dr-gezinti{display:flex;gap:12px;align-items:center}
+.dr-gezinti .s2-dugme:last-child{flex:1;justify-content:center;min-height:56px;font-size:var(--sra2-boy-3)}
+.dr-gezinti #dr-geri{flex:none}
 .dr-kart{display:flex;flex-direction:column;gap:14px}
 .dr-kart h2{font-size:var(--sra2-boy-5);margin:0}
 .dr-kart ul,.dr-kart ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;font-weight:600}
@@ -227,11 +239,11 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
     const xp = toplamXp(), sv = seviyeHesapla(xp);
     xpYeri.replaceChildren(seviyeGostergesi(sv.seviye, `${xp} XP`, sv.doluluk));
     const bitmis: Record<DersBolumu, boolean> = { anlat: s.anlat, dene: s.dene, gorev: s.gorev, gercek: s.gercek };
-    bolumNav.replaceChildren(...DERS_BOLUMLERI.map(([b, ad], i) => {
+    bolumNav.replaceChildren(...DERS_BOLUMLERI.map(([b, ad]) => {
       const acik = bolumAcik(s, b, { ogretmen, deneyVar });
       const istege = b === "gercek";
       const btn = el("button", bitmis[b] ? "bitti" : "", { type: "button", "data-bolum": b }, ikon(bitmis[b] ? "tamam" : acik ? "oynat" : "kilit"),
-        istege ? ad : `${i + 1} · ${ad}`, istege ? el("small", "dr-istege", {}, "isteğe bağlı") : null);
+        el("span", "dr-bolum__ad", {}, ad), istege ? el("small", "dr-istege", {}, "isteğe bağlı") : null);
       if (!acik) { btn.disabled = true; btn.title = b === "dene" ? "Önce anlatımı bitir" : "Önce denemeyi bitir"; }
       if (b === bolum) btn.setAttribute("aria-current", "step");
       btn.addEventListener("click", () => { bolum = b; if (b === "anlat") adim = 0; ciz(); icerik.focus({ preventScroll: true }); });
@@ -275,11 +287,10 @@ export function dersSayfasi(root: HTMLElement, adres: string): boolean {
           el("figcaption", "", {}, el("b", "", {}, a.gorsel ? (a.gorsel.tur === "sahne" ? "3D sahne" : "Çizim") : d.robot ?? "Bit"),
             a.gorsel ? `${a.gorsel.ad.replace(/-/g, " ")} · görsel hazırlanıyor` : ""), a.gorsel ? null : maskot(a.bit, 160, true));
     const sag = el("div", "dr-sag", {},
-      el("span", "dr-adimsay", { "aria-live": "polite" }, `Adım ${adim + 1} / ${d.anlat.length}`),
-      parcaliIlerleme(d.anlat.length, adim, true, "Anlatım"),
+      el("div", "dr-adim-bas", {}, el("span", "dr-adimsay", { "aria-live": "polite" }, `Adım ${adim + 1} / ${d.anlat.length}`), adimCubugu(d.anlat.length, adim, "Anlatım")),
       konusmaBalonu({ metin: a.metin, seslendirme: a.seslendirme, hal: a.bit, ses, olay: aktifGorsel?.olay }));
     let gecebilir = !a.soru || soruCozuldu.has(adim);
-    const ileriBtn = dugme({ metin: son ? "Anlatımı bitir" : "İleri", tur: "ana", ikon: son ? "tamam" : "ileri", ikonSonda: true, id: "dr-ileri" }) as HTMLButtonElement;
+    const ileriBtn = dugme({ metin: son ? "Anlatımı bitir" : "Devam", tur: "ana", ikon: son ? "tamam" : "ileri", ikonSonda: true, id: "dr-ileri" }) as HTMLButtonElement;
     if (a.soru) {
       const q = a.soru, geri = el("div", "", { "aria-live": "polite" });
       const secenekler = el("div", "dr-secenekler", { role: "group", "aria-label": q.soru });

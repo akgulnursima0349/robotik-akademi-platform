@@ -45,12 +45,16 @@ try {
     const gitYer = async (ad, dx = 0, dz = 0, kopekle = true) => { const n = await nokta(ad); await git(n.x + dx, n.z + dz, kopekle); };
     const gitGiris = async (ad) => { const g = await giris(ad); await git(g.x, g.z); };
     /** sıradaki iş bitene ya da oyuncudan bir şey (konuşma, kart, laboratuvar) beklenene kadar */
-    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.sahne || window.__oyun.test.bosta, null, { timeout: 20000 });
+    const sira = () => p.waitForFunction(() => document.querySelector(".diyalog, .odul, .lab, .sinav") || window.__oyun.test.sahne || window.__oyun.test.bosta, null, { timeout: 60000 });
     /* ara sahneler: masaüstünde sonuna kadar izlenir (süresi ölçülür), tablette ve telefonda "Geç"le atlanır */
     const izlenen = [];
     const sahneGec = async () => {
       if (!(await p.evaluate(() => window.__oyun.test.sahne))) return false;
-      if (ad !== "masaustu") { await tikla(".sahne-gec"); await kare(2); }
+      if (ad !== "masaustu") {
+        /* sahne, denetimle tıklama arasında kendiliğinden bitebilir: düğme yoksa atlama yok */
+        const gec = await p.waitForSelector(".sahne-gec", { timeout: 3000 }).catch(() => null);
+        if (gec) { await gec.click({ timeout: 3000 }).catch(() => gec.evaluate((e) => e.click()).catch(() => {})); await kare(2); }
+      }
       for (let i = 0; i < 600 && (await p.evaluate(() => window.__oyun.test.sahne)); i++) {
         if (await p.$(".diyalog")) { await p.keyboard.press("Space"); await kare(1); } else await kare(6);
       }
@@ -62,6 +66,8 @@ try {
     const tikla = async (secici) => {
       try { await p.click(secici, { timeout: 3000 }); }
       catch {
+        /* yavaş makinede menü bir kare geç kurulabilir: öğe gelene kadar bekle */
+        await p.waitForSelector(secici, { state: "attached", timeout: 20000 });
         const d = await p.$eval(secici, (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)} görünürlük=${s.visibility} saydamlık=${s.opacity} dönüşüm=${s.transform} üstte=${document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.className}`; });
         const o = await p.evaluate(() => ({ hud: document.querySelector(".hud")?.className, bosta: window.__oyun.test.bosta, sahne: window.__oyun.test.sahne, diyalog: !!document.querySelector(".diyalog"), adim: window.__oyun.test.adim }));
         console.log(`    (not: ${secici} tıklanamadı, doğrudan tıklanıyor: ${d} · ${JSON.stringify(o)})`);

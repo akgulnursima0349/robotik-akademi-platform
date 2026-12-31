@@ -29,6 +29,15 @@ a.bk-durak:hover { transform: translateY(-3px) scale(1.02); box-shadow: var(--sr
 .bk-durak.bitti { background: color-mix(in srgb, var(--renk) 18%, #fff); border-color: var(--renk) }
 .bk-durak.kilitli { opacity: .5; border-style: dashed }
 .bk-durak-no { font: 800 34px var(--sra-yazi); color: color-mix(in srgb, var(--renk) 85%, #000) }
+.bk-durak-ad { display: none }
+.bk-durak.fotolu { padding: 0 0 var(--sra-bosluk-3); justify-content: flex-start; overflow: hidden; position: relative; gap: 6px }
+.bk-durak-foto { width: 100%; height: auto; aspect-ratio: 16 / 10; flex: none; object-fit: cover; display: block }
+.bk-durak.fotolu .bk-durak-no { position: absolute; left: 8px; top: 8px; min-width: 36px; height: 36px; padding: 0 6px; border-radius: 12px; background: rgba(255,255,255,.94); display: grid; place-items: center; font-size: 20px; line-height: 1 }
+.bk-durak.fotolu .bk-durak-ad { display: block; font-weight: 800; font-size: var(--sra-yazi-s); text-align: center; padding: 0 8px; line-height: 1.25 }
+.bk-durak.fotolu.kilitli { opacity: 1 }
+.bk-durak.fotolu.kilitli .bk-durak-foto { filter: grayscale(.7); opacity: .8 }
+.bk-durak.fotolu.kilitli .bk-durak-ad { color: #6b6880 }
+.bk-durak.fotolu .bk-kilit { position: absolute; right: 8px; top: 8px; background: rgba(255,255,255,.94); border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center }
 .bk-kilit { color: var(--sra-murekkep-3) }
 .bk-yildizlar { display: inline-flex; gap: 3px }
 .bk-yildizlar i { width: 22px; height: 22px; background: #e6dcc6; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%) }
