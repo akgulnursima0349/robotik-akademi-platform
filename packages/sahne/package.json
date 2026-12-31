@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./studyo": "./src/studyo.ts",
+    "./gercekci": "./src/gercekci.ts",
     "./siroline": "./src/siroline.ts",
     "./kenshin": "./src/kenshin.ts",
     "./rizbot": "./src/rizbot.ts",

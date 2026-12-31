@@ -37,7 +37,19 @@ export function pistHalisi(pist: Pist): { kok: THREE.Group; iz: (x: number, y: n
   c.strokeStyle = BANT; c.lineWidth = 12 * olcek; c.lineCap = "butt";
   for (const s of [1, -1]) { c.beginPath(); c.moveTo(px(sx + nx * s * 34), py(sy + ny * s * 34)); c.lineTo(px(sx + nx * s * 90), py(sy + ny * s * 90)); c.stroke(); }
 
+  /* katlama izleri: branda halı katlanıp taşınır; ortadan ve çeyreklerden hafif kat çizgileri */
+  for (const [k, yatay] of [[0.5, true], [0.5, false], [0.25, false], [0.75, false]] as const) {
+    const g = yatay ? c.createLinearGradient(0, k * cv.height - 6, 0, k * cv.height + 6) : c.createLinearGradient(k * cv.width - 6, 0, k * cv.width + 6, 0);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.45, siyahZemin ? "rgba(255,255,255,.05)" : "rgba(0,0,0,.05)"); g.addColorStop(0.55, siyahZemin ? "rgba(0,0,0,.08)" : "rgba(255,255,255,.35)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g; if (yatay) c.fillRect(0, k * cv.height - 6, cv.width, 12); else c.fillRect(k * cv.width - 6, 0, 12, cv.height);
+  }
   const doku = new THREE.CanvasTexture(cv); doku.colorSpace = THREE.SRGBColorSpace; doku.anisotropy = 8;
+  /* pürüz: branda mat, yalıtım bandı parlak */
+  const pv = document.createElement("canvas"); pv.width = Math.round(cv.width / 2); pv.height = Math.round(cv.height / 2);
+  const pc = pv.getContext("2d")!; pc.fillStyle = siyahZemin ? "#b8b8b8" : "#d0d0d0"; pc.fillRect(0, 0, pv.width, pv.height);
+  pc.lineJoin = pc.lineCap = "round"; pc.strokeStyle = "#5a5a5a"; pc.lineWidth = CIZGI_GENISLIGI * olcek / 2; pc.beginPath();
+  yol.forEach(([x, y], i) => (i ? pc.lineTo(px(x) / 2, py(y) / 2) : pc.moveTo(px(x) / 2, py(y) / 2))); pc.closePath(); pc.stroke();
+  const puruz = new THREE.CanvasTexture(pv);
 
   /* robotun geçtiği yolu gösteren ince iz (ayrı katman, şeffaf) */
   const izCv = document.createElement("canvas"); izCv.width = Math.round(cv.width / 2); izCv.height = Math.round(cv.height / 2);
@@ -47,7 +59,7 @@ export function pistHalisi(pist: Pist): { kok: THREE.Group; iz: (x: number, y: n
 
   const kok = new THREE.Group();
   const W = w / 1000, H = h / 1000, cx = (x0 + x1) / 2000, cz = -(y0 + y1) / 2000;
-  const ustM = new THREE.MeshStandardMaterial({ map: doku, roughness: siyahZemin ? 0.7 : 0.82 });
+  const ustM = new THREE.MeshStandardMaterial({ map: doku, roughnessMap: puruz, roughness: 1 });
   const yanM = new THREE.MeshStandardMaterial({ color: siyahZemin ? 0x2a2b2f : 0xe9e7e0, roughness: 0.9 });
   const hali = new THREE.Mesh(new THREE.BoxGeometry(W, HALI_KALINLIK, H), [yanM, yanM, ustM, yanM, yanM, yanM]);
   hali.position.set(cx, HALI_KALINLIK / 2, cz); hali.receiveShadow = true; kok.add(hali);

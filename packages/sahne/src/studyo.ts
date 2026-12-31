@@ -11,6 +11,7 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ARKA_RENK, kagitDokusu, zayifKart } from "./masa";
+import { isikAyarla, ortamKur, type OrtamSecenek } from "./gercekci";
 
 export type Kalite = "yuksek" | "orta" | "dusuk";
 export const webglVar = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
@@ -43,7 +44,7 @@ export class Studyo {
   /** ekran kartı zayıf (yazılım çizimi ya da işlemciyle birleşik kart) */
   readonly zayif: boolean;
 
-  constructor(readonly kap: HTMLElement, secenek: { kalite?: Kalite; zemin?: "kagit" | "studyo" } = {}) {
+  constructor(readonly kap: HTMLElement, secenek: { kalite?: Kalite; zemin?: "kagit" | "studyo" | "tezgah" | "atolye"; ortam?: Omit<OrtamSecenek, "tur"> } = {}) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
     this.zayif = zayifKart(this.renderer);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -57,12 +58,14 @@ export class Studyo {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     this.sahne.environmentIntensity = 0.55;
-    const kagit = (secenek.zemin ?? "kagit") === "kagit";
+    const zeminTuru = secenek.zemin ?? "tezgah";
+    const gercekci = zeminTuru === "tezgah" || zeminTuru === "atolye";
+    const kagit = zeminTuru === "kagit";
     const arka = new THREE.Color(kagit ? ARKA_RENK : 0xdde1e7);
     this.sahne.background = arka;
-    this.sahne.fog = new THREE.Fog(arka, 3.2, 9);
+    if (!gercekci) this.sahne.fog = new THREE.Fog(arka, 3.2, 9);
 
-    this.kamera = new THREE.PerspectiveCamera(34, 1, 0.01, 40);
+    this.kamera = new THREE.PerspectiveCamera(34, 1, 0.01, 60);
     this.kamera.position.set(0.55, 0.38, 0.6);
     this.kontrol = new OrbitControls(this.kamera, this.renderer.domElement);
     this.kontrol.enableDamping = true; this.kontrol.dampingFactor = 0.08;
@@ -77,14 +80,19 @@ export class Studyo {
     const gk = this.gunes.shadow.camera; gk.left = gk.bottom = -0.55; gk.right = gk.top = 0.55; gk.near = 0.5; gk.far = 5;
     this.gunes.shadow.bias = -0.00012; this.gunes.shadow.normalBias = 0.0015; this.gunes.shadow.radius = 4;
     this.sahne.add(this.gunes, this.gunes.target);
-    this.sahne.add(kagit ? new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9) : new THREE.HemisphereLight(0xdfe8ff, 0xc9c3b8, 0.75));
+    this.sahne.add(kagit ? new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9) : new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, gercekci ? 0.3 : 0.75));
     const kenar = new THREE.DirectionalLight(0xdfe8ff, 0.7); kenar.position.set(-1.5, 1.0, -1.6); this.sahne.add(kenar);
 
-    /* zemin: derslerdeki masanın ızgaralı kâğıdı (1 m'lik karo) ya da açık gri stüdyo zemini */
-    const zd = kagit ? kagitDokusu() : zeminDokusu(); zd.repeat.set(30, 30);
-    const zemin = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: zd, roughness: 0.95 }));
-    zemin.rotation.x = -Math.PI / 2; zemin.position.y = -0.0005; zemin.receiveShadow = true;
-    this.sahne.add(zemin);
+    /* zemin: atölye tezgâhı ya da beton atölye zemini (gerçekçi), eski ızgaralı kâğıt ya da açık gri stüdyo zemini */
+    if (gercekci) {
+      ortamKur(this.sahne, { tur: zeminTuru, ...secenek.ortam });
+      isikAyarla(this.renderer, this.sahne, this.gunes);
+    } else {
+      const zd = kagit ? kagitDokusu() : zeminDokusu(); zd.repeat.set(30, 30);
+      const zemin = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshStandardMaterial({ map: zd, roughness: 0.95 }));
+      zemin.rotation.x = -Math.PI / 2; zemin.position.y = -0.0005; zemin.receiveShadow = true;
+      this.sahne.add(zemin);
+    }
 
     /* son işlem: ortam kapatması (köşe karartması) ve kenar yumuşatma */
     this.composer = new EffectComposer(this.renderer);

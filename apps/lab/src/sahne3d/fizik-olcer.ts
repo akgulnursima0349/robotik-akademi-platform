@@ -18,7 +18,6 @@ export async function fizikOlcer(root: HTMLElement) {
 
   const { Dunya, MALZEME } = await import("@sra/fizik");
   const s = new Studyo(kap);
-  s.sahne.background = new THREE.Color(0xdde1e7);
   s.kamera.position.set(0.9, 0.85, 1.1); s.kontrol.target.set(0, 0.05, 0);
   s.golgeyiTasi(new THREE.Vector3(0, 0, 0));
   const gk = s.gunes.shadow.camera; gk.left = gk.bottom = -0.7; gk.right = gk.top = 0.7; gk.updateProjectionMatrix();

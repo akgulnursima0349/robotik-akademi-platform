@@ -10,6 +10,7 @@ import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutlinePass } from "three/examples/jsm/postprocessing/OutlinePass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { gercekciRing, isikAyarla, ortamKur } from "./gercekci";
 
 /** ekran kartı zayıf mı: yazılım çizimi ya da işlemciyle birleşik kart (okul bilgisayarlarının çoğu) */
 export function zayifKart(r: THREE.WebGLRenderer): boolean {
@@ -41,22 +42,6 @@ export function kagitDokusu(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
   return t;
 }
-/** dohyo üst yüzü: mat siyah boya (hafif doku), 2,5 cm beyaz kenar, iki kahverengi başlama çizgisi */
-function ringUstDokusu(): THREE.CanvasTexture {
-  const n = 2048, cv = document.createElement("canvas"); cv.width = cv.height = n;
-  const c = cv.getContext("2d")!, m = n / 2, olcek = m / RING.yaricap;
-  c.fillStyle = "#151519"; c.fillRect(0, 0, n, n);
-  for (let i = 0; i < 60000; i++) { const g = 18 + Math.random() * 16; c.fillStyle = `rgba(${g},${g},${g + 4},.5)`; c.fillRect(Math.random() * n, Math.random() * n, 2, 2); }
-  /* fırça izleri: çok hafif halkalar */
-  for (let r = 40; r < RING.kenarIc * olcek; r += 9 + Math.random() * 14) { c.strokeStyle = `rgba(255,255,255,${Math.random() * 0.018})`; c.lineWidth = 2 + Math.random() * 3; c.beginPath(); c.arc(m, m, r, 0, Math.PI * 2); c.stroke(); }
-  c.strokeStyle = "#f4f2ec"; c.lineWidth = (RING.yaricap - RING.kenarIc) * olcek; c.beginPath(); c.arc(m, m, ((RING.yaricap + RING.kenarIc) / 2) * olcek, 0, Math.PI * 2); c.stroke();
-  /* kenarda kullanım izleri */
-  for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, r = (RING.kenarIc + Math.random() * 0.025) * olcek; c.fillStyle = `rgba(60,60,60,${Math.random() * 0.12})`; c.fillRect(m + Math.cos(a) * r, m + Math.sin(a) * r, 3 + Math.random() * 6, 2); }
-  c.fillStyle = "#7a4a24";
-  for (const x of [-0.1, 0.1]) c.fillRect(m + (x - 0.005) * olcek, m - 0.05 * olcek, 0.01 * olcek, 0.1 * olcek);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
-  return t;
-}
 function cetvelDokusu(): THREE.CanvasTexture {
   const w = 2048, h = 128, cv = document.createElement("canvas"); cv.width = w; cv.height = h;
   const c = cv.getContext("2d")!;
@@ -84,8 +69,10 @@ export function lcdDokusu(metin: string): THREE.CanvasTexture {
   return t;
 }
 
-/** Nesneye ince mürekkep konturu ekler (illüstrasyon görünümü). Küçük ya da saydam parçalar atlanır. */
+/** Eskiden nesneye ince mürekkep konturu ekliyordu (illüstrasyon görünümü). Görünüm gerçekçi olunca kontur kalktı;
+    çağıran yerler bozulmasın diye işlev duruyor. ?kontur ile eski görünüm açılır. */
 export function murekkeple(o: THREE.Object3D, aci = 32, opaklik = 0.5) {
+  if (typeof location === "undefined" || !new URLSearchParams(location.search).has("kontur")) return;
   const mat = new THREE.LineBasicMaterial({ color: MUREKKEP, transparent: true, opacity: opaklik, depthWrite: false });
   const eklenecek: [THREE.Mesh, THREE.LineSegments][] = [];
   o.traverse((c) => {
@@ -145,12 +132,8 @@ export class Sahne {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.sahne.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
     this.sahne.environmentIntensity = 0.55;
-    const arka = new THREE.Color(ARKA_RENK);
-    this.sahne.background = arka;
-    this.sahne.fog = new THREE.Fog(arka, 2.6, 7);
-
     /* ışık: sıcak ana ışık (yumuşak gölge), gökyüzü–zemin dolgusu, soğuk kenar ışığı */
-    this.sahne.add(new THREE.HemisphereLight(0xfff8ee, 0xd9cdb8, 0.9));
+    this.sahne.add(new THREE.HemisphereLight(0xeef2ff, 0xb9ad9c, 0.3));
     this.gunes = new THREE.DirectionalLight(0xfff1de, 2.6);
     this.gunes.position.set(0.9, 1.6, 0.6);
     this.gunes.castShadow = true;
@@ -160,10 +143,9 @@ export class Sahne {
     this.sahne.add(this.gunes, this.gunes.target);
     const kenarIsigi = new THREE.DirectionalLight(0xdfe8ff, 0.7); kenarIsigi.position.set(-1, 0.6, -1.2); this.sahne.add(kenarIsigi);
 
-    /* zemin: ızgaralı kâğıt */
-    const doku = kagitDokusu(); doku.repeat.set(8, 8);
-    const zemin = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshStandardMaterial({ map: doku, roughness: 0.95 }));
-    zemin.rotation.x = -Math.PI / 2; zemin.receiveShadow = true; zemin.userData.konturYok = true; this.sahne.add(zemin);
+    /* zemin: atölye tezgâhı (kayın tabla), arkada oda; ışık ve ton eşleme gerçekçi */
+    ortamKur(this.sahne, { tur: "tezgah", genislik: 2.1, derinlik: 1.5, merkez: [0.12, 0.12] });
+    isikAyarla(this.renderer, this.sahne, this.gunes);
 
     this.ringKur();
     this.cetvelKur();
@@ -258,12 +240,8 @@ export class Sahne {
   }
 
   private ringKur() {
-    const ust = new THREE.MeshStandardMaterial({ map: ringUstDokusu(), roughness: 0.58, metalness: 0 });
-    const yan = new THREE.MeshStandardMaterial({ color: 0x1a1a1f, roughness: 0.7 });
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(RING.yaricap, RING.yaricap, RING.yukseklik, 160), [yan, ust, yan]);
-    ring.position.y = RING.yukseklik / 2; ring.castShadow = ring.receiveShadow = true; ring.name = "ring";
+    const ring = gercekciRing(RING.yaricap, RING.kenarIc, RING.yukseklik, { cizgiMerkez: 0.1 });
     this.sahne.add(ring);
-    murekkeple(ring, 40, 0.35);
   }
   private cetvelKur() {
     const c = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.003, 0.032), [

@@ -5,6 +5,7 @@
    Ekranda: hız, teker devirleri, her tekerin zemine bastığı kuvvet, karşıdaki cismin kalkışı, sensörler ve düşme. */
 import * as THREE from "three";
 import { el } from "@sra/tasarim";
+import { gercekciRing } from "@sra/sahne/gercekci";
 import { Studyo } from "@sra/sahne/studyo";
 import { kenshin } from "@sra/sahne/kenshin";
 
@@ -96,16 +97,8 @@ export async function kenshinFizik(root: HTMLElement) {
   const gk = s.gunes.shadow.camera; gk.left = gk.bottom = -0.5; gk.right = gk.top = 0.5; gk.updateProjectionMatrix();
   s.golgeyiTasi(new THREE.Vector3(0, 0, 0));
 
-  /* ring: 2,5 cm yüksekliğinde siyah disk, 2,5 cm beyaz kenar, başlama çizgileri (kahverengi) */
-  const ringM = new THREE.Mesh(new THREE.CylinderGeometry(RING_FIZIK.yaricap, RING_FIZIK.yaricap, H, 128), [
-    new THREE.MeshStandardMaterial({ color: 0x1c1d21, roughness: 0.8 }),
-    new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.85 }),
-    new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.85 })
-  ]);
-  ringM.position.y = H / 2; ringM.receiveShadow = ringM.castShadow = true; s.sahne.add(ringM);
-  const kenar = new THREE.Mesh(new THREE.RingGeometry(RING_FIZIK.kenarIc, RING_FIZIK.yaricap, 128), new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.6 }));
-  kenar.rotation.x = -Math.PI / 2; kenar.position.y = H + 0.0003; kenar.receiveShadow = true; s.sahne.add(kenar);
-  for (const x of [-0.1, 0.1]) { const c = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.1), new THREE.MeshStandardMaterial({ color: 0x7a4a24, roughness: 0.7 })); c.rotation.x = -Math.PI / 2; c.position.set(x, H + 0.0003, 0); c.receiveShadow = true; s.sahne.add(c); }
+  /* ring: boyalı kontrplak, 2,5 cm beyaz kenar, kahverengi başlama çizgileri */
+  s.sahne.add(gercekciRing(RING_FIZIK.yaricap, RING_FIZIK.kenarIc, H, { cizgiMerkez: 0.1 }));
   /* sensör ışınları: ince çizgiler; rakibi gören kırmızı yanar */
   const isinMat = new THREE.LineBasicMaterial({ color: 0x8fa3c0, transparent: true, opacity: 0.3 }), gorenMat = new THREE.LineBasicMaterial({ color: 0xff3b3b });
   const isinCizgileri = [0, 1].map(() => [0, 1, 2, 3, 4].map(() => { const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]); const l = new THREE.Line(g, isinMat); l.frustumCulled = false; s.sahne.add(l); return l; }));

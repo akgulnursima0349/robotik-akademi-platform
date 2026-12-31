@@ -34,7 +34,7 @@ export class CizgiSahnesi {
   private kamKonum = new THREE.Vector3();
 
   constructor(kap: HTMLElement, kalite?: Kalite) {
-    this.studyo = new Studyo(kap, { kalite });
+    this.studyo = new Studyo(kap, { kalite, zemin: "atolye" });
     this.robot = siroline();
     this.studyo.sahne.add(this.robot.kok);
     this.studyo.guncelle = (dt) => this.kare(dt);
