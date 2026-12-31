@@ -26,6 +26,8 @@ const CPP: Hedef = { kurs: "lab", yol: "#atolye/cpp" };
 const BILGISAYAR: Hedef = { kurs: "lab", yol: "#atolye/bilgisayar" };
 /** Fareyi Öğreniyorum (okul öncesi): 15 bölümlük fare oyunu; derlemede dist/fare/ altına kopyalanır */
 const FARE: Hedef = { kurs: "lab", yol: "fare/" };
+/** Klavye Kaptanı (ilkokul 1-2. sınıf): 6 ada, 30 bölümlük fare ve klavye oyunu; derlemede dist/klavye/ altına kopyalanır */
+const KLAVYE: Hedef = { kurs: "lab", yol: "klavye/" };
 /** Robi ile Yol Bul (okul öncesi): yazısız, sesli 6 bölgelik oklarla kodlama oyunu; derlemede dist/oyun-bahcesi/ */
 const YOL_BUL: Hedef = { kurs: "lab", yol: "oyun-bahcesi/" };
 /** Düzey I (5-6. sınıf): robotlar, algoritmalar ve blok kodlama dersleri; oyunun Düzey I sayfasında açılır */
@@ -54,6 +56,7 @@ export const SEVIYE_ATOLYELERI: Record<Seviye, Atolye[]> = {
     a("robotik", "İlk Robotum", "Robotun parçalarını tanı, ona yol göster.", ILK_ROBOT, "4 oyun", "gorseller/atolye-ilk-robot.webp")
   ],
   ilkokul: [
+    a("fare", "Klavye Kaptanı", "Fareyi ve klavyeyi öğren: 6 adada tuşları geri topla.", KLAVYE, "30 bölüm · 1-2. sınıf"),
     a("blok", "Kodla Oyna", "Eğer, döngü ve hata ayıklama: bloklarla bulmaca çöz.", BLOK, "17 bölüm · 4 dünya"),
     a("python", "Python", "Adım adım Python ve yapay zekâ (4–6. sınıf).", JUNIOR, "Tarayıcıda gerçek Python"),
     a("robotik", "Robotik", "Akademinin robotları 3D: SiroLine, Kenshin, RizBot.", LAB, "8 ders · 6 görev"),

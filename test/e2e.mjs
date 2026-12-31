@@ -45,7 +45,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const shot = (n) => p.screenshot({ path: `${EKRAN}/${ad}_${n}.png`, fullPage: true });
   await p.goto(ADRES); await hazir(p);
   ok(await p.getAttribute('#as-seviye [aria-checked="true"]', "data-deger") === "ilkokul", "ilk açılışta seviye ilkokul");
-  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "ilkokul,junior,lab,lab", "ilkokul: Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
+  ok((await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","))) === "lab,ilkokul,junior,lab,lab", "ilkokul: Klavye Kaptanı, Blok, Junior, Lab ve Bilgisayarla Tanışma açık");
   ok(await p.isVisible("#p-giris"), "üst barda Giriş yap");
   ok(await p.isVisible("#p-kapi-oyun") && await p.isVisible("#p-basla") && (await p.$$(".as-menu a")).length === 3, "girişte tek ana eylem (Derslere başla), Oyun kartı ve üç maddelik menü");
   await p.click("#p-basla");
@@ -151,7 +151,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   const y2 = await sayfaAc(g, y, {});
   await y2.p.goto(ADRES); await hazir(y2.p);
   ok(!(await y2.p.isVisible("#p-giris")), "hesapsız modda Giriş yap düğmesi yok");
-  ok((await y2.p.$$("a.s2-atolye[data-kurs]")).length === 4, "hesapsız modda dört atölye açık");
+  ok((await y2.p.$$("a.s2-atolye[data-kurs]")).length === 5, "hesapsız modda beş atölye açık");
   await y2.p.goto(ADRES + "#giris"); await hazir(y2.p);
   ok(/hesapsız/.test(await y2.p.textContent(".p-giris__kutu")), "hesapsız modda giriş ekranı açıklama gösteriyor");
   ok(y2.hatalar.length === 0, "hesapsız modda konsol hatası yok");
@@ -163,7 +163,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\nana sayfa · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  const beklenen = { "okul-oncesi": ["lab,lab,lab", 0], ilkokul: ["ilkokul,junior,lab,lab", 0], ortaokul: ["lab,ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
+  const beklenen = { "okul-oncesi": ["lab,lab,lab", 0], ilkokul: ["lab,ilkokul,junior,lab,lab", 0], ortaokul: ["lab,ortaokul,lab,lab,lab", 0], lise: ["ortaokul,lab,lab,lab", 0] };
   for (const [sev, [acik, kilitli]] of Object.entries(beklenen)) {
     await p.click(`#as-seviye [data-deger="${sev}"]`);
     const k = await p.$$eval("a.s2-atolye[data-kurs]", (a) => a.map((x) => x.dataset.kurs).join(","));
@@ -204,7 +204,7 @@ for (const [ad, g, y] of BOYUTLAR) {
   console.log(`\natölye sayfası · ${ad}`);
   const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
   await p.goto(ADRES); await hazir(p);
-  await p.click('a.s2-atolye[data-kurs="lab"]');
+  await p.click('a.s2-atolye[href="#atolye/robotik"]');
   await p.waitForSelector("#at-ozet");
   ok(await p.evaluate(() => location.hash) === "#atolye/robotik", "ana sayfadaki Robotik kartı atölye sayfasını açıyor");
   ok((await p.$$eval("#at-onerilen [data-modul]", (m) => m.map((x) => x.dataset.modul).join(","))) === "mbot,kar", "ilkokulda önerilen modüller Robot Görevleri ve Kar Küreme; diğerleri ayrı başlıkta");
@@ -1017,7 +1017,7 @@ for (const [ad, g, y] of BOYUTLAR) {
     const { ctx, p, hatalar } = await sayfaAc(g, y, { deneme: true });
     const shot = (n) => p.screenshot({ path: `${EKRAN}/lab_${ad}_${n}.png`, fullPage: true });
     await p.goto(ADRES); await hazir(p);
-    ok(await p.getAttribute('a.s2-atolye[data-kurs="lab"]', "href") === "#atolye/robotik", "portal kartı Robotik atölyesine gidiyor");
+    ok(!!(await p.$('a.s2-atolye[data-kurs="lab"][href="#atolye/robotik"]')), "portal kartı Robotik atölyesine gidiyor");
     await p.goto(ADRES + "lab/"); await hazir(p);
     ok((await p.$$("a.sra-kurs")).length === 4, "Laboratuvar: dört etkinlik (Kar Küreme, Lig, Çizgi İzleyen, Labirent)");
     ok(await tasmaYok(p), "Laboratuvar ana sayfasında taşma yok");

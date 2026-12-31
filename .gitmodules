@@ -7,3 +7,6 @@
 [submodule "kurslar/fare"]
 	path = kurslar/fare
 	url = https://github.com/akgulnursima0349/mause-game
+[submodule "kurslar/klavye"]
+	path = kurslar/klavye
+	url = https://github.com/akgulnursima0349/maus-game-v2
