@@ -74,7 +74,7 @@ export const SAHNE_ANLARI: Record<string, SahneAni> = {
     tanitim: [
       { etiket: "Bu mBot", aci: "onden", ayrik: 0 },
       { etiket: "Parçalarına ayıralım", aci: "onden", ayrik: 1 },
-      { etiket: "mCore kartı: robotun beyni", aci: "yakin", ayrik: 1, parcalar: ["kart", "ledler", "isikSensoru"] },
+      { etiket: "mCore kartı: robotun beyni", aci: "onden", ayrik: 1, parcalar: ["kart", "ledler", "isikSensoru"] },
       { etiket: "Mesafe sensörü: iki göz", aci: "onden", ayrik: 1, parcalar: ["ultrasonik"] },
       { etiket: "Çizgi sensörü: yere bakar", aci: "alttan", ayrik: 1, parcalar: ["cizgiSensoru"] },
       { etiket: "İki motor, iki teker", aci: "yandan", ayrik: 1, parcalar: ["tekerler", "motorlar"] },

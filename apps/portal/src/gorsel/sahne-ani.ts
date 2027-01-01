@@ -198,7 +198,7 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
   const kameraHedef = (a: TanitimAdimi) => {
     const [k, h] = aciBul(an.robot, a.aci);
     const yon = new THREE.Vector3(k[0] - h[0], k[1] - h[1], k[2] - h[2]);
-    const uzaklik = yon.length() * (a.parcalar?.length ? 0.85 : a.ayrik ? 1.4 : 1);
+    const uzaklik = yon.length() * (a.parcalar?.length ? 1.15 : a.ayrik ? 1.4 : 1);
     kutu.makeEmpty();
     if (a.parcalar?.length) for (const ad of a.parcalar) { const g = parcalar[ad]; if (g) kutu.union(parcaKutusu.setFromObject(g)); }
     if (kutu.isEmpty()) kutu.setFromObject(tasiyici);
