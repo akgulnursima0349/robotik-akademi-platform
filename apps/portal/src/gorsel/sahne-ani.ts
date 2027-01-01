@@ -2,7 +2,7 @@
    3D kodu yalnız bu dosya yüklenince gelir (ders sayfası 3D'siz adımda yüklemez). WebGL yoksa anın açıklamasıyla sade bir kart. */
 import * as THREE from "three";
 import { el } from "@sra/tasarim/v2";
-import type { SahneAni } from "@sra/mufredat";
+import type { SahneAni, TanitimAdimi } from "@sra/mufredat";
 import { Studyo, webglVar } from "@sra/sahne/studyo";
 import { siroline } from "@sra/sahne/siroline";
 import { kenshin } from "@sra/sahne/kenshin";
@@ -23,7 +23,7 @@ export function sahneAniKur(ad: string, an: SahneAni): SahneOynatici {
     return { kap, basaDon() {}, kapat() {} };
   }
   const tuval = el("div", "sa-tuval");
-  const etiket = an.vurgu ? el("span", "sa-etiket", { "aria-hidden": "true" }, an.vurgu.etiket) : null;
+  const etiket = an.vurgu || an.tanitim ? el("span", "sa-etiket", { "aria-hidden": "true" }, an.vurgu?.etiket ?? an.tanitim?.[0].etiket ?? "") : null;
   const basa = el("button", "s2-dugme s2-dugme--kucuk sa-basa", { type: "button" }, "Baştaki açı");
   kap.append(tuval, ...(etiket ? [etiket] : []), basa);
 
@@ -68,12 +68,13 @@ export function sahneAniKur(ad: string, an: SahneAni): SahneOynatici {
   }
 
   /* robot */
-  let kok: THREE.Object3D, vurgulanan: THREE.Object3D | null = null;
-  if (an.robot === "SiroLine") { const r = siroline(); kok = r.kok; if (an.vurgu) vurgulanan = (r.parcalar as Record<string, THREE.Group>)[an.vurgu.parca] ?? null; }
-  else if (an.robot === "Kenshin") { const r = kenshin(); r.bayraklar(0); kok = r.kok; if (an.vurgu) vurgulanan = (r.parcalar as Record<string, THREE.Group>)[an.vurgu.parca] ?? null; }
-  else if (an.robot === "mBot2") { const r = mbot2(); kok = r.kok; if (an.vurgu) vurgulanan = (r.parcalar as Record<string, THREE.Group>)[an.vurgu.parca] ?? null; }
-  else if (an.robot === "mBot") { const r = mbot(); kok = r.kok; if (an.vurgu) vurgulanan = (r.parcalar as Record<string, THREE.Group>)[an.vurgu.parca] ?? null; }
-  else { const r = rizbot(); kok = r.kok; if (an.vurgu) vurgulanan = (r.parcalar as Record<string, THREE.Group>)[an.vurgu.parca] ?? null; }
+  let kok: THREE.Object3D, parcalar: Record<string, THREE.Group>;
+  if (an.robot === "SiroLine") { const r = siroline(); kok = r.kok; parcalar = r.parcalar as Record<string, THREE.Group>; }
+  else if (an.robot === "Kenshin") { const r = kenshin(); r.bayraklar(0); kok = r.kok; parcalar = r.parcalar as Record<string, THREE.Group>; }
+  else if (an.robot === "mBot2") { const r = mbot2(); kok = r.kok; parcalar = r.parcalar as Record<string, THREE.Group>; }
+  else if (an.robot === "mBot") { const r = mbot(); kok = r.kok; parcalar = r.parcalar as Record<string, THREE.Group>; }
+  else { const r = rizbot(); kok = r.kok; parcalar = r.parcalar as Record<string, THREE.Group>; }
+  const vurgulanan: THREE.Object3D | null = an.vurgu ? parcalar[an.vurgu.parca] ?? null : null;
   const tasiyici = new THREE.Group(); tasiyici.add(kok); s.sahne.add(tasiyici);
   if (an.aci === "alttan") { tasiyici.rotation.x = Math.PI; tasiyici.position.y = an.robot === "mBot" || an.robot === "mBot2" ? 0.07 : 0.06; }
   /* Kenshin'in merkezi gövdesinin ortasında; kameralar SiroLine'a göre (merkez önde) ayarlı */
@@ -99,23 +100,39 @@ export function sahneAniKur(ad: string, an: SahneAni): SahneOynatici {
 
   const [kp, hd] = aciBul(an.robot, an.aci);
   /* sönümleme kapatılıp açılır ki dönmenin artakalan hızı baştaki açıyı bozmasın */
-  const basaDon = () => { s.kontrol.enableDamping = false; s.kontrol.update(); s.kamera.position.set(...kp); s.kontrol.target.set(...hd); s.kontrol.update(); s.kontrol.enableDamping = true; };
-  basaDon();
-  basa.addEventListener("click", basaDon);
+  const kameraKoy = (k: readonly number[], h: readonly number[]) => { s.kontrol.enableDamping = false; s.kontrol.update(); s.kamera.position.set(k[0], k[1], k[2]); s.kontrol.target.set(h[0], h[1], h[2]); s.kontrol.update(); s.kontrol.enableDamping = true; };
+  let basaDon = () => kameraKoy(kp, hd);
   s.golgeyiTasi(new THREE.Vector3(0.09, 0, 0));
 
   const kutu = new THREE.Box3(), merkez = new THREE.Vector3();
   const azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tanitim = an.tanitim ? tanitimKur(an, parcalar, tasiyici, kap, azHareket) : null;
+  if (tanitim) {
+    basa.remove();
+    kap.append(tanitim.panel);
+    basaDon = () => tanitim.git(0);
+  }
+  basaDon();
+  basa.addEventListener("click", basaDon);
+  /* kullanıcı sahneyi elle çevirirse tanıtım durur, kamerayı o yönetir */
+  s.kontrol.addEventListener("start", () => tanitim?.durdur());
+
   let bagliydi = false;
-  s.guncelle = (_dt, t) => {
+  s.guncelle = (dt, t) => {
     /* ders sayfasından çıkıldıysa (kap belgeden düştü) döngüyü durdur */
     if (kap.isConnected) bagliydi = true; else if (bagliydi) { s.kapat(); return; }
-    if (!azHareket) {
+    let etiketHedef: THREE.Object3D | null = vurgulanan;
+    if (tanitim) {
+      const k = tanitim.ilerle(dt, t);
+      if (k) kameraKoy(k[0], k[1]);
+      etiketHedef = tanitim.hedef();
+      if (etiket) etiket.textContent = tanitim.etiket();
+    } else if (!azHareket) {
       if (an.hareket === "salinim") tasiyici.position.z = Math.sin(t * 0.9) * 0.03;
       if (an.hareket === "nabiz") for (const m of parlayan) m.emissiveIntensity = 0.35 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3));
     }
-    if (etiket && vurgulanan) {
-      kutu.setFromObject(vurgulanan).getCenter(merkez); merkez.project(s.kamera);
+    if (etiket && etiketHedef) {
+      kutu.setFromObject(etiketHedef).getCenter(merkez); merkez.project(s.kamera);
       const w = tuval.clientWidth, h = tuval.clientHeight;
       /* etiket çerçevenin içinde kalır */
       const ew = etiket.offsetWidth, x = Math.min(Math.max((merkez.x * 0.5 + 0.5) * w, ew / 2 + 6), w - ew / 2 - 6);
@@ -129,12 +146,138 @@ export function sahneAniKur(ad: string, an: SahneAni): SahneOynatici {
   return { kap, basaDon, kapat: () => s.kapat() };
 }
 
+/* Sahneli tanıtım: adımlar zamanla ilerler; parçalar ayrılıp birleşir, vurgulanan parça parlar, kamera adımın açısına kayar.
+   Az hareket isteyen kullanıcıda kendiliğinden oynamaz: adım düğmeleriyle gezilir ve her adım hemen yerine oturur. */
+const ADIM_SURESI = 3.4;
+const GECIS = 1.1;
+/** parça grubunun ayrık (patlatılmış) görünümdeki kayması, model biriminde (mm) */
+const AYRIK: Record<string, [number, number, number]> = {
+  kart: [0, 70, 0], ledler: [0, 70, 0], isikSensoru: [0, 70, 0],
+  ultrasonik: [55, 10, 0], cizgiSensoru: [35, -8, 0], motorlar: [0, 0, 0]
+};
+const yumusak = (x: number) => { const k = Math.min(Math.max(x, 0), 1); return k * k * (3 - 2 * k); };
+
+function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyici: THREE.Group, kap: HTMLElement, azHareket: boolean) {
+  const adimlar = an.tanitim as TanitimAdimi[];
+  /* parçaların özgün yerleri; tekerler grubunun iki çocuğu yana açılır */
+  const yer = new Map<THREE.Object3D, THREE.Vector3>();
+  const kayma = new Map<THREE.Object3D, THREE.Vector3>();
+  for (const [ad, g] of Object.entries(parcalar)) {
+    if (ad === "tekerler") for (const c of g.children) { yer.set(c, c.position.clone()); kayma.set(c, new THREE.Vector3(0, 0, Math.sign(c.position.z || 1) * 45)); }
+    else { yer.set(g, g.position.clone()); kayma.set(g, new THREE.Vector3(...(AYRIK[ad] ?? [0, 0, 0]))); }
+  }
+  /* her parçanın malzemeleri kendine kopyalanır ki parlama başka parçaya geçmesin */
+  const parlak = new Map<string, THREE.MeshStandardMaterial[]>();
+  for (const [ad, g] of Object.entries(parcalar)) {
+    const liste: THREE.MeshStandardMaterial[] = [];
+    g.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const kopya = (Array.isArray(m.material) ? m.material : [m.material]).map((x) => { const c = (x as THREE.MeshStandardMaterial).clone(); c.emissive = new THREE.Color(0xe3262f); c.emissiveIntensity = 0; liste.push(c); return c; });
+      m.material = Array.isArray(m.material) ? kopya : kopya[0];
+    });
+    parlak.set(ad, liste);
+  }
+  const tabanY = tasiyici.position.y;
+
+  const panel = el("div", "sa-tanitim");
+  const oynat = el("button", "s2-dugme s2-dugme--kucuk sa-oynat", { type: "button" }) as HTMLButtonElement;
+  const noktalar = el("div", "sa-adimlar", { role: "group", "aria-label": "Tanıtım adımları" });
+  const dugmeler = adimlar.map((a, i) => {
+    const b = el("button", "sa-adim", { type: "button", "aria-label": `${i + 1}. adım: ${a.etiket}`, title: a.etiket }) as HTMLButtonElement;
+    b.addEventListener("click", () => git(i));
+    noktalar.append(b); return b;
+  });
+  panel.append(oynat, noktalar);
+
+  let simdiki = 0, gecen = 0, oynuyor = !azHareket, anlik = true, kameraSerbest = false;
+  let ayrik = adimlar[0].ayrik as number;
+  const kameraBas = { k: new THREE.Vector3(), h: new THREE.Vector3() };
+  const kameraSon = { k: new THREE.Vector3(), h: new THREE.Vector3() };
+  const kameraHedef = (a: TanitimAdimi) => {
+    const [k, h] = aciBul(an.robot, a.aci);
+    const kv = new THREE.Vector3(...k), hv = new THREE.Vector3(...h);
+    /* ayrık görünümde parçalar yayılır: kamera biraz geri çekilir */
+    if (a.ayrik) kv.sub(hv).multiplyScalar(1.3).add(hv);
+    return { k: kv, h: hv };
+  };
+  const dugmeYaz = () => {
+    oynat.textContent = oynuyor ? "Durdur" : simdiki === adimlar.length - 1 && gecen >= ADIM_SURESI ? "Yeniden oynat" : "Oynat";
+    oynat.setAttribute("aria-pressed", String(oynuyor));
+    dugmeler.forEach((b, i) => { b.classList.toggle("etkin", i === simdiki); if (i === simdiki) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+    kap.dataset.adim = String(simdiki);
+  };
+  function git(i: number) {
+    const onceki = kameraHedef(adimlar[simdiki]);
+    simdiki = i; gecen = 0; kameraSerbest = false;
+    const son = kameraHedef(adimlar[i]);
+    kameraBas.k.copy(anlik ? son.k : onceki.k); kameraBas.h.copy(anlik ? son.h : onceki.h);
+    kameraSon.k.copy(son.k); kameraSon.h.copy(son.h);
+    if (azHareket) anlik = true;
+    dugmeYaz();
+  }
+  oynat.addEventListener("click", () => {
+    if (oynuyor) oynuyor = false;
+    else { oynuyor = true; kameraSerbest = false; if (simdiki === adimlar.length - 1 && gecen >= ADIM_SURESI) { anlik = false; git(0); } }
+    dugmeYaz();
+  });
+  if (azHareket) oynat.hidden = true;
+
+  const geciciK = new THREE.Vector3(), geciciH = new THREE.Vector3();
+  const kameraCikti: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
+  return {
+    panel,
+    git: (i: number) => { anlik = true; git(i); },
+    durdur: () => { oynuyor = false; kameraSerbest = true; dugmeYaz(); },
+    etiket: () => adimlar[simdiki].etiket,
+    hedef: () => {
+      const p = adimlar[simdiki].parcalar;
+      return p?.length ? parcalar[p[0]] ?? null : null;
+    },
+    /** her karede çağrılır; kameranın o anki yerini döndürür (kullanıcı elle çevirdiyse null) */
+    ilerle(dt: number, t: number): [number[], number[]] | null {
+      const a = adimlar[simdiki];
+      gecen += dt;
+      if (oynuyor && gecen >= ADIM_SURESI) {
+        if (simdiki < adimlar.length - 1) { anlik = false; git(simdiki + 1); }
+        else { oynuyor = false; dugmeYaz(); }
+      }
+      const g = anlik ? 1 : yumusak(gecen / GECIS);
+      /* parçalar: ayrıklık hedefe doğru yaklaşır */
+      const hedefAyrik = a.ayrik;
+      ayrik = anlik ? hedefAyrik : ayrik + (hedefAyrik - ayrik) * Math.min(1, dt * 2.6);
+      if (Math.abs(ayrik - hedefAyrik) < 0.002) ayrik = hedefAyrik;
+      for (const [o, p] of yer) o.position.copy(p).addScaledVector(kayma.get(o) as THREE.Vector3, ayrik);
+      /* ayrıkken robot havaya kalkar ki çizgi sensörü zemine girmesin */
+      tasiyici.position.y = tabanY + 0.04 * ayrik;
+      /* sürüş: son adımda robot ileri gidip geri gelir */
+      tasiyici.position.x = a.surus && !azHareket ? Math.sin(Math.min(gecen / ADIM_SURESI, 1) * Math.PI) * 0.12 : 0;
+      /* ilk adımda robot kendi çevresinde yavaşça döner */
+      tasiyici.rotation.y = simdiki === 0 && !azHareket ? Math.sin(t * 0.6) * 0.35 : tasiyici.rotation.y * 0.9;
+      /* parlama */
+      const vurgu = new Set(a.parcalar ?? []);
+      const nabiz = azHareket ? 0.6 : 0.4 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3));
+      for (const [ad, liste] of parlak) { const hedef = vurgu.has(ad) ? nabiz : 0; for (const m of liste) m.emissiveIntensity += (hedef - m.emissiveIntensity) * (anlik ? 1 : Math.min(1, dt * 6)); }
+      if (anlik) { anlik = false; gecen = Math.max(gecen, GECIS); }
+      if (kameraSerbest) return null;
+      geciciK.lerpVectors(kameraBas.k, kameraSon.k, g); geciciH.lerpVectors(kameraBas.h, kameraSon.h, g);
+      kameraCikti[0] = geciciK.toArray(); kameraCikti[1] = geciciH.toArray();
+      return kameraCikti;
+    }
+  };
+}
+
 export const SAHNE_STILI = `
 .sa{position:relative;width:100%;height:100%;overflow:hidden;border-radius:inherit}
 .sa-tuval{position:absolute;inset:0}
 .sa-tuval canvas{width:100% !important;height:100% !important;display:block;touch-action:none}
 .sa-etiket{position:absolute;left:0;top:0;padding:4px 10px;border-radius:999px;background:var(--sra2-sari);color:var(--sra2-murekkep);font:800 13px var(--sra2-yazi);white-space:nowrap;pointer-events:none;box-shadow:0 3px 0 var(--sra2-sari-taban)}
 .sa-basa{position:absolute;right:10px;bottom:10px}
+.sa-tanitim{position:absolute;left:10px;right:10px;bottom:10px;display:flex;align-items:center;gap:12px;pointer-events:none}
+.sa-tanitim>*{pointer-events:auto}
+.sa-adimlar{display:flex;gap:6px;flex:1;max-width:320px}
+.sa-adim{flex:1;height:10px;min-width:18px;border:0;border-radius:999px;background:rgba(255,255,255,.35);cursor:pointer;padding:0}
+.sa-adim.etkin{background:var(--sra2-sari)}
+.sa-adim:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sa--yedek img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sa--yedek figcaption{position:absolute;left:10px;right:10px;bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(23,20,74,.82);color:#fff;font-weight:700;font-size:14px;line-height:1.35}
 `;

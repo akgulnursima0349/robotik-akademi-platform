@@ -16,7 +16,7 @@ export const MOTOR_VE_TEKER: DersTanimi = {
   kazanim: "Motorun tekeri çevirdiğini, tekerin bir turda çevresi kadar yol aldığını söyler; büyük tekerin daha uzağa gittiğini deneyle gösterir.",
   sure: 30,
   anlat: [
-    { bit: "anlatiyor", metin: "Bu robotun adı mBot. Mavi bir gövdesi, iki tekeri ve birkaç sensörü var.", gorsel: { tur: "sahne", ad: "mbot-onden" } },
+    { bit: "anlatiyor", metin: "Bu robotun adı mBot. Mavi bir gövdesi, iki tekeri ve birkaç sensörü var.", gorsel: { tur: "sahne", ad: "mbot-tanitim" } },
     { bit: "anlatiyor", metin: M.tekerTur, gorsel: { tur: "cizim", ad: "teker-cevresi" } },
     {
       bit: "dusunuyor", metin: M.buyukTeker, gorsel: { tur: "cizim", ad: "buyuk-kucuk-teker" },

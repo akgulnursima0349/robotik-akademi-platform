@@ -18,6 +18,20 @@ export interface SahneAni {
   hareket?: "salinim" | "nabiz";
   /** WebGL yokken ve ekran okuyucu için kısa açıklama */
   aciklama: string;
+  /** sahneli tanıtım: robot adım adım parçalarına ayrılır, her adımda bir parça vurgulanır, sonunda birleşip yola çıkar */
+  tanitim?: TanitimAdimi[];
+}
+
+export interface TanitimAdimi {
+  /** sahnede ve adım düğmesinde görünen kısa ad */
+  etiket: string;
+  aci: SahneAcisi;
+  /** vurgulanan parça grupları (robot modelinin parça adları) */
+  parcalar?: string[];
+  /** 1: parçalar ayrık (patlatılmış görünüm), 0: robot bütün */
+  ayrik: 0 | 1;
+  /** robot tezgâhta biraz ileri gidip geri gelir */
+  surus?: boolean;
 }
 export const SAHNE_ANLARI: Record<string, SahneAni> = {
   "siroline-alttan": {
@@ -53,6 +67,19 @@ export const SAHNE_ANLARI: Record<string, SahneAni> = {
   "mbot-onden": {
     robot: "mBot", aci: "onden", zemin: "duz",
     aciklama: "mBot önden: mavi alüminyum gövde ve gülen yüz, üstte yarı saydam kutuda kartı, önde iki gümüş gözlü mesafe sensörü, arkada iki siyah teker."
+  },
+  "mbot-tanitim": {
+    robot: "mBot", aci: "onden", zemin: "duz",
+    aciklama: "mBot tanıtımı: robot parçalarına ayrılır; önce beyni olan mCore kartı, sonra mesafe sensörü, çizgi sensörü ve iki motorlu tekerler tek tek parlar; sonunda parçalar birleşir ve robot yola çıkar.",
+    tanitim: [
+      { etiket: "Bu mBot", aci: "onden", ayrik: 0 },
+      { etiket: "Parçalarına ayıralım", aci: "onden", ayrik: 1 },
+      { etiket: "mCore kartı: robotun beyni", aci: "yakin", ayrik: 1, parcalar: ["kart", "ledler", "isikSensoru"] },
+      { etiket: "Mesafe sensörü: iki göz", aci: "onden", ayrik: 1, parcalar: ["ultrasonik"] },
+      { etiket: "Çizgi sensörü: yere bakar", aci: "alttan", ayrik: 1, parcalar: ["cizgiSensoru"] },
+      { etiket: "İki motor, iki teker", aci: "yandan", ayrik: 1, parcalar: ["tekerler", "motorlar"] },
+      { etiket: "Birleştir, yola çık!", aci: "onden", ayrik: 0, surus: true }
+    ]
   },
   "mbot-ultrasonik": {
     robot: "mBot", aci: "onden", zemin: "duz", hareket: "nabiz",

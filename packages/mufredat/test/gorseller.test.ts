@@ -25,6 +25,17 @@ describe("görsel kataloğu", () => {
       if (an.vurgu && an.robot === "SiroLine") expect([...SIROLINE_PARCALARI] as string[], ad).toContain(an.vurgu.parca);
     }
   });
+  it("mBot tanıtımı: adımları sırayla parçaları gösterir, ayrılıp birleşir, sonunda yola çıkar", () => {
+    const t = SAHNE_ANLARI["mbot-tanitim"].tanitim ?? [];
+    const mbotParcalari = ["tekerler", "ultrasonik", "cizgiSensoru", "isikSensoru", "ledler", "kart", "motorlar"];
+    expect(t.length).toBeGreaterThanOrEqual(5);
+    expect(t[0].ayrik).toBe(0);
+    expect(t.some((a) => a.ayrik === 1)).toBe(true);
+    expect(t.at(-1)?.ayrik).toBe(0);
+    expect(t.at(-1)?.surus).toBe(true);
+    for (const a of t) for (const p of a.parcalar ?? []) expect(mbotParcalari, a.etiket).toContain(p);
+    expect(DERSLER.find((d) => d.kimlik === "motor-ve-teker")?.anlat[0].gorsel).toEqual({ tur: "sahne", ad: "mbot-tanitim" });
+  });
   it("her sahne anının WebGL'siz tarayıcı için hazır resmi var (scripts/sahne-resimleri.mjs)", () => {
     for (const ad of Object.keys(SAHNE_ANLARI)) expect(existsSync(resolve(import.meta.dirname, `../../../apps/portal/public/gorseller/${ad}.webp`)), ad).toBe(true);
   });
