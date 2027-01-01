@@ -192,13 +192,19 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
   let simdiki = 0, gecen = 0, oynuyor = !azHareket, anlik = true, kameraSerbest = false;
   let ayrik = adimlar[0].ayrik as number;
   const kameraBas = { k: new THREE.Vector3(), h: new THREE.Vector3() };
-  const kameraSon = { k: new THREE.Vector3(), h: new THREE.Vector3() };
+  const kameraCikti: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
+  const kutu = new THREE.Box3(), parcaKutusu = new THREE.Box3();
+  /* adımın kamerası: vurgulanan parçaların (yoksa bütün robotun) ortasına, adımın açısından bakar; parçalar hareket ettikçe izler */
   const kameraHedef = (a: TanitimAdimi) => {
     const [k, h] = aciBul(an.robot, a.aci);
-    const kv = new THREE.Vector3(...k), hv = new THREE.Vector3(...h);
-    /* ayrık görünümde parçalar yayılır: kamera biraz geri çekilir */
-    if (a.ayrik) kv.sub(hv).multiplyScalar(1.3).add(hv);
-    return { k: kv, h: hv };
+    const yon = new THREE.Vector3(k[0] - h[0], k[1] - h[1], k[2] - h[2]);
+    const uzaklik = yon.length() * (a.parcalar?.length ? 0.85 : a.ayrik ? 1.4 : 1);
+    kutu.makeEmpty();
+    if (a.parcalar?.length) for (const ad of a.parcalar) { const g = parcalar[ad]; if (g) kutu.union(parcaKutusu.setFromObject(g)); }
+    if (kutu.isEmpty()) kutu.setFromObject(tasiyici);
+    const hv = kutu.getCenter(new THREE.Vector3());
+    if (!a.parcalar?.length) hv.x = a.surus ? hv.x * 0.5 : hv.x;
+    return { k: hv.clone().addScaledVector(yon.normalize(), uzaklik), h: hv };
   };
   const dugmeYaz = () => {
     oynat.textContent = oynuyor ? "Durdur" : simdiki === adimlar.length - 1 && gecen >= ADIM_SURESI ? "Yeniden oynat" : "Oynat";
@@ -207,11 +213,8 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
     kap.dataset.adim = String(simdiki);
   };
   function git(i: number) {
-    const onceki = kameraHedef(adimlar[simdiki]);
+    kameraBas.k.fromArray(kameraCikti[0]); kameraBas.h.fromArray(kameraCikti[1]);
     simdiki = i; gecen = 0; kameraSerbest = false;
-    const son = kameraHedef(adimlar[i]);
-    kameraBas.k.copy(anlik ? son.k : onceki.k); kameraBas.h.copy(anlik ? son.h : onceki.h);
-    kameraSon.k.copy(son.k); kameraSon.h.copy(son.h);
     if (azHareket) anlik = true;
     dugmeYaz();
   }
@@ -223,7 +226,6 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
   if (azHareket) oynat.hidden = true;
 
   const geciciK = new THREE.Vector3(), geciciH = new THREE.Vector3();
-  const kameraCikti: [number[], number[]] = [[0, 0, 0], [0, 0, 0]];
   return {
     panel,
     git: (i: number) => { anlik = true; git(i); },
@@ -242,6 +244,7 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
         else { oynuyor = false; dugmeYaz(); }
       }
       const g = anlik ? 1 : yumusak(gecen / GECIS);
+      let anlikKamera = anlik;
       /* parçalar: ayrıklık hedefe doğru yaklaşır */
       const hedefAyrik = a.ayrik;
       ayrik = anlik ? hedefAyrik : ayrik + (hedefAyrik - ayrik) * Math.min(1, dt * 2.6);
@@ -255,11 +258,13 @@ function tanitimKur(an: SahneAni, parcalar: Record<string, THREE.Group>, tasiyic
       tasiyici.rotation.y = simdiki === 0 && !azHareket ? Math.sin(t * 0.6) * 0.35 : tasiyici.rotation.y * 0.9;
       /* parlama */
       const vurgu = new Set(a.parcalar ?? []);
-      const nabiz = azHareket ? 0.6 : 0.4 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3));
+      const nabiz = azHareket ? 0.4 : 0.22 + 0.25 * (0.5 + 0.5 * Math.sin(t * 3));
       for (const [ad, liste] of parlak) { const hedef = vurgu.has(ad) ? nabiz : 0; for (const m of liste) m.emissiveIntensity += (hedef - m.emissiveIntensity) * (anlik ? 1 : Math.min(1, dt * 6)); }
       if (anlik) { anlik = false; gecen = Math.max(gecen, GECIS); }
       if (kameraSerbest) return null;
-      geciciK.lerpVectors(kameraBas.k, kameraSon.k, g); geciciH.lerpVectors(kameraBas.h, kameraSon.h, g);
+      const son = kameraHedef(a);
+      if (anlikKamera) { kameraBas.k.copy(son.k); kameraBas.h.copy(son.h); anlikKamera = false; }
+      geciciK.lerpVectors(kameraBas.k, son.k, g); geciciH.lerpVectors(kameraBas.h, son.h, g);
       kameraCikti[0] = geciciK.toArray(); kameraCikti[1] = geciciH.toArray();
       return kameraCikti;
     }
